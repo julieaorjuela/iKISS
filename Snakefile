@@ -57,8 +57,7 @@ rule final:
         #expand(f"{output_dir}KMERS_GWAS/{{sample}}/{{sample}}_kmers_with_strand", sample=SAMPLE)
         #f"{output_dir}KMERS_TABLE/kmers_to_use"
         #f"{output_dir}KMERS_TABLE/kmers_table.table"
-        #f"{output_dir}TABLE2BED/output_file.0.bed",
-        f"{output_dir}PLINK/list_bed_files.txt",
+        f"{output_dir}PLINK/fastq_files.txt"
 
 
 ###################### rules
@@ -248,12 +247,49 @@ checkpoint kmers_table_to_bed:
         kmers_table_to_bed -t {params.kmers_table_name} -k {params.kmer_size} --maf {params.maf} --mac {params.mac} -b {params.nb_kmers_in_bed} -o {params.bed_name} --phentype_file {params.pheno} 1>> {log.error} 2>> {log.output}
         """
 
+
+
+rule extract_kmers_from_bed:
+    """
+    extract_kmers_from_bed
+    """
+    threads: get_threads('extract_kmers_from_bed', 1)
+    input:
+        bed = f"{output_dir}TABLE2BED/{{bed}}.bed"
+    params:
+        dir = f"{output_dir}EXTRACT_FASTQ/",
+    output:
+        fastq = f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq",
+    log:
+        output = f"{output_dir}EXTRACT_FASTQ/log/{{bed}}_EXTRACT_FASTQ.o",
+        error = f"{output_dir}EXTRACT_FASTQ/log/{{bed}}_EXTRACT_FASTQ.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/{{bed}}_EXTRACT_FASTQ.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            bed : {input.bed}
+        output:
+            fastq: {output.fastq}
+        log:
+            output: {log.output}
+            error: {log.error}
+            
+        f"{KISS_PATH}/kmer-bed2fastq.py -b {{input.bed}}"
+        """
+    shell:
+        """
+        cd {params.dir}
+        python3 {KISS_PATH}/kmer-bed2fastq.py -b {input.bed}
+        """
+
 def aggregate_input_plink(wildcards):
     checkpoint_output = checkpoints.kmers_table_to_bed.get(**wildcards).output[0]
+    print (checkpoint_output)
     bed=glob_wildcards(os.path.join(checkpoint_output,"{bed}.bed")).bed
-#    fam=glob_wildcards(os.path.join(checkpoint_output,"{bed}.fam")).fam
-#    bim=glob_wildcards(os.path.join(checkpoint_output,"{bed}.bim")).bim
-    return expand(f"{output_dir}TABLE2BED/{{bed}}.bed", bed=bed)
+    return expand(f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq", bed=bed)
 
 rule list_plink:
     """
@@ -262,10 +298,8 @@ rule list_plink:
     threads: get_threads('list_plink', 1)
     input:
         list = aggregate_input_plink,
-    params:
-        dir = f"{output_dir}PLINK/",
     output:
-        list_bed = f"{output_dir}PLINK/list_bed_files.txt",
+        combined = f"{output_dir}PLINK/fastq_files.txt",
     log:
         output = f"{output_dir}PLINK/log/PLINK.o",
         error = f"{output_dir}PLINK/log/PLINK.e",
@@ -278,7 +312,7 @@ rule list_plink:
         input:
             list : {input.list}
         output:
-            list_bed: {output.list_bed}
+            list_bed: {output.combined}
         log:
             output: {log.output}
             error: {log.error}
@@ -287,7 +321,6 @@ rule list_plink:
         tools_config["ENVMODULE"]["KMERS_GWAS"]
     shell:
         """
-        cd {params.dir}
         # create the kmer table
-        echo {input.list} > {output.list_bed}
+        echo {input.list} > {output.combined}
         """
