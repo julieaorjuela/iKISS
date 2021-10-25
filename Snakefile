@@ -247,8 +247,6 @@ checkpoint kmers_table_to_bed:
         kmers_table_to_bed -t {params.kmers_table_name} -k {params.kmer_size} --maf {params.maf} --mac {params.mac} -b {params.nb_kmers_in_bed} -o {params.bed_name} --phentype_file {params.pheno} 1>> {log.error} 2>> {log.output}
         """
 
-
-
 rule extract_kmers_from_bed:
     """
     extract_kmers_from_bed
@@ -258,6 +256,7 @@ rule extract_kmers_from_bed:
         bed = f"{output_dir}TABLE2BED/{{bed}}.bed"
     params:
         dir = f"{output_dir}EXTRACT_FASTQ/",
+        tmp = f"{output_dir}/TABLE2BED/{{bed}}.fastq",
     output:
         fastq = f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq",
     log:
@@ -275,19 +274,17 @@ rule extract_kmers_from_bed:
             fastq: {output.fastq}
         log:
             output: {log.output}
-            error: {log.error}
-            
-        f"{KISS_PATH}/kmer-bed2fastq.py -b {{input.bed}}"
+            error: {log.error} 
         """
     shell:
         """
         cd {params.dir}
-        python3 {KISS_PATH}/kmer-bed2fastq.py -b {input.bed}
+        python3 {KISS_PATH}/kmer-bed2fastq.py -b {input.bed} 1> {log.error} 2> {log.output}
+        mv {params.tmp} {output.fastq} 1>> {log.error} 2>> {log.output}
         """
 
 def aggregate_input_plink(wildcards):
     checkpoint_output = checkpoints.kmers_table_to_bed.get(**wildcards).output[0]
-    print (checkpoint_output)
     bed=glob_wildcards(os.path.join(checkpoint_output,"{bed}.bed")).bed
     return expand(f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq", bed=bed)
 

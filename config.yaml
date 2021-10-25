@@ -1,7 +1,7 @@
 DATA:
     FASTQ: './DATA/fastq/'
     REF: './DATA/ref/BAI3.fasta'
-    OUTPUT: './OUTPUT-sKM/'
+    OUTPUT: './OUTPUT-KISS/'
 
 PARAMS:
     KMERS_GWAS:
@@ -9,4 +9,4 @@ PARAMS:
         mac : 2
         p : 0.2
         maf : 0.05
-        b : 10000000 # nb kmers in each bed file  10000000
+        b : 100000 # nb kmers in each bed file  10000000
