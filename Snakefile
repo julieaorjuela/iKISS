@@ -256,7 +256,7 @@ rule extract_kmers_from_bed:
         bed = f"{output_dir}TABLE2BED/{{bed}}.bed"
     params:
         dir = f"{output_dir}EXTRACT_FASTQ/",
-        tmp = f"{output_dir}/TABLE2BED/{{bed}}.fastq",
+        tmp = f"{output_dir}TABLE2BED/{{bed}}.fastq",
     output:
         fastq = f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq",
     log:
@@ -283,10 +283,52 @@ rule extract_kmers_from_bed:
         mv {params.tmp} {output.fastq} 1>> {log.error} 2>> {log.output}
         """
 
+
+rule split_bed:
+    """
+    split_bed
+    """
+    threads: get_threads('split_bed', 1)
+    input:
+        fastq = rules.extract_kmers_from_bed.output.fastq,
+    params:
+        dir = f"{output_dir}RANGES/",
+        nb_kmers_in_bed = config['PARAMS']['KMERS_GWAS']['SPLIT_LIST_SIZE']
+    output:
+        ranges = f"{output_dir}RANGES/{{bed}}.txt",
+    log:
+        output = f"{output_dir}RANGES/log/{{bed}}_RANGES.o",
+        error = f"{output_dir}RANGES/log/{{bed}}_RANGES.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/{{bed}}_RANGES.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            fastq: {input.fastq}
+        output:
+            ranges : {output.ranges}   
+        log:
+            output: {log.output}
+            error: {log.error} 
+        """
+    shell:
+        """
+        cd {params.dir}
+        VAR=`wc -l {input.fastq} | cut -d' ' -f1 `
+        FILE_LENGHT=$((${{VAR}}/4)) 
+        python3 {KISS_PATH}/split_bed.py  --list-length {params.nb_kmers_in_bed} --file-length $FILE_LENGHT --output-file {output.ranges}  1> {log.error} 2> {log.output}
+        """
+
+
+
 def aggregate_input_plink(wildcards):
     checkpoint_output = checkpoints.kmers_table_to_bed.get(**wildcards).output[0]
     bed=glob_wildcards(os.path.join(checkpoint_output,"{bed}.bed")).bed
-    return expand(f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq", bed=bed)
+    #return expand(f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq", bed=bed)
+    return expand(f"{output_dir}RANGES/{{bed}}.txt", bed=bed)
+
 
 rule list_plink:
     """
