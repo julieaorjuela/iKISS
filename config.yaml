@@ -1,0 +1,10 @@
+DATA:
+    FASTQ: './DATA/fastq/'
+    REF: './DATA/ref/BAI3.fasta'
+    OUTPUT: './OUTPUT-sKM/'
+
+PARAMS:
+    KMERS_GWAS:
+        kmer_size : 31
+        mac : 2
+        p : 0.2

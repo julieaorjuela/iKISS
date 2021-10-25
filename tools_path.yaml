@@ -1,0 +1,4 @@
+ENVMODULE:
+    KMERS_GWAS : "bioinfo/kmersGWAS/0.2-beta"
+    SEQTK : "bioinfo/seqtk/1.3-r106"
+    BWA: "bioinfo/bwa/0.7.17"
