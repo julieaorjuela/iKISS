@@ -24,7 +24,7 @@ tools_config = kiss.tools_config
 cluster_config = kiss.cluster_config
 
 # print for debug:
-logger.debug(pp(kiss))
+#logger.debug(pp(kiss))
 #exit()
 
 
@@ -35,9 +35,6 @@ reference_file = config['DATA']['REF']
 
 FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{kiss.fastq_files_ext}")
 SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{kiss.fastq_files_ext}")
-
-print(FASTQ)
-print(SAMPLE)
 
 def get_threads(rule, default):
     """
@@ -57,7 +54,9 @@ def get_threads(rule, default):
 rule final:
     input:
         #expand(f"{output_dir}KMERS_GWAS/{{sample}}/{{sample}}_kmers_with_strand", sample=SAMPLE)
-        f"{output_dir}KMERS_TABLE/kmers_to_use"
+        #f"{output_dir}KMERS_TABLE/kmers_to_use"
+        #f"{output_dir}KMERS_TABLE/kmers_table.table"
+        f"{output_dir}TABLE2BED/output_file.0.bed",
 
 
 ###################### rules
@@ -102,18 +101,18 @@ rule kmers_gwas_per_sample:
         # creating txt files path
         realpath {input.forw} {params.rev} > {params.name}_files.txt
         # calculate canonical and not canonical by each sample
-        time kmc_v3 -t{threads} -k{params.kmer_size} -ci2 @{params.name}_files.txt {params.name}_kmc3_canon ./ 1> {log.error} 2> {log.output}
-        time kmc_v3 -t{threads} -k{params.kmer_size} -ci0 -b @{params.name}_files.txt {params.name}_kmc3_all ./ 1>> {log.error} 2>> {log.output}
+        kmc_v3 -t{threads} -k{params.kmer_size} -ci2 @{params.name}_files.txt {params.name}_kmc3_canon ./ 1> {log.error} 2> {log.output}
+        kmc_v3 -t{threads} -k{params.kmer_size} -ci0 -b @{params.name}_files.txt {params.name}_kmc3_all ./ 1>> {log.error} 2>> {log.output}
         #combine 2 runs
-        time kmers_add_strand_information -c {params.name}_kmc3_canon -n {params.name}_kmc3_all -k {params.kmer_size} -o {params.name}_kmers_with_strand 1>> {log.error} 2>> {log.output}
+        kmers_add_strand_information -c {params.name}_kmc3_canon -n {params.name}_kmc3_all -k {params.kmer_size} -o {params.name}_kmers_with_strand 1>> {log.error} 2>> {log.output}
         """
 
 
 rule kmers_to_use:
     """
-    run create_kmers_table
+    run kmers_to_use
     """
-    threads: get_threads('create_kmers_table', 1)
+    threads: get_threads('kmers_to_use', 1)
     input:
         samples_list = expand({rules.kmers_gwas_per_sample.output.kmers_file}, sample=SAMPLE)
     params:
@@ -121,7 +120,9 @@ rule kmers_to_use:
         kmer_size = config['PARAMS']['KMERS_GWAS']['kmer_size'],
         mac = config['PARAMS']['KMERS_GWAS']['mac'],
         p = config['PARAMS']['KMERS_GWAS']['p'],
+        kmers_list_path = f"{output_dir}KMERS_TABLE/kmers_list_paths.txt",
     output:
+        pheno = f"{output_dir}KMERS_TABLE/phenotype.pheno",
         kmers_to_use = f"{output_dir}KMERS_TABLE/kmers_to_use",
     log:
         output = f"{output_dir}KMERS_TABLE/log/KMERS_TO_USE.o",
@@ -134,7 +135,7 @@ rule kmers_to_use:
         Launching {rule}
         threads: {threads}
         input:
-            forward : {input.samples_list}
+            samples_list : {input.samples_list}
         output:
             kmers_to_use: {output.kmers_to_use}
         log:
@@ -147,22 +148,101 @@ rule kmers_to_use:
         """
         cd {params.dir}
         # create file with paths to kmers_with_strand before merging
-        realpath {input.samples_list} > tmp.txt;
-        awk -F '/' '{{print $_"\t"$NF"TMP" }}' tmp.txt | sed 's/_kmers_with_strandTMP//g' - > kmers_list_paths.txt
-        rm tmp.txt
-        list_kmers_found_in_multiple_samples -l kmers_list_paths.txt -k {params.kmer_size} --mac {params.mac} -p {params.p} -o {output.kmers_to_use} 1> {log.error} 2> {log.output}
+        realpath {input.samples_list} > samples.txt;
+        awk -F '/' '{{print $_"\t"$NF"TMP" }}' samples.txt | sed 's/_kmers_with_strandTMP//g' - > {params.kmers_list_path}
+        cut -f2 {params.kmers_list_path} > samples.txt
+        # creating phenotype file to use after on table2bed rule
+        VAR=`wc -l samples.txt | cut -d' ' -f1 `
+        seq ${{VAR}} > tmp.txt
+        paste samples.txt tmp.txt > {output.pheno}
+        rm samples.txt tmp.txt
+        
+        # calculate kmers to use
+        list_kmers_found_in_multiple_samples -l {params.kmers_list_path} -k {params.kmer_size} --mac {params.mac} -p {params.p} -o {output.kmers_to_use} 1> {log.error} 2> {log.output}
+        """
+
+rule kmers_table:
+    """
+    run create_kmers_table
+    """
+    threads: get_threads('create_kmers_table', 1)
+    input:
+        kmers_to_use = rules.kmers_to_use.output.kmers_to_use
+    params:
+        dir = f"{output_dir}KMERS_TABLE/",
+        kmer_size = config['PARAMS']['KMERS_GWAS']['kmer_size'],
+        kmers_list_path = f"{output_dir}KMERS_TABLE/kmers_list_paths.txt",
+        kmers_table_name = f"kmers_table",
+    output:
+        kmers_table = f"{output_dir}KMERS_TABLE/kmers_table.table",
+    log:
+        output = f"{output_dir}KMERS_TABLE/log/KMERS_TABLE.o",
+        error = f"{output_dir}KMERS_TABLE/log/KMERS_TABLE.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/KMERS_TABLE.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            kmers_to_use : {input.kmers_to_use}
+        output:
+            kmers_table: {output.kmers_table}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config["ENVMODULE"]["KMERS_GWAS"]
+    shell:
+        """
+        cd {params.dir}
+        # create the kmer table
+        build_kmers_table -l {params.kmers_list_path} -k {params.kmer_size} -a {input.kmers_to_use} -o {params.kmers_table_name} 1> {log.error} 2> {log.output}
         """
 
 
-# # create the kmer table
-# build_kmers_table -l kmers_list_paths.txt -k 31 -a kmers_to_use -o kmers_table
-#
-# # phenotype file
-#
-# realpath */*_kmers_with_strand | awk -F '/' '{print $8 }' - > samples.txt
-# VAR=`wc -l samples.txt | cut -d' ' -f1 `
-# seq ${VAR} > tmp.txt
-# paste samples.txt tmp.txt > phenotype.pheno
-#
-# # plink binary
-# kmers_table_to_bed -t kmers_table -k 31 --maf 0.05 --mac 2 -b 10000000 -o output_file --phentype_file phenotype.pheno
+rule kmers_table_to_bed:
+    """
+    run kmers_table_to_bed
+    """
+    threads: get_threads('kmers_table_to_bed', 1)
+    input:
+        kmers_table = rules.kmers_table.output.kmers_table,
+    params:
+        dir = f"{output_dir}TABLE2BED/",
+        kmers_table_name = f"{output_dir}KMERS_TABLE/kmers_table",
+        pheno = rules.kmers_to_use.output.pheno,
+        kmer_size = config['PARAMS']['KMERS_GWAS']['kmer_size'],
+        mac = config['PARAMS']['KMERS_GWAS']['mac'],
+        maf = config['PARAMS']['KMERS_GWAS']['maf'],
+        nb_kmers_in_bed = config['PARAMS']['KMERS_GWAS']['b'],
+        bed_name = f"output_file",
+    output:
+        bed = f"{output_dir}TABLE2BED/output_file.0.bed",
+    log:
+        output = f"{output_dir}TABLE2BED/log/TABLE2BED.o",
+        error = f"{output_dir}TABLE2BED/log/TABLE2BED.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/TABLE2BED.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            kmers_table : {input.kmers_table}
+        output:
+            kmers_table: {output.bed}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config["ENVMODULE"]["KMERS_GWAS"]
+    shell:
+        """
+        cd {params.dir}
+        # obtain the plink binary files (bed, fam, bim) 
+        kmers_table_to_bed -t {params.kmers_table_name} -k {params.kmer_size} --maf {params.maf} --mac {params.mac} -b {params.nb_kmers_in_bed} -o {params.bed_name} --phentype_file {params.pheno} 1>> {log.error} 2>> {log.output}
+        """
+
