@@ -9,4 +9,4 @@ PARAMS:
         mac : 2
         p : 0.2
         maf : 0.05
-        b : 10000000 # nb kmers in each bed file
+        b : 1000 # nb kmers in each bed file  10000000

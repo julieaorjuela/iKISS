@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+import os
 from pathlib import Path
 from pprint import pprint as pp
 from snakemake.logging import logger
@@ -56,7 +57,8 @@ rule final:
         #expand(f"{output_dir}KMERS_GWAS/{{sample}}/{{sample}}_kmers_with_strand", sample=SAMPLE)
         #f"{output_dir}KMERS_TABLE/kmers_to_use"
         #f"{output_dir}KMERS_TABLE/kmers_table.table"
-        f"{output_dir}TABLE2BED/output_file.0.bed",
+        #f"{output_dir}TABLE2BED/output_file.0.bed",
+        f"{output_dir}PLINK/list_bed_files.txt",
 
 
 ###################### rules
@@ -202,7 +204,7 @@ rule kmers_table:
         """
 
 
-rule kmers_table_to_bed:
+checkpoint kmers_table_to_bed:
     """
     run kmers_table_to_bed
     """
@@ -219,7 +221,7 @@ rule kmers_table_to_bed:
         nb_kmers_in_bed = config['PARAMS']['KMERS_GWAS']['b'],
         bed_name = f"output_file",
     output:
-        bed = f"{output_dir}TABLE2BED/output_file.0.bed",
+        bed = directory(f"{output_dir}TABLE2BED/"),
     log:
         output = f"{output_dir}TABLE2BED/log/TABLE2BED.o",
         error = f"{output_dir}TABLE2BED/log/TABLE2BED.e",
@@ -246,3 +248,46 @@ rule kmers_table_to_bed:
         kmers_table_to_bed -t {params.kmers_table_name} -k {params.kmer_size} --maf {params.maf} --mac {params.mac} -b {params.nb_kmers_in_bed} -o {params.bed_name} --phentype_file {params.pheno} 1>> {log.error} 2>> {log.output}
         """
 
+def aggregate_input_plink(wildcards):
+    checkpoint_output = checkpoints.kmers_table_to_bed.get(**wildcards).output[0]
+    bed=glob_wildcards(os.path.join(checkpoint_output,"{bed}.bed")).bed
+#    fam=glob_wildcards(os.path.join(checkpoint_output,"{bed}.fam")).fam
+#    bim=glob_wildcards(os.path.join(checkpoint_output,"{bed}.bim")).bim
+    return expand(f"{output_dir}TABLE2BED/{{bed}}.bed", bed=bed)
+
+rule list_plink:
+    """
+    list plink files
+    """
+    threads: get_threads('list_plink', 1)
+    input:
+        list = aggregate_input_plink,
+    params:
+        dir = f"{output_dir}PLINK/",
+    output:
+        list_bed = f"{output_dir}PLINK/list_bed_files.txt",
+    log:
+        output = f"{output_dir}PLINK/log/PLINK.o",
+        error = f"{output_dir}PLINK/log/PLINK.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/PLINK.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            list : {input.list}
+        output:
+            list_bed: {output.list_bed}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config["ENVMODULE"]["KMERS_GWAS"]
+    shell:
+        """
+        cd {params.dir}
+        # create the kmer table
+        echo {input.list} > {output.list_bed}
+        """
