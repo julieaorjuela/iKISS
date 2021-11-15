@@ -2,7 +2,6 @@
 # -*- coding: utf-8 -*-
 import os
 from pathlib import Path
-from pprint import pprint as pp
 from snakemake.logging import logger
 from kiss import KIsS
 
