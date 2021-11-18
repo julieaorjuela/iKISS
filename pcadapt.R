@@ -55,7 +55,6 @@ if (is.null(bim)) stop("bim file must be provided. Run program with '--help' for
 if (is.null(fam)) stop("fam file must be provided. Run program with '--help' for more info on usage.")
 if (is.null(nb_samples)) stop("give samples number. Run program with '--help' for more info on usage.")
 
-
 # loading R packages
 library("BEDMatrix")
 library("pcadapt")
@@ -70,15 +69,16 @@ m <- BEDMatrix(bed, simple_names = TRUE)
 #klist = sort(ceiling(runif(5000, -1, 10000000)), decreasing = FALSE)
 kl <- scan(kmer_list, sep = " ", what = list(NULL, name = integer()))
 
-# data table containing random kmers
-s = m[1:nb_samples, kl$name]
+# data table containing random kmers (extraction by kmer name (number)
+kmer_names_list=sort(kl$name) #numero du kmer du segment
+s = m[1:nb_samples, sort(kl$name)]
 
 # PCA
-filename <- read.pcadapt(s, type = "lfmm")
-x = pcadapt(input = filename, K = 2)
+acp <- read.pcadapt(s, type = "lfmm")
+pcadapt = pcadapt(input = acp, K = 2)
 
 # summary
-summary(x)
+summary(pcadapt)
 # giving groups with names ************************************
 #poplist.names <- c(rep("BARTHII", 81), rep("GLAB", 147 ))
 
@@ -86,26 +86,28 @@ summary(x)
 # Screen plot
 fileplot <- str_replace(out, ".csv", ".rplot")
 pdf(file=fileplot)
-plot(x, option = "screeplot")
+plot(pcadapt, option = "screeplot")
+### score plot
+plot(pcadapt, option = "scores", i=1, j=2)
 ### A Manhattan plot displays −log10 of the p-values.
-plot(x , option = "manhattan")
+plot(pcadapt , option = "manhattan", i=1, j=2)
 ### The user can also check the expected uniform distribution of the p-values using a Q-Q plot
-plot(x, option = "qqplot")
+plot(pcadapt, option = "qqplot", i=1, j=2)
 ### An histogram of p-values confirms that most of the p-values follow an uniform distribution.
 ### The excess of small p-values indicates the presence of outliers.
-hist(x$pvalues, xlab = "p-values", main = NULL, breaks = 50, col = "orange")
+hist(pcadapt$pvalues, xlab = "p-values", main = NULL, breaks = 50, col = "orange")
 ### The presence of outliers is also visible when plotting a histogram of the test statistic 𝐷𝑗.
-plot(x, option = "stat.distribution")
+plot(pcadapt, option = "stat.distribution")
 
 
 ########################## LOADINGS ##############################
-x_cw <- pcadapt(filename, K = 2, method = "componentwise")
-summary(x_cw$pvalues)
-plot(x_cw, option = "stat.distribution", K = 2)
+pcadapt_cw <- pcadapt(acp, K = 2, method = "componentwise")
+summary(pcadapt_cw$pvalues)
+plot(pcadapt_cw, option = "stat.distribution", K = 2)
 dev.off()
 
-# showing loadings, recovey pvalues matrix
-length(x_cw$pass)
+# showing loadings, recovery pvalues matrix
+length(pcadapt_cw$pass)
 
 ################## CUTOFF OUTLIER SELECTION ##############################
 #### q-values
@@ -114,23 +116,35 @@ if (!requireNamespace("BiocManager", quietly = TRUE))
 library(qvalue)
 
 #### Benjamini-Hochberg Procedure lower than 5%: OUI
-padj <- p.adjust(x$pvalues,method="BH")
-alpha <- 0.05
-outliersBH0.05 <- which(padj < alpha)
+padj = p.adjust(pcadapt$pvalues,method="BH")
+alpha = 0.05
+outliersBH0.05 = which(padj < alpha)
 length(outliersBH0.05)
 
 ### Association between PCs and outliers
-snp_pc <- get.pc(x, outliersBH0.05)
+snp_pc = get.pc(pcadapt, outliersBH0.05)
 
-print("============>>>")
-print(snp_pc)
+####### recovey pvalues matrix !!!
+# getting a output name to rescue pvalues
+filepvalues = str_replace(out, ".csv", ".pvalues")
+# finding suffix of bed file
+shortbedname = sub(pattern = "(.*)\\..*bed$", replacement = "\\1", basename(bed))
+# doing a vector including original file bed name
+filename_vector = rep(c(shortbedname),times=(length(colnames(acp))))
+# doing a dataframe containing the sequence of kmer, number and file origin as well as pvalues info, use to output
+df = data.frame(filename_vector, kmer_names_list, colnames(acp), pcadapt_cw$pvalues )
+# changing names to col of df
+names(df) = c("bedname","kmer_number","sequence","pvalue.X1","pvalue.X2")
+# changing names to col of snp_pc
+names(snp_pc) = c("kmer_number","PC")
 
-### Récuperer la sequence des kmers sous selection
-#snp_pc$SNP <- apply(snp_pc, FUN = function(x){col[as.numeric(x[1])]}, MARGIN = 1)
+#mergedf <- merge(df, snp_pc , by="kmer_number", all = TRUE)
+#head(mergedf)
+#tail(mergedf)
+#summary(mergedf)
+
+### Writing kmer name, sequence and pvalue file from all kmers in segment
+write.csv(df, filepvalues)
 
 ### Writing outlier file
 write.csv(snp_pc, out)
-
-# TODO : samples names into PCA
-# TODO : recuperer la seq du kmer sous selection
-# TODO : ajouter le nom du fichier initial au nom du kmer

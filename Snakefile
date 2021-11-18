@@ -456,3 +456,8 @@ rule merge_pcadapt:
         """
         echo {input.pcas} > {output.combined}
         """
+
+# TODO : pcadapt.R export pvalues of the whole of kmers in a file : ?fichier input with samples name? OK
+# TODO : pcadapt.R samples names into PCA : ?fichier input with samples name?
+# TODO : pcadapt.R recuperer la seq du kmer sous selection OK
+# TODO : pcadapt.R ajouter le nom du fichier initial au nom du kmer OK
