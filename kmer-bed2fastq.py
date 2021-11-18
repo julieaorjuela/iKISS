@@ -22,7 +22,7 @@ fam = f"{dir}/{name}.fam"
 bim = f"{dir}/{name}.bim"
 fastq = f"{dir}/{name}.fastq"
 
-print(f"bed: {bed}\nfam: {fam}\nbim: {bim}")
+#print(f"bed: {bed}\nfam: {fam}\nbim: {bim}")
 
 # read plink
 G = read_plink1_bin(bed, bim, fam, verbose=True)
@@ -34,7 +34,7 @@ G = read_plink1_bin(bed, bim, fam, verbose=True)
 #shape = 1000
 shape = G.variant.shape[0]
 with open(fastq, 'w') as f:
-    for i in range(0,shape):
+    for i in range(0, shape):
         f.write(f">{i+1}\n")
         f.write(f"{G.snp[i].item()}\n")
         f.write(f"+\n")

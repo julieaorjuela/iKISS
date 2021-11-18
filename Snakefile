@@ -279,9 +279,9 @@ rule extract_kmers_from_bed:
         """
     shell:
         """
-        cd {params.dir}
-        python3 {KISS_PATH}/kmer-bed2fastq.py -b {input.bed} 1> {log.error} 2> {log.output}
-        mv {params.tmp} {output.fastq} 1>> {log.error} 2>> {log.output}
+        (cd {params.dir}
+        python3 {KISS_PATH}/kmer-bed2fastq.py -b {input.bed} 
+        mv {params.tmp} {output.fastq}) 1> {log.error} 2> {log.output}
         """
 
 ###################################### BED WC
