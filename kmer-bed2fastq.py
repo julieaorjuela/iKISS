@@ -3,7 +3,7 @@
 
 from pandas_plink import read_plink1_bin
 import argparse
-from pathlib import Path, PurePath, PurePosixPath
+from pathlib import Path, PurePosixPath
 
 parser = argparse.ArgumentParser()
 parser.add_argument("-v", "--verbose", help="increase output verbosity", action="store_true")

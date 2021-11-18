@@ -9,15 +9,15 @@ suppressPackageStartupMessages(library(Biostrings))
 
 #### COMMAND LINE ARGUMENTS PARSING ######
 option_list <- list(
-  make_option(c("-bed", "--bedFile"),
+  make_option(c("-e", "--bedFile"),
               type = "character",
               default = NULL,
               help = "Path of bed file"),
-  make_option(c("-bim", "--bimFile"),
+  make_option(c("-i", "--bimFile"),
               type = "character",
               default = NULL,
               help = "Path of bim file"),
-  make_option(c("-fam", "--famFile"),
+  make_option(c("-a", "--famFile"),
               type = "character",
               default = NULL,
               help = "Path of fam file"),
@@ -58,22 +58,25 @@ if (is.null(nb_samples)) stop("give samples number. Run program with '--help' fo
 
 # loading R packages
 library("BEDMatrix")
-library(pcadapt)
-install.packages('seqRFLP')
-library(seqRFLP)
+library("pcadapt")
+library("seqRFLP")
+library("stringr")
 
 # Create a BEDMatrix object the example .bed file
 m <- BEDMatrix(bed, simple_names = TRUE)
 
 ########################## PCA ##############################
 # Extraction of random kmers found in segment file
-#kmer_list = sort(ceiling(runif(5000, -1, 10000000)), decreasing = FALSE)
+#klist = sort(ceiling(runif(5000, -1, 10000000)), decreasing = FALSE)
+kl <- scan(kmer_list, sep = " ", what = list(NULL, name = integer()))
+
 # data table containing random kmers
-s = m[1:nb_samples, kmer_list]
-n = as.matrix(s)
+s = m[1:nb_samples, kl$name]
+
 # PCA
-filename <- read.pcadapt(n, type = "lfmm")
+filename <- read.pcadapt(s, type = "lfmm")
 x = pcadapt(input = filename, K = 2)
+
 # summary
 summary(x)
 # giving groups with names ************************************
@@ -81,6 +84,8 @@ summary(x)
 
 ########################## PLOTS ##############################
 # Screen plot
+fileplot <- str_replace(out, ".csv", ".rplot")
+pdf(file=fileplot)
 plot(x, option = "screeplot")
 ### A Manhattan plot displays −log10 of the p-values.
 plot(x , option = "manhattan")
@@ -92,10 +97,12 @@ hist(x$pvalues, xlab = "p-values", main = NULL, breaks = 50, col = "orange")
 ### The presence of outliers is also visible when plotting a histogram of the test statistic 𝐷𝑗.
 plot(x, option = "stat.distribution")
 
+
 ########################## LOADINGS ##############################
 x_cw <- pcadapt(filename, K = 2, method = "componentwise")
 summary(x_cw$pvalues)
 plot(x_cw, option = "stat.distribution", K = 2)
+dev.off()
 
 # showing loadings, recovey pvalues matrix
 length(x_cw$pass)
@@ -115,9 +122,15 @@ length(outliersBH0.05)
 ### Association between PCs and outliers
 snp_pc <- get.pc(x, outliersBH0.05)
 
+print("============>>>")
+print(snp_pc)
+
 ### Récuperer la sequence des kmers sous selection
-snp_pc$SNP <- apply(snp_pc, FUN = function(x){col[as.numeric(x[1])]}, MARGIN = 1)
+#snp_pc$SNP <- apply(snp_pc, FUN = function(x){col[as.numeric(x[1])]}, MARGIN = 1)
 
 ### Writing outlier file
 write.csv(snp_pc, out)
 
+# TODO : samples names into PCA
+# TODO : recuperer la seq du kmer sous selection
+# TODO : ajouter le nom du fichier initial au nom du kmer

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import random
+from pathlib import Path
 
 """
 split_bed.py needs number of kmers (int) contained in a bed file (--file-length)
@@ -33,17 +34,13 @@ if len(final[-1]) < MIN_LIST_LENGTH:
     final[-2] = list(final[-2] + final[-1])
     del final[-1]
 
-# writing each list in a new output txt file (nb files = nb element)
+# writing each list in a new output txt file (nb files = nb element) compatible with R
 i = 0
 for elem in final:
     i = i + 1
-    with open(f"{DIR}/{OUTPUT_NAME}/{OUTPUT_NAME}_{i}.txt", "w") as output:
-        print(f"{OUTPUT_NAME}\t{i}\t{len(elem)}")
-        output.write(f"{str(elem)}\n\n")
-
-# i = 0
-# with open(OUTPUT_FILE, "w") as output:
-#     for elem in final:
-#         i = i+1
-#         print(f"{OUTPUT_FILE}\t{i}\t{len(elem)}")
-#         output.write(f"{str(elem)}\n\n")
+    Path(DIR).mkdir(parents=True, exist_ok=True)
+    with open(f"{DIR}/{i}.txt", "w") as segment:
+        vec = []
+        for v in elem:
+            vec.append(int(v))
+        segment.write((str(vec).replace('[', '')).replace(']','').replace("\'",'').replace(',',''))

@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from snakemake.logging import logger
 from kiss import KIsS
+import glob
 
 # GLOBAL VARIABLES
 # recovery basedir where KIsS is installed
@@ -56,7 +57,8 @@ rule final:
         #expand(f"{output_dir}KMERS_GWAS/{{sample}}/{{sample}}_kmers_with_strand", sample=SAMPLE)
         #f"{output_dir}KMERS_TABLE/kmers_to_use"
         #f"{output_dir}KMERS_TABLE/kmers_table.table"
-        #f"{output_dir}PLINK/fastq_files.txt",
+        f"{output_dir}PLINK/fastq_files.txt",
+        #f"{output_dir}collect/all_done.txt"
         f"{output_dir}MERGE_KIsS/outliers_files.txt"
 
 ###################### rules
@@ -282,128 +284,13 @@ rule extract_kmers_from_bed:
         mv {params.tmp} {output.fastq} 1>> {log.error} 2>> {log.output}
         """
 
-##### SEGMENT WC
-checkpoint split_bed:
-    """
-    random kmers in several list before to PCA
-    """
-    threads: get_threads('split_bed', 1)
-    input:
-        fastq = rules.extract_kmers_from_bed.output.fastq,
-        bed = rules.extract_kmers_from_bed.input.bed
-    params:
-        nb_kmers_in_bed = config['PARAMS']['KMERS_GWAS']['SPLIT_LIST_SIZE'],
-        name = f"{{bed}}"
-    output:
-        dir = directory(f"{output_dir}RANGES/{{bed}}")
-    log:
-        output = f"{output_dir}RANGES/log/{{bed}}_RANGES.o",
-        error = f"{output_dir}RANGES/log/{{bed}}_RANGES.e",
-    benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_RANGES.txt"
-    message:
-        """
-        Launching {rule}
-        threads: {threads}
-        input:
-            fastq: {input.fastq}
-        output:
-            ranges : {output.ranges}
-        log:
-            output: {log.output}
-            error: {log.error}
-        """
-    shell:
-        """
-        VAR=`wc -l {input.fastq} | cut -d' ' -f1 `;
-        FILE_LENGHT=$((${{VAR}}/4));
-        python3 {KISS_PATH}/split_bed.py --list-length {params.nb_kmers_in_bed} --file-length $FILE_LENGHT --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
-        """
-
-rule pcadapt:
-    """
-    pca using a segment
-    """
-    threads: get_threads('pcadapt', 1)
-    input:
-        bed = f"{output_dir}TABLE2BED/{{bed}}.bed",
-        kmer_list_file = f"{output_dir}RANGES/{{bed}}/{{segment}}.txt"
-    params:
-        bim = f"{output_dir}TABLE2BED/{{bed}}.bim",
-        fam = f"{output_dir}TABLE2BED/{{bed}}.fam",
-    output:
-        outliers = f"{output_dir}PCADAPT/{{bed}}_{{segment}}_outlier.BH0.05.pcadapt.csv"
-    log:
-        output = f"{output_dir}PCADAPT/log/{{bed}}_{{segment}}_PCADAPT.o",
-        error = f"{output_dir}PCADAPT/log/{{bed}}_{{segment}}_PCADAPT.e",
-    benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_{{segment}}_PCADAPT.txt"
-    message:
-        """
-        Launching {rule}
-        threads: {threads}
-        input:
-            bed : {input.bed}
-            kmer_list_file : {input.kmer_list_file}
-        output:
-            outliers: {output.outliers}
-        log:
-            output: {log.output}
-            error: {log.error}
-        """
-    shell:
-        """
-        NSAMPLES=`wc -l {params.fam} | cut -d' ' -f1 `
-        Rscript {KISS_PATH}/pcadapt.R -bed={input.bed} -bim={params.bim} -fam={params.fam} -o{output.outliers} -k {input.kmer_list_file} -n $NSAMPLES 1>{log.output} 2>{log.error}
-        """
-
-###################################### SEGMENT WC
-
-def aggregate_segments_to_pca(wildcards):
-    checkpoint_output = checkpoints.split_bed.get(**wildcards).output[0]
-    segment=glob_wildcards(os.path.join(checkpoint_output,"{segment}.txt")).segment
-    return expand(f'{output_dir}PCADAPT/{{bed}}_{{segment}}_outlier.BH0.05.pcadapt.csv', segment=segment)
+###################################### BED WC
 
 def aggregate_input_plink(wildcards):
     checkpoint_output = checkpoints.kmers_table_to_bed.get(**wildcards).output[0]
     bed=glob_wildcards(os.path.join(checkpoint_output,"{bed}.bed")).bed
     return expand(f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq", bed=bed)
 
-rule merge_pcadapt:
-    """
-    merging under selection kmers detected by pcadapt  
-    """
-    threads: get_threads('merge_pcadapt', 1)
-    input:
-        beds = aggregate_input_plink,
-        pcas = aggregate_segments_to_pca,
-    output:
-        combined = f"{output_dir}MERGE_KIsS/outliers_files.txt",
-    log:
-        output = f"{output_dir}MERGE_KIsS/log/MERGE_KIsS.o",
-        error = f"{output_dir}MERGE_KIsS/log/MERGE_KIsS.e",
-    benchmark:
-        f"{output_dir}BENCHMARK/MERGE_KIsS.txt"
-    message:
-        """
-        Launching {rule}
-        threads: {threads}
-        input:
-            list : {input.beds}
-            pcas : {input.pcas}
-        output:
-            combined: {output.combined}
-        log:
-            output: {log.output}
-            error: {log.error}
-        """
-    shell:
-        """
-        echo {input.pcas} > {output.combined}
-        """
-
-###################################### BED WC
-## bed
 
 # merge bed wc
 rule list_plink:
@@ -438,4 +325,134 @@ rule list_plink:
         """
         # create the kmer table
         echo {input.list} > {output.combined}
+        """
+
+###################################################################################"
+###################################################################################"
+
+##### SEGMENT WC
+checkpoint split_bed:
+    """
+    from a bed, random kmers in several list before to PCA
+    """
+    threads: get_threads('split_bed', 1)
+    input:
+        bed = f"{output_dir}TABLE2BED/{{bed}}.bed",
+        fastq = f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq",
+        #fastq = rules.extract_kmers_from_bed.output.fastq,
+    params:
+        nb_kmers_in_bed = config['PARAMS']['KMERS_GWAS']['SPLIT_LIST_SIZE'],
+        name = f"{{bed}}"
+    output:
+        dir = directory(f"{output_dir}RANGES/{{bed}}")
+    log:
+        output = f"{output_dir}RANGES/log/{{bed}}_RANGES.o",
+        error = f"{output_dir}RANGES/log/{{bed}}_RANGES.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/{{bed}}_RANGES.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            bed : {input.bed}
+            fastq: {input.fastq}
+        params:
+            name : {params.name} 
+        output:
+            dir : {output.dir}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    shell:
+        """
+        echo {input.bed}
+        VAR=`wc -l {input.fastq} | cut -d' ' -f1 `;
+        FILE_LENGHT=$((${{VAR}}/4));
+        python3 {KISS_PATH}/split_bed.py --list-length {params.nb_kmers_in_bed} --file-length $FILE_LENGHT --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
+        """
+
+rule pcadapt:
+    """
+    pca using a segment
+    """
+    threads: get_threads('pcadapt', 1)
+    input:
+        kmer_list_file = f"{output_dir}RANGES/{{bed}}/{{segment}}.txt"
+    params:
+        bed = f"{output_dir}TABLE2BED/{{bed}}.bed",
+        bim = f"{output_dir}TABLE2BED/{{bed}}.bim",
+        fam = f"{output_dir}TABLE2BED/{{bed}}.fam",
+    output:
+        outliers = f"{output_dir}PCADAPT/{{bed}}_{{segment}}_outlier.BH0.05.pcadapt.csv"
+    log:
+        output = f"{output_dir}PCADAPT/log/{{bed}}_{{segment}}_PCADAPT.o",
+        error = f"{output_dir}PCADAPT/log/{{bed}}_{{segment}}_PCADAPT.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/{{bed}}_{{segment}}_PCADAPT.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            kmer_list_file : {input.kmer_list_file}
+        params:
+            bed : {params.bed}
+        output:
+            outliers: {output.outliers}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    shell:
+        """
+        (NSAMPLES=`wc -l {params.fam} | cut -d' ' -f1 `
+        Rscript {KISS_PATH}/pcadapt.R -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -n $NSAMPLES) 1>{log.output} 2>{log.error}
+        """
+
+# nested wc https://stackoverflow.com/questions/58823881/how-are-nested-checkpoints-resolved-in-snakemake/58859794#58859794
+def aggregate_segments_to_pca(wildcards):
+    outputs_bed = glob.glob(f"{checkpoints.kmers_table_to_bed.get().output}/*.bed")
+    outputs_bed = [output.split('/')[-1].split('.bed')[0] for output in outputs_bed]
+    split_files = []
+    for bed in outputs_bed:
+        outputs_segment = glob.glob(f"{checkpoints.split_bed.get(bed=bed).output}/*.txt")
+        outputs_segment = [output.split('/')[-1].split('.txt')[0] for output in outputs_segment]
+        for segment in outputs_segment:
+            #split_files.append(f'{output_dir}RANGES/{bed}/{segment}.txt')
+            split_files.append(f'{output_dir}PCADAPT/{bed}_{segment}_outlier.BH0.05.pcadapt.csv')
+    return split_files
+
+
+rule merge_pcadapt:
+    """
+    merging under selection kmers detected by pcadapt
+    """
+    threads: get_threads('merge_pcadapt', 1)
+    input:
+        pcas = aggregate_segments_to_pca,
+    output:
+        combined = f"{output_dir}MERGE_KIsS/outliers_files.txt",
+        #touch(f'{output_dir}collect/all_done.txt')
+    log:
+        output = f"{output_dir}MERGE_KIsS/log/MERGE_KIsS.o",
+        error = f"{output_dir}MERGE_KIsS/log/MERGE_KIsS.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/MERGE_KIsS.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            pcas : {input.pcas}
+        output:
+            combined: {output.combined}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    shell:
+        """
+        echo {input.pcas} > {output.combined}
         """
