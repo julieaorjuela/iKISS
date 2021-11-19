@@ -22,8 +22,6 @@ fam = f"{dir}/{name}.fam"
 bim = f"{dir}/{name}.bim"
 fastq = f"{dir}/{name}.fastq"
 
-#print(f"bed: {bed}\nfam: {fam}\nbim: {bim}")
-
 # read plink
 G = read_plink1_bin(bed, bim, fam, verbose=True)
 

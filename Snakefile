@@ -57,9 +57,9 @@ rule final:
         #expand(f"{output_dir}KMERS_GWAS/{{sample}}/{{sample}}_kmers_with_strand", sample=SAMPLE)
         #f"{output_dir}KMERS_TABLE/kmers_to_use"
         #f"{output_dir}KMERS_TABLE/kmers_table.table"
-        f"{output_dir}PLINK/fastq_files.txt",
+        #f"{output_dir}PLINK/fastq_files.txt",
         #f"{output_dir}collect/all_done.txt"
-        f"{output_dir}MERGE_KIsS/outliers_files.txt"
+        f"{output_dir}MERGE_KIsS/merged_pcadapt.csv",
 
 ###################### rules
 rule kmers_gwas_per_sample:
@@ -385,7 +385,8 @@ rule pcadapt:
         bim = f"{output_dir}TABLE2BED/{{bed}}.bim",
         fam = f"{output_dir}TABLE2BED/{{bed}}.fam",
     output:
-        outliers = f"{output_dir}PCADAPT/{{bed}}_{{segment}}_outlier.BH0.05.pcadapt.csv"
+        outliers = f"{output_dir}PCADAPT/{{bed}}_{{segment}}_outlier.BH0.05.pcadapt.csv",
+        pvalues = f"{output_dir}PCADAPT/{{bed}}_{{segment}}_outlier.BH0.05.pcadapt.pvalues",
     log:
         output = f"{output_dir}PCADAPT/log/{{bed}}_{{segment}}_PCADAPT.o",
         error = f"{output_dir}PCADAPT/log/{{bed}}_{{segment}}_PCADAPT.e",
@@ -421,7 +422,7 @@ def aggregate_segments_to_pca(wildcards):
         outputs_segment = [output.split('/')[-1].split('.txt')[0] for output in outputs_segment]
         for segment in outputs_segment:
             #split_files.append(f'{output_dir}RANGES/{bed}/{segment}.txt')
-            split_files.append(f'{output_dir}PCADAPT/{bed}_{segment}_outlier.BH0.05.pcadapt.csv')
+            split_files.append(f'{output_dir}PCADAPT/{bed}_{segment}_outlier.BH0.05.pcadapt.pvalues')
     return split_files
 
 
@@ -433,13 +434,12 @@ rule merge_pcadapt:
     input:
         pcas = aggregate_segments_to_pca,
     output:
-        combined = f"{output_dir}MERGE_KIsS/outliers_files.txt",
-        #touch(f'{output_dir}collect/all_done.txt')
+        combined = f"{output_dir}MERGE_KIsS/merged_pcadapt.csv",
     log:
         output = f"{output_dir}MERGE_KIsS/log/MERGE_KIsS.o",
         error = f"{output_dir}MERGE_KIsS/log/MERGE_KIsS.e",
     benchmark:
-        f"{output_dir}BENCHMARK/MERGE_KIsS.txt"
+        f"{output_dir}BENCHMARK/MERGE_KIsS.txt",
     message:
         """
         Launching {rule}
@@ -452,12 +452,14 @@ rule merge_pcadapt:
             output: {log.output}
             error: {log.error}
         """
+
     shell:
         """
-        echo {input.pcas} > {output.combined}
+        (cat {input.pcas} > {output.combined}) 1>{log.output} 2>{log.error}
         """
 
-# TODO : pcadapt.R export pvalues of the whole of kmers in a file : ?fichier input with samples name? OK
 # TODO : pcadapt.R samples names into PCA : ?fichier input with samples name?
+# TODO : pcadapt.R export pvalues of the whole of kmers in a file : ?fichier input with samples name? OK
 # TODO : pcadapt.R recuperer la seq du kmer sous selection OK
 # TODO : pcadapt.R ajouter le nom du fichier initial au nom du kmer OK
+
