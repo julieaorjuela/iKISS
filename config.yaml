@@ -1,6 +1,6 @@
 DATA:
     FASTQ: './DATA/fastq/'
-    REF: './DATA/ref/BAI3.fasta'
+    REF: './DATA/ref/reference.fasta'
     OUTPUT: './OUTPUT-KISS5/'
 
 PARAMS:

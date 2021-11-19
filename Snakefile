@@ -33,6 +33,7 @@ cluster_config = kiss.cluster_config
 output_dir = config['DATA']['OUTPUT']
 fastq_dir = config['DATA']['FASTQ']
 reference_file = config['DATA']['REF']
+basename_reference = Path(reference_file).stem
 
 FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{kiss.fastq_files_ext}")
 SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{kiss.fastq_files_ext}")
@@ -51,15 +52,16 @@ def get_threads(rule, default):
         return int(cluster_config['__default__']['threads'])
     return default
 
+#PATH': export PATH=/home/orjuela/Documents/tools/kmers_gwas/bin:/home/orjuela/Documents/tools/kmers_gwas/external_programs/:$PATH
 
 rule final:
     input:
         #expand(f"{output_dir}KMERS_GWAS/{{sample}}/{{sample}}_kmers_with_strand", sample=SAMPLE)
         #f"{output_dir}KMERS_TABLE/kmers_to_use"
         #f"{output_dir}KMERS_TABLE/kmers_table.table"
-        #f"{output_dir}PLINK/fastq_files.txt",
         #f"{output_dir}collect/all_done.txt"
-        f"{output_dir}MERGE_KIsS/merged_pcadapt.csv",
+        f"{output_dir}ALLBAM/bam_files.txt",
+        f"{output_dir}MERGED_PCADAPT/merged_pcadapt.csv",
 
 ###################### rules
 rule kmers_gwas_per_sample:
@@ -284,29 +286,111 @@ rule extract_kmers_from_bed:
         mv {params.tmp} {output.fastq}) 1> {log.error} 2> {log.output}
         """
 
+
+rule mapping_kmers:
+    """
+    mapping_kmers
+    """
+    threads: get_threads('mapping_kmers', 4)
+    input:
+        fastq = f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq",
+        ref = reference_file
+    params:
+        dir = f"{output_dir}MAPPING/",
+        sai = f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}.sai",
+        bam = f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}.bam",
+    output:
+        sortedbam = f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}_sorted.bam",
+    log:
+        output = f"{output_dir}MAPPING/log/{{bed}}_vs_{basename_reference}_MAPPING.o",
+        error = f"{output_dir}MAPPING/log/{{bed}}_vs_{basename_reference}_MAPPING.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_MAPPING.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            fastq: {input.fastq}
+        output:
+            bam : {output.sortedbam}
+        log:
+            output: {log.output}
+            error: {log.error} 
+        """
+    shell:
+        """
+        (cd {params.dir}
+        bwa index {input.ref} 
+        bwa aln -t {threads} {input.ref} {input.fastq} > {params.sai}
+        bwa samse -f {params.bam} {input.ref} {params.sai} {input.fastq} 
+        samtools sort {params.bam} -o {output.sortedbam}       
+        samtools index {output.sortedbam}
+        samtools idxstats {output.sortedbam} > {output.sortedbam}.idxstats 
+        samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
+        """
+
+#TODO: sortir index de la ref
+
+rule filter_bam:
+    """
+    filter_bam
+    """
+    threads: get_threads('filter_bam', 4)
+    input:
+        sortedbam = f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}_sorted.bam",
+    params:
+        dir = f"{output_dir}MAPPING/",
+        unmapped = temp(f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}_F4.bam"),
+    output:
+        filterbam = f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.bam",
+    log:
+        output = f"{output_dir}MAPPING/log/{{bed}}_vs_{basename_reference}_F4MQ10.o",
+        error = f"{output_dir}MAPPING/log/{{bed}}_vs_{basename_reference}_F4MQ10.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_F4MQ10.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            sortedbam: {input.sortedbam}
+        output:
+            filterbam : {output.filterbam}
+        log:
+            output: {log.output}
+            error: {log.error} 
+        """
+    shell:
+        """
+        (cd {params.dir}
+        samtools view -bh -F 4 {input.sortedbam} > {params.unmapped}
+        samtools view -bh -q 10 {params.unmapped} > {output.filterbam}) 1> {log.error} 2> {log.output}
+        """
+
+
 ###################################### BED WC
 
-def aggregate_input_plink(wildcards):
+def aggregate_bam(wildcards):
     checkpoint_output = checkpoints.kmers_table_to_bed.get(**wildcards).output[0]
     bed=glob_wildcards(os.path.join(checkpoint_output,"{bed}.bed")).bed
-    return expand(f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq", bed=bed)
-
+    return expand(f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.bam", bed=bed)
 
 # merge bed wc
-rule list_plink:
+rule list_bam:
     """
     list plink files
     """
     threads: get_threads('list_plink', 1)
     input:
-        list = aggregate_input_plink,
+        list = aggregate_bam,
     output:
-        combined = f"{output_dir}PLINK/fastq_files.txt",
+        combined = f"{output_dir}ALLBAM/bam_files.txt",
     log:
-        output = f"{output_dir}PLINK/log/PLINK.o",
-        error = f"{output_dir}PLINK/log/PLINK.e",
+        output = f"{output_dir}ALLBAM/log/PLINK.o",
+        error = f"{output_dir}ALLBAM/log/PLINK.e",
     benchmark:
-        f"{output_dir}BENCHMARK/PLINK.txt"
+        f"{output_dir}BENCHMARK/ALLBAM.txt"
     message:
         """
         Launching {rule}
@@ -314,7 +398,7 @@ rule list_plink:
         input:
             list : {input.list}
         output:
-            list_bed: {output.combined}
+            combined: {output.combined}
         log:
             output: {log.output}
             error: {log.error}
@@ -323,7 +407,6 @@ rule list_plink:
         tools_config["ENVMODULE"]["KMERS_GWAS"]
     shell:
         """
-        # create the kmer table
         echo {input.list} > {output.combined}
         """
 
@@ -434,12 +517,12 @@ rule merge_pcadapt:
     input:
         pcas = aggregate_segments_to_pca,
     output:
-        combined = f"{output_dir}MERGE_KIsS/merged_pcadapt.csv",
+        combined = f"{output_dir}MERGED_PCADAPT/merged_pcadapt.csv",
     log:
-        output = f"{output_dir}MERGE_KIsS/log/MERGE_KIsS.o",
-        error = f"{output_dir}MERGE_KIsS/log/MERGE_KIsS.e",
+        output = f"{output_dir}MERGED_PCADAPT/log/MERGED_PCADAPT.o",
+        error = f"{output_dir}MERGED_PCADAPT/log/MERGED_PCADAPT.e",
     benchmark:
-        f"{output_dir}BENCHMARK/MERGE_KIsS.txt",
+        f"{output_dir}BENCHMARK/MERGED_PCADAPT.txt",
     message:
         """
         Launching {rule}
