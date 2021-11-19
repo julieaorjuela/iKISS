@@ -367,7 +367,7 @@ rule filter_bam:
         samtools view -bh -F 4 {input.sortedbam} > {params.unmapped}
         samtools view -bh -q 10 {params.unmapped} > {output.filterbam}) 1> {log.error} 2> {log.output}
         """
-
+# TODO : sortir les paramettres de filtrage dans le config
 
 ###################################### BED WC
 
