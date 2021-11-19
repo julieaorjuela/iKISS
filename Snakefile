@@ -50,17 +50,16 @@ def get_threads(rule, default):
         return int(cluster_config['__default__']['cpus-per-task'])
     elif '__default__' in cluster_config and 'threads' in cluster_config['__default__']:
         return int(cluster_config['__default__']['threads'])
+    if workflow.global_resources["_cores"]:
+        return workflow.global_resources["_cores"]
     return default
+
 
 #PATH': export PATH=/home/orjuela/Documents/tools/kmers_gwas/bin:/home/orjuela/Documents/tools/kmers_gwas/external_programs/:$PATH
 
 rule final:
     input:
-        #expand(f"{output_dir}KMERS_GWAS/{{sample}}/{{sample}}_kmers_with_strand", sample=SAMPLE)
-        #f"{output_dir}KMERS_TABLE/kmers_to_use"
-        #f"{output_dir}KMERS_TABLE/kmers_table.table"
-        #f"{output_dir}collect/all_done.txt"
-        f"{output_dir}ALLBAM/bam_files.txt",
+        f"{output_dir}KMERPOSITION/kmer_position_merged.txt",
         f"{output_dir}MERGED_PCADAPT/merged_pcadapt.csv",
 
 ###################### rules
@@ -369,15 +368,55 @@ rule filter_bam:
         """
 # TODO : sortir les paramettres de filtrage dans le config
 
+rule kmer_position_from_bam:
+    """
+    kmer_position_from_bam
+    """
+    threads: get_threads('kmer_position_from_bam', 4)
+    input:
+        filterbam = f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.bam",
+    params:
+        dir = f"{output_dir}MAPPING/",
+        name=f"{{bed}}",
+        tmpposition = temp(f"{output_dir}KMERPOSITION/{{bed}}_vs_{basename_reference}_TMPKMERPOSITION.txt"),
+    output:
+        position = f"{output_dir}KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.txt",
+    log:
+        output = f"{output_dir}KMERPOSITION/log/{{bed}}_vs_{basename_reference}_KMERPOSITION.o",
+        error = f"{output_dir}KMERPOSITION/log/{{bed}}_vs_{basename_reference}_KMERPOSITION.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_F4MQ10.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            filterbam: {input.filterbam}
+        output:
+            position : {output.position}
+        log:
+            output: {log.output}
+            error: {log.error} 
+        """
+    shell:
+        """
+        (cd {params.dir}
+        echo {params.name}
+        name={params.name}
+        samtools view {input.filterbam} | cut -f1-4,10 - > {params.tmpposition}
+        awk '{{if ($2=="16") print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4+16; else print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4}}' {params.tmpposition} > {output.position}) 1> {log.error} 2> {log.output}
+        #rm {params.tmpposition}
+        """
+
 ###################################### BED WC
 
 def aggregate_bam(wildcards):
     checkpoint_output = checkpoints.kmers_table_to_bed.get(**wildcards).output[0]
     bed=glob_wildcards(os.path.join(checkpoint_output,"{bed}.bed")).bed
-    return expand(f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.bam", bed=bed)
+    return expand(f"{output_dir}KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.txt", bed=bed)
 
 # merge bed wc
-rule list_bam:
+rule merge_kmer_position:
     """
     list plink files
     """
@@ -385,12 +424,12 @@ rule list_bam:
     input:
         list = aggregate_bam,
     output:
-        combined = f"{output_dir}ALLBAM/bam_files.txt",
+        combined = f"{output_dir}KMERPOSITION/kmer_position_merged.txt",
     log:
-        output = f"{output_dir}ALLBAM/log/PLINK.o",
-        error = f"{output_dir}ALLBAM/log/PLINK.e",
+        output = f"{output_dir}KMERPOSITION/log/KMERPOSITION_MERGING.o",
+        error = f"{output_dir}KMERPOSITION/log/KMERPOSITION_MERGING.e",
     benchmark:
-        f"{output_dir}BENCHMARK/ALLBAM.txt"
+        f"{output_dir}BENCHMARK/KMERPOSITION_MERGING.txt"
     message:
         """
         Launching {rule}
@@ -407,7 +446,8 @@ rule list_bam:
         tools_config["ENVMODULE"]["KMERS_GWAS"]
     shell:
         """
-        echo {input.list} > {output.combined}
+        (echo {input.list} 
+        cat {input.list} > {output.combined}) 1> {log.error} 2> {log.output}
         """
 
 ###################################################################################"

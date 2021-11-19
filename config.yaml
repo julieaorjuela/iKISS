@@ -1,7 +1,7 @@
 DATA:
     FASTQ: './DATA/fastq/'
     REF: './DATA/ref/reference.fasta'
-    OUTPUT: './OUTPUT-KISS5/'
+    OUTPUT: './OUTPUT-KISS/'
 
 PARAMS:
     KMERS_GWAS:
