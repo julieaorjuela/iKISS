@@ -285,6 +285,44 @@ rule extract_kmers_from_bed:
         mv {params.tmp} {output.fastq}) 1> {log.error} 2> {log.output}
         """
 
+rule index_ref:
+    """
+    index_ref
+    """
+    threads: get_threads('index_ref', 4)
+    input:
+        ref = reference_file
+    params:
+        ref_dir = f"{output_dir}MAPPING/REF",
+        index_options = config['PARAMS']['MAPPING']['index_options'],
+    output:
+        new_ref = f"{output_dir}MAPPING/REF/{basename_reference}.fasta",
+        index_ref = f"{output_dir}MAPPING/REF/{basename_reference}.pac",
+    log:
+        output = f"{output_dir}MAPPING/log/{basename_reference}_INDEXING.o",
+        error = f"{output_dir}MAPPING/log/{basename_reference}_INDEXING.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/{basename_reference}_INDEXING.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            ref: {input.ref}
+        output:
+            index : {output.index_ref}
+        log:
+            output: {log.output}
+            error: {log.error} 
+        """
+    shell:
+        """
+        (mkdir {params.ref_dir}
+        cd {params.ref_dir}
+        cp {reference_file} {output.new_ref} 
+        bwa index {output.new_ref} ) 1> {log.error} 2> {log.output}
+        """
+
 
 rule mapping_kmers:
     """
@@ -293,7 +331,7 @@ rule mapping_kmers:
     threads: get_threads('mapping_kmers', 4)
     input:
         fastq = f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq",
-        ref = reference_file
+        ref = rules.index_ref.output.new_ref
     params:
         dir = f"{output_dir}MAPPING/",
         sai = f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}.sai",
@@ -320,7 +358,6 @@ rule mapping_kmers:
     shell:
         """
         (cd {params.dir}
-        bwa index {input.ref} 
         bwa aln -t {threads} {input.ref} {input.fastq} > {params.sai}
         bwa samse -f {params.bam} {input.ref} {params.sai} {input.fastq} 
         samtools sort {params.bam} -o {output.sortedbam}       
