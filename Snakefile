@@ -297,7 +297,7 @@ rule index_ref:
         index_options = config['PARAMS']['MAPPING']['index_options'],
     output:
         new_ref = f"{output_dir}MAPPING/REF/{basename_reference}.fasta",
-        index_ref = f"{output_dir}MAPPING/REF/{basename_reference}.pac",
+        index_ref = f"{output_dir}MAPPING/REF/{basename_reference}.fasta.pac",
     log:
         output = f"{output_dir}MAPPING/log/{basename_reference}_INDEXING.o",
         error = f"{output_dir}MAPPING/log/{basename_reference}_INDEXING.e",
@@ -317,10 +317,10 @@ rule index_ref:
         """
     shell:
         """
-        (mkdir {params.ref_dir}
+        (mkdir -p {params.ref_dir}
         cd {params.ref_dir}
         cp {reference_file} {output.new_ref} 
-        bwa index {output.new_ref} ) 1> {log.error} 2> {log.output}
+        bwa index {params.index_options} {output.new_ref} ) 1> {log.error} 2> {log.output}
         """
 
 
