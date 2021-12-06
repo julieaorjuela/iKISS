@@ -59,8 +59,8 @@ def get_threads(rule, default):
 
 rule final:
     input:
-        f"{output_dir}KMERPOSITION/kmer_position_merged.txt",
-        f"{output_dir}MERGED_PCADAPT/merged_pcadapt.csv",
+        f"{output_dir}9.KMERPOSITION/kmer_position_merged.txt",
+        f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt.csv",
 
 ###################### rules
 rule kmers_gwas_per_sample:
@@ -74,12 +74,12 @@ rule kmers_gwas_per_sample:
         rev = f"{fastq_dir}{{sample}}_R2{kiss.fastq_files_ext}",
         name = f"{{sample}}",
         kmer_size = config['PARAMS']['KMERS_GWAS']['kmer_size'],
-        dir = f"{output_dir}KMERS_GWAS/{{sample}}",
+        dir = f"{output_dir}1.KMERS_GWAS/{{sample}}",
     output:
-        kmers_file = f"{output_dir}KMERS_GWAS/{{sample}}/{{sample}}_kmers_with_strand",
+        kmers_file = f"{output_dir}1.KMERS_GWAS/{{sample}}/{{sample}}_kmers_with_strand",
     log:
-        output = f"{output_dir}KMERS_GWAS/{{sample}}/log/{{sample}}_KMERS_GWAS.o",
-        error = f"{output_dir}KMERS_GWAS/{{sample}}/log/{{sample}}_KMERS_GWAS.e",
+        output = f"{output_dir}1.KMERS_GWAS/{{sample}}/log/{{sample}}_KMERS_GWAS.o",
+        error = f"{output_dir}1.KMERS_GWAS/{{sample}}/log/{{sample}}_KMERS_GWAS.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{sample}}_KMERS_GWAS.txt"
     message:
@@ -119,17 +119,17 @@ rule kmers_to_use:
     input:
         samples_list = expand({rules.kmers_gwas_per_sample.output.kmers_file}, sample=SAMPLE)
     params:
-        dir = f"{output_dir}KMERS_TABLE/",
+        dir = f"{output_dir}2.KMERS_TABLE/",
         kmer_size = config['PARAMS']['KMERS_GWAS']['kmer_size'],
         mac = config['PARAMS']['KMERS_GWAS']['mac'],
         p = config['PARAMS']['KMERS_GWAS']['p'],
-        kmers_list_path = f"{output_dir}KMERS_TABLE/kmers_list_paths.txt",
+        kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt",
     output:
-        pheno = f"{output_dir}KMERS_TABLE/phenotype.pheno",
-        kmers_to_use = f"{output_dir}KMERS_TABLE/kmers_to_use",
+        pheno = f"{output_dir}2.KMERS_TABLE/phenotype.pheno",
+        kmers_to_use = f"{output_dir}2.KMERS_TABLE/kmers_to_use",
     log:
-        output = f"{output_dir}KMERS_TABLE/log/KMERS_TO_USE.o",
-        error = f"{output_dir}KMERS_TABLE/log/KMERS_TO_USE.e",
+        output = f"{output_dir}2.KMERS_TABLE/log/KMERS_TO_USE.o",
+        error = f"{output_dir}2.KMERS_TABLE/log/KMERS_TO_USE.e",
     benchmark:
         f"{output_dir}BENCHMARK/KMERS_TO_USE.txt"
 
@@ -172,15 +172,15 @@ rule kmers_table:
     input:
         kmers_to_use = rules.kmers_to_use.output.kmers_to_use
     params:
-        dir = f"{output_dir}KMERS_TABLE/",
+        dir = f"{output_dir}2.KMERS_TABLE/",
         kmer_size = config['PARAMS']['KMERS_GWAS']['kmer_size'],
-        kmers_list_path = f"{output_dir}KMERS_TABLE/kmers_list_paths.txt",
+        kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt",
         kmers_table_name = f"kmers_table",
     output:
-        kmers_table = f"{output_dir}KMERS_TABLE/kmers_table.table",
+        kmers_table = f"{output_dir}2.KMERS_TABLE/kmers_table.table",
     log:
-        output = f"{output_dir}KMERS_TABLE/log/KMERS_TABLE.o",
-        error = f"{output_dir}KMERS_TABLE/log/KMERS_TABLE.e",
+        output = f"{output_dir}2.KMERS_TABLE/log/KMERS_TABLE.o",
+        error = f"{output_dir}2.KMERS_TABLE/log/KMERS_TABLE.e",
     benchmark:
         f"{output_dir}BENCHMARK/KMERS_TABLE.txt"
     message:
@@ -213,8 +213,8 @@ checkpoint kmers_table_to_bed:
     input:
         kmers_table = rules.kmers_table.output.kmers_table,
     params:
-        dir = f"{output_dir}TABLE2BED/",
-        kmers_table_name = f"{output_dir}KMERS_TABLE/kmers_table",
+        dir = f"{output_dir}3.TABLE2BED/",
+        kmers_table_name = f"{output_dir}2.KMERS_TABLE/kmers_table",
         pheno = rules.kmers_to_use.output.pheno,
         kmer_size = config['PARAMS']['KMERS_GWAS']['kmer_size'],
         mac = config['PARAMS']['KMERS_GWAS']['mac'],
@@ -222,10 +222,10 @@ checkpoint kmers_table_to_bed:
         nb_kmers_in_bed = config['PARAMS']['KMERS_GWAS']['b'],
         bed_name = f"output_file",
     output:
-        bed = directory(f"{output_dir}TABLE2BED/"),
+        bed = directory(f"{output_dir}3.TABLE2BED/"),
     log:
-        output = f"{output_dir}TABLE2BED/log/TABLE2BED.o",
-        error = f"{output_dir}TABLE2BED/log/TABLE2BED.e",
+        output = f"{output_dir}3.TABLE2BED/log/TABLE2BED.o",
+        error = f"{output_dir}3.TABLE2BED/log/TABLE2BED.e",
     benchmark:
         f"{output_dir}BENCHMARK/TABLE2BED.txt"
     message:
@@ -255,15 +255,15 @@ rule extract_kmers_from_bed:
     """
     threads: get_threads('extract_kmers_from_bed', 1)
     input:
-        bed = f"{output_dir}TABLE2BED/{{bed}}.bed"
+        bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed"
     params:
-        dir = f"{output_dir}EXTRACT_FASTQ/",
-        tmp = f"{output_dir}TABLE2BED/{{bed}}.fastq",
+        dir = f"{output_dir}4.EXTRACT_FASTQ/",
+        tmp = f"{output_dir}3.TABLE2BED/{{bed}}.fastq",
     output:
-        fastq = f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq",
+        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq",
     log:
-        output = f"{output_dir}EXTRACT_FASTQ/log/{{bed}}_EXTRACT_FASTQ.o",
-        error = f"{output_dir}EXTRACT_FASTQ/log/{{bed}}_EXTRACT_FASTQ.e",
+        output = f"{output_dir}4.EXTRACT_FASTQ/log/{{bed}}_EXTRACT_FASTQ.o",
+        error = f"{output_dir}4.EXTRACT_FASTQ/log/{{bed}}_EXTRACT_FASTQ.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_EXTRACT_FASTQ.txt"
     message:
@@ -293,14 +293,14 @@ rule index_ref:
     input:
         ref = reference_file
     params:
-        ref_dir = f"{output_dir}MAPPING/REF",
+        ref_dir = f"{output_dir}8.MAPPING/REF",
         index_options = config['PARAMS']['MAPPING']['index_options'],
     output:
-        new_ref = f"{output_dir}MAPPING/REF/{basename_reference}.fasta",
-        index_ref = f"{output_dir}MAPPING/REF/{basename_reference}.fasta.pac",
+        new_ref = f"{output_dir}8.MAPPING/REF/{basename_reference}.fasta",
+        index_ref = f"{output_dir}8.MAPPING/REF/{basename_reference}.fasta.pac",
     log:
-        output = f"{output_dir}MAPPING/log/{basename_reference}_INDEXING.o",
-        error = f"{output_dir}MAPPING/log/{basename_reference}_INDEXING.e",
+        output = f"{output_dir}8.MAPPING/log/{basename_reference}_INDEXING.o",
+        error = f"{output_dir}8.MAPPING/log/{basename_reference}_INDEXING.e",
     benchmark:
         f"{output_dir}BENCHMARK/{basename_reference}_INDEXING.txt"
     message:
@@ -330,17 +330,17 @@ rule mapping_kmers:
     """
     threads: get_threads('mapping_kmers', 4)
     input:
-        fastq = f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq",
+        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq",
         ref = rules.index_ref.output.new_ref
     params:
-        dir = f"{output_dir}MAPPING/",
-        sai = f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}.sai",
-        bam = f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}.bam",
+        dir = f"{output_dir}8.MAPPING/",
+        sai = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}.sai",
+        bam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}.bam",
     output:
-        sortedbam = f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}_sorted.bam",
+        sortedbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_sorted.bam",
     log:
-        output = f"{output_dir}MAPPING/log/{{bed}}_vs_{basename_reference}_MAPPING.o",
-        error = f"{output_dir}MAPPING/log/{{bed}}_vs_{basename_reference}_MAPPING.e",
+        output = f"{output_dir}8.MAPPING/log/{{bed}}_vs_{basename_reference}_MAPPING.o",
+        error = f"{output_dir}8.MAPPING/log/{{bed}}_vs_{basename_reference}_MAPPING.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_MAPPING.txt"
     message:
@@ -366,7 +366,6 @@ rule mapping_kmers:
         samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
         """
 
-#TODO: sortir index de la ref
 
 rule filter_bam:
     """
@@ -374,15 +373,15 @@ rule filter_bam:
     """
     threads: get_threads('filter_bam', 4)
     input:
-        sortedbam = f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}_sorted.bam",
+        sortedbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_sorted.bam",
     params:
-        dir = f"{output_dir}MAPPING/",
-        unmapped = temp(f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}_F4.bam"),
+        dir = f"{output_dir}8.MAPPING/",
+        unmapped = temp(f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_F4.bam"),
     output:
-        filterbam = f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.bam",
+        filterbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.bam",
     log:
-        output = f"{output_dir}MAPPING/log/{{bed}}_vs_{basename_reference}_F4MQ10.o",
-        error = f"{output_dir}MAPPING/log/{{bed}}_vs_{basename_reference}_F4MQ10.e",
+        output = f"{output_dir}8.MAPPING/log/{{bed}}_vs_{basename_reference}_F4MQ10.o",
+        error = f"{output_dir}8.MAPPING/log/{{bed}}_vs_{basename_reference}_F4MQ10.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_F4MQ10.txt"
     message:
@@ -411,16 +410,16 @@ rule kmer_position_from_bam:
     """
     threads: get_threads('kmer_position_from_bam', 4)
     input:
-        filterbam = f"{output_dir}MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.bam",
+        filterbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.bam",
     params:
-        dir = f"{output_dir}MAPPING/",
+        dir = f"{output_dir}8.MAPPING/",
         name=f"{{bed}}",
-        tmpposition = temp(f"{output_dir}KMERPOSITION/{{bed}}_vs_{basename_reference}_TMPKMERPOSITION.txt"),
+        tmpposition = temp(f"{output_dir}9.KMERPOSITION/{{bed}}_vs_{basename_reference}_TMPKMERPOSITION.txt"),
     output:
-        position = f"{output_dir}KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.txt",
+        position = f"{output_dir}9.KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.txt",
     log:
-        output = f"{output_dir}KMERPOSITION/log/{{bed}}_vs_{basename_reference}_KMERPOSITION.o",
-        error = f"{output_dir}KMERPOSITION/log/{{bed}}_vs_{basename_reference}_KMERPOSITION.e",
+        output = f"{output_dir}9.KMERPOSITION/log/{{bed}}_vs_{basename_reference}_KMERPOSITION.o",
+        error = f"{output_dir}9.KMERPOSITION/log/{{bed}}_vs_{basename_reference}_KMERPOSITION.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_F4MQ10.txt"
     message:
@@ -450,7 +449,7 @@ rule kmer_position_from_bam:
 def aggregate_bam(wildcards):
     checkpoint_output = checkpoints.kmers_table_to_bed.get(**wildcards).output[0]
     bed=glob_wildcards(os.path.join(checkpoint_output,"{bed}.bed")).bed
-    return expand(f"{output_dir}KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.txt", bed=bed)
+    return expand(f"{output_dir}9.KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.txt", bed=bed)
 
 # merge bed wc
 rule merge_kmer_position:
@@ -460,11 +459,13 @@ rule merge_kmer_position:
     threads: get_threads('list_plink', 1)
     input:
         list = aggregate_bam,
+    params:
+        dir = f"{output_dir}9.KMERPOSITION/"
     output:
-        combined = f"{output_dir}KMERPOSITION/kmer_position_merged.txt",
+        combined = f"{output_dir}9.KMERPOSITION/kmer_position_merged.txt",
     log:
-        output = f"{output_dir}KMERPOSITION/log/KMERPOSITION_MERGING.o",
-        error = f"{output_dir}KMERPOSITION/log/KMERPOSITION_MERGING.e",
+        output = f"{output_dir}9.KMERPOSITION/log/KMERPOSITION_MERGING.o",
+        error = f"{output_dir}9.KMERPOSITION/log/KMERPOSITION_MERGING.e",
     benchmark:
         f"{output_dir}BENCHMARK/KMERPOSITION_MERGING.txt"
     message:
@@ -483,8 +484,9 @@ rule merge_kmer_position:
         tools_config["ENVMODULE"]["KMERS_GWAS"]
     shell:
         """
-        (echo {input.list} 
-        cat {input.list} > {output.combined}) 1> {log.error} 2> {log.output}
+        (cd {params.dir} 
+        cat *KMERPOSITION.txt > tmp.txt
+        mv tmp.txt {output.combined} ) 1> {log.error} 2> {log.output}
         """
 
 ###################################################################################"
@@ -497,17 +499,18 @@ checkpoint split_bed:
     """
     threads: get_threads('split_bed', 1)
     input:
-        bed = f"{output_dir}TABLE2BED/{{bed}}.bed",
-        fastq = f"{output_dir}EXTRACT_FASTQ/{{bed}}.fastq",
+        bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
+        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq",
         #fastq = rules.extract_kmers_from_bed.output.fastq,
     params:
         nb_kmers_in_bed = config['PARAMS']['KMERS_GWAS']['SPLIT_LIST_SIZE'],
-        name = f"{{bed}}"
+        name = f"{{bed}}",
+        min_lenght =  config['PARAMS']['KMERS_GWAS']['MIN_LIST_SIZE'],
     output:
-        dir = directory(f"{output_dir}RANGES/{{bed}}")
+        dir = directory(f"{output_dir}5.RANGES/{{bed}}")
     log:
-        output = f"{output_dir}RANGES/log/{{bed}}_RANGES.o",
-        error = f"{output_dir}RANGES/log/{{bed}}_RANGES.e",
+        output = f"{output_dir}5.RANGES/log/{{bed}}_RANGES.o",
+        error = f"{output_dir}5.RANGES/log/{{bed}}_RANGES.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_RANGES.txt"
     message:
@@ -530,7 +533,7 @@ checkpoint split_bed:
         echo {input.bed}
         VAR=`wc -l {input.fastq} | cut -d' ' -f1 `;
         FILE_LENGHT=$((${{VAR}}/4));
-        python3 {KISS_PATH}/split_bed.py --list-length {params.nb_kmers_in_bed} --file-length $FILE_LENGHT --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
+        python3 {KISS_PATH}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
         """
 
 rule pcadapt:
@@ -539,17 +542,17 @@ rule pcadapt:
     """
     threads: get_threads('pcadapt', 1)
     input:
-        kmer_list_file = f"{output_dir}RANGES/{{bed}}/{{segment}}.txt"
+        kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt"
     params:
-        bed = f"{output_dir}TABLE2BED/{{bed}}.bed",
-        bim = f"{output_dir}TABLE2BED/{{bed}}.bim",
-        fam = f"{output_dir}TABLE2BED/{{bed}}.fam",
+        bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
+        bim = f"{output_dir}3.TABLE2BED/{{bed}}.bim",
+        fam = f"{output_dir}3.TABLE2BED/{{bed}}.fam",
     output:
-        outliers = f"{output_dir}PCADAPT/{{bed}}_{{segment}}_outlier.BH0.05.pcadapt.csv",
-        pvalues = f"{output_dir}PCADAPT/{{bed}}_{{segment}}_outlier.BH0.05.pcadapt.pvalues",
+        outliers = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_outlier.BH0.05.pcadapt.csv",
+        pvalues = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_outlier.BH0.05.pcadapt.pvalues",
     log:
-        output = f"{output_dir}PCADAPT/log/{{bed}}_{{segment}}_PCADAPT.o",
-        error = f"{output_dir}PCADAPT/log/{{bed}}_{{segment}}_PCADAPT.e",
+        output = f"{output_dir}6.PCADAPT/log/{{bed}}_{{segment}}_PCADAPT.o",
+        error = f"{output_dir}6.PCADAPT/log/{{bed}}_{{segment}}_PCADAPT.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_{{segment}}_PCADAPT.txt"
     message:
@@ -581,8 +584,8 @@ def aggregate_segments_to_pca(wildcards):
         outputs_segment = glob.glob(f"{checkpoints.split_bed.get(bed=bed).output}/*.txt")
         outputs_segment = [output.split('/')[-1].split('.txt')[0] for output in outputs_segment]
         for segment in outputs_segment:
-            #split_files.append(f'{output_dir}RANGES/{bed}/{segment}.txt')
-            split_files.append(f'{output_dir}PCADAPT/{bed}_{segment}_outlier.BH0.05.pcadapt.pvalues')
+            #split_files.append(f'{output_dir}5.RANGES/{bed}/{segment}.txt')
+            split_files.append(f'{output_dir}6.PCADAPT/{bed}_{segment}_outlier.BH0.05.pcadapt.pvalues')
     return split_files
 
 
@@ -593,29 +596,30 @@ rule merge_pcadapt:
     threads: get_threads('merge_pcadapt', 1)
     input:
         pcas = aggregate_segments_to_pca,
+    params:
+        dir = f"{output_dir}6.PCADAPT/"
     output:
-        combined = f"{output_dir}MERGED_PCADAPT/merged_pcadapt.csv",
+        combined = f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt.csv",
     log:
-        output = f"{output_dir}MERGED_PCADAPT/log/MERGED_PCADAPT.o",
-        error = f"{output_dir}MERGED_PCADAPT/log/MERGED_PCADAPT.e",
+        output = f"{output_dir}7.MERGED_PCADAPT/log/MERGED_PCADAPT.o",
+        error = f"{output_dir}7.MERGED_PCADAPT/log/MERGED_PCADAPT.e",
     benchmark:
         f"{output_dir}BENCHMARK/MERGED_PCADAPT.txt",
     message:
         """
         Launching {rule}
         threads: {threads}
-        input:
-            pcas : {input.pcas}
         output:
             combined: {output.combined}
         log:
             output: {log.output}
             error: {log.error}
         """
-
     shell:
         """
-        (cat {input.pcas} > {output.combined}) 1>{log.output} 2>{log.error}
+        (cd {params.dir}
+        cat *pvalues > tmp.csv
+        mv tmp.csv {output.combined} ) 1>{log.output} 2>{log.error}
         """
 
 # TODO : pcadapt.R samples names into PCA : ?fichier input with samples name?
