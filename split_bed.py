@@ -10,15 +10,16 @@ each list will be used to run a PCA using only kmers selected in output list
 used for KIsS pipeline
 """
 parser = argparse.ArgumentParser(description='Partition a genome into a set of overlapping segments')
-parser.add_argument('--list-length', type=int, default=10000)
-parser.add_argument('--file-length', type=int, default=10000000)
+parser.add_argument('--list_length', type=int, default=10000)
+parser.add_argument('--file_length', type=int, default=10000000)
+parser.add_argument('--min_length', type=int, default=5000)
 parser.add_argument('--output-name', help="output name")
 parser.add_argument('--output-dir', help="output dir")
 args = parser.parse_args()
 
 SEGMENT_LENGTH = args.list_length
 FILE_LENGTH = args.file_length
-MIN_LIST_LENGTH = 5000
+MIN_LIST_LENGTH = args.min_length
 OUTPUT_NAME = args.output_name
 DIR = args.output_dir
 
@@ -44,3 +45,6 @@ for elem in final:
         for v in elem:
             vec.append(int(v))
         segment.write((str(vec).replace('[', '')).replace(']','').replace("\'",'').replace(',',''))
+
+
+#TODO: paramettrer
