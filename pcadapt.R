@@ -113,6 +113,8 @@ length(pcadapt_cw$pass)
 #### q-values
 if (!requireNamespace("BiocManager", quietly = TRUE))
   install.packages("BiocManager")
+BiocManager::install()
+#BiocManager::install(c("qvalue")
 library(qvalue)
 
 #### Benjamini-Hochberg Procedure lower than 5%: OUI
