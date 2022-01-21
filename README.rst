@@ -1,4 +1,4 @@
-.. image:: ./kiss/logo-kiss.png
+.. image:: ./kiss/logo_kiss.png
    :alt: kiss Logo
    :align: center
 
