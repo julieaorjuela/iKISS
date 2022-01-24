@@ -15,10 +15,6 @@ from kiss.global_variable import *
 from kiss.usefull_function import get_install_mode
 
 
-# GLOBAL VARIABLES
-ALLOW_FASTQ_EXT = (".fastq", ".fq", ".fq.gz", ".fastq.gz")
-
-
 def get_install_mode():
     """detect install mode"""
     if KISS_MODE.exists():
@@ -134,8 +130,6 @@ def convert_genome_size(size):
                 f"CONFIG FILE CHECKING FAIL : '{unit}' unit value not allow or not able to convert genome size please only use int value with{' '.join(mult.keys())} upper or lower, N or empty is bp size")
         else:
             return int(float(value) * mult[unit.upper()])
-
-
 
 
 def get_files_ext(path, extensions, add_ext=True):

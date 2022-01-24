@@ -1,8 +1,9 @@
 import sys
 from pathlib import Path
 
-DOCS = "https://culebront-pipeline.readthedocs.io/en/latest/"
-url = "https://github.com/SouthGreenPlatform/CulebrONT_pipeline"
+#TODO : links
+DOCS = "https://kiss.readthedocs.io/en/latest/"
+url = "https://github.com/SouthGreenPlatform/kiss"
 
 # Hack for build docs with unspecified path install
 args = str(sys.argv)
