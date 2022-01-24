@@ -11,9 +11,10 @@ from cookiecutter.main import cookiecutter
 from kiss.global_variable import *
 from kiss.usefull_function import command_required_option_from_option, multiprocessing_download, get_install_mode
 
-
+#allowing help without -h
 @click.group(help=click.secho(kiss.description_tools, fg='green', nl=False), context_settings={'help_option_names': ('-h', '--help'),"max_content_width":800},
              invoke_without_command=True, no_args_is_help=True)
+#allowing restore installation if root
 @click.option('--restore', '-r', is_flag=True, required=False, default=False, show_default=True, help='Restore installation mode (need root or sudo)')
 @click.version_option(kiss.__version__, '--version', '-v')
 @click.pass_context
