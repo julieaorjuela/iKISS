@@ -1,5 +1,4 @@
 import click
-from shutil import copyfile
 from kiss.global_variable import *
 import os
 

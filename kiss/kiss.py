@@ -50,7 +50,7 @@ def get_files_ext(path, extensions, add_ext=True):
 
 class KIsS(object):
     """
-    class kiss creates a object with fastq atributes and self fonctions (adapted from CulebrONT)
+    class kiss creates a object with fastq atributes and self functions (adapted from CulebrONT)
     """
 
     def __init__(self, workflow, config, culebront_path):
@@ -181,7 +181,7 @@ class KIsS(object):
         self.__check_dir(section="DATA", key="FASTQ")
         self.__check_file(section="DATA", key="REF")
 
-        # pick fastq and extention
+        # pick fastq and extension
         self.fastq_files_list, fastq_files_list_ext = get_files_ext(self.get_config_value('DATA', 'FASTQ'), ALLOW_FASTQ_EXT)
         if not self.fastq_files_list:
             raise ValueError(
