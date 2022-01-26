@@ -9,6 +9,9 @@ from cookiecutter.main import cookiecutter
 from kiss.global_variable import *
 from kiss.usefull_function import command_required_option_from_option, multiprocessing_download, get_install_mode
 
+# NOTE : install.py module was copied and adapt to KisS from the CulebrONT pipeline project https://culebront-pipeline.readthedocs.io/en/latest/
+
+
 required_options = {
     True: 'modules_dir',
     False: 'scheduler'
@@ -40,20 +43,23 @@ def create_bash_completion():
                 click.secho(f"\n    Warning autocompletion for KIsS already found on {bashrc_file} please check path",
                             fg="yellow")
 
-
-@click.command("install_cluster", short_help='Install kiss on HPC cluster', context_settings=dict(max_content_width=800),
+##############################################################################
+#                                   CLUSTER MODE
+##############################################################################
+@click.command("install_cluster", short_help='Install KIsS on HPC cluster', context_settings=dict(max_content_width=800),
                cls=command_required_option_from_option('create_envmodule', required_options), no_args_is_help=True)
-@click.option('--scheduler', '-s', default="slurm", type=click.Choice(['slurm', 'sge', 'lsf'], case_sensitive=False),
+@click.option('--scheduler', '-s', default="slurm", type=click.Choice(['slurm'], case_sensitive=False),
               prompt='Choose your HPC scheduler', show_default=True, help='Type the HPC scheduler')
 @click.option('--env', '-e', default="modules", type=click.Choice(['modules', 'singularity'], case_sensitive=False),
               prompt='Choose mode for tools dependencies', show_default=True, help='Mode for tools dependencies ')
-@click.option('--bash_completion/--no-bash_completion', is_flag=True, required=False, default=True, show_default=True,
-              help='Allow bash completion of kiss commands on the bashrc file')
-@click.option('--create_envmodule/--no-create_enmodules', is_flag=True, required=False, default=False, show_default=True,
-              help='Create a env module file allowing load kiss in a cluster')
-@click.option('--modules_dir', '-m', default=None,
-              type=click.Path(exists=False, dir_okay=True, file_okay=False, readable=True, resolve_path=True),
-              required=False, show_default=True, help='Directory used to save the module created by --create_envmodule parameter', is_eager=True)
+#@click.option('--bash_completion/--no-bash_completion', is_flag=True, required=False, default=True, show_default=True,
+#              help='Allow bash completion of kiss commands on the bashrc file')
+#@click.option('--create_envmodule/--no-create_enmodules', is_flag=True, required=False, default=False, show_default=True,
+#              help='Create a env module file allowing load kiss in a cluster')
+#@click.option('--modules_dir', '-m', default=None,
+#              type=click.Path(exists=False, dir_okay=True, file_okay=False, readable=True, resolve_path=True),
+#              required=False, show_default=True, help='Directory used to save the module created by --create_envmodule parameter', is_eager=True)
+
 def install_cluster(scheduler, env, bash_completion, create_envmodule, modules_dir):
     """Run installation for HPC cluster"""
     # add file for installation mode:
@@ -82,7 +88,7 @@ def install_cluster(scheduler, env, bash_completion, create_envmodule, modules_d
         cookiecutter(f'https://github.com/Snakemake-Profiles/{scheduler.lower()}.git',
                      checkout=None,
                      no_input=True,
-                     extra_context={"profile_name": f'',
+                     extra_context={"profile_name": f'KIsS',
                                     "sbatch_defaults": "--export=ALL",
                                     "cluster_config": f"{default_profile}/cluster_config.yaml",
                                     "advanced_argument_conversion": 1,
@@ -134,10 +140,12 @@ def install_cluster(scheduler, env, bash_completion, create_envmodule, modules_d
         click.secho(f"\n    ERROR : an error was detected, please check {e}",  fg="red")
         fail()
 
-
+##############################################################################
+#                                   LOCAL MODE
+##############################################################################
 @click.command("install_local", short_help='Install kiss on local computer', context_settings=dict(max_content_width=800), no_args_is_help=False)
-@click.option('--bash_completion/--no-bash_completion', is_flag=True, required=False, default=True, show_default=True,
-              help='Allow bash completion of kiss commands on the bashrc file')
+#@click.option('--bash_completion/--no-bash_completion', is_flag=True, required=False, default=True, show_default=True,
+#              help='Allow bash completion of kiss commands on the bashrc file')
 def install_local(bash_completion):
     """
     \b
@@ -181,12 +189,12 @@ def test_install(data_dir):
     data_dir = Path(data_dir)
     data_config_path = data_dir.joinpath("data_test_config.yaml")
     data_dir.mkdir(parents=True, exist_ok=True)
-    txt =  KISS_CONFIG_PATH.open("r").read().replace("./Data-Xoo-sub",f"{data_dir}/Data-Xoo-sub").replace("./kiss_OUTPUT/",f"{data_dir}/kiss_OUTPUT/")
+    txt =  KISS_CONFIG_PATH.open("r").read().replace("./DATATEST",f"{data_dir}/DATATEST").replace("./kiss_OUTPUT/",f"{data_dir}/kiss_OUTPUT/")
     data_config_path.open("w").write(txt)
 
     # download data
-    download_zip = data_dir.joinpath("Data-Xoo-sub.zip")
-    results = multiprocessing_download([("https://itrop.ird.fr/kiss_utilities/Data-Xoo-sub.zip", download_zip.as_posix())], threads=1)
+    download_zip = data_dir.joinpath("DATATEST.zip")
+    results = multiprocessing_download([("https://itrop.ird.fr/kiss_utilities/DATATEST.zip", download_zip.as_posix())], threads=1)
     for r in results:
         click.secho(r, fg="blue")
     unpack_archive(download_zip, data_dir)

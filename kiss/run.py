@@ -3,6 +3,8 @@ from shutil import copyfile
 from kiss.global_variable import *
 import os
 
+# NOTE : run.py module was copied and adapt to KisS from the CulebrONT pipeline project https://culebront-pipeline.readthedocs.io/en/latest/
+
 @click.command("run_local", short_help='Run kiss on local computer', context_settings=dict(ignore_unknown_options=True, max_content_width=800),
                no_args_is_help=True)
 @click.option('--config', '-c', type=click.Path(exists=True, file_okay=True, readable=True, resolve_path=True), required=True, help='Configuration file for run kiss')

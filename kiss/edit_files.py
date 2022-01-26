@@ -2,6 +2,7 @@ import click
 from shutil import copyfile
 from kiss.global_variable import *
 
+# NOTE : edit_files.py module was copied and adapt to KisS from the CulebrONT pipeline project https://culebront-pipeline.readthedocs.io/en/latest/
 
 @click.command("edit_tools", short_help='Edit own tools version', no_args_is_help=False)
 @click.option('--restore', '-r', is_flag=True, required=False, default=False, show_default=True, help='Restore default tools_config.yaml (from install)')

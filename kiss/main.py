@@ -9,7 +9,10 @@ import os
 import re
 from cookiecutter.main import cookiecutter
 from kiss.global_variable import *
-from kiss.usefull_function import command_required_option_from_option, multiprocessing_download, get_install_mode
+from kiss.usefull_function import command_required_option_from_option, check_privileges, multiprocessing_download, get_install_mode
+
+# NOTE : main.py module was copied and adapt to KisS from the CulebrONT pipeline project https://culebront-pipeline.readthedocs.io/en/latest/
+
 
 #allowing help without -h
 @click.group(help=click.secho(kiss.description_tools, fg='green', nl=False), context_settings={'help_option_names': ('-h', '--help'),"max_content_width":800},

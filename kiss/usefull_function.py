@@ -4,12 +4,13 @@ from tqdm import tqdm
 import os
 import click
 
+# NOTE : usefull_function.py module was copied and adapt from the CulebrONT pipeline project https://culebront-pipeline.readthedocs.io/en/latest/
+
 def check_privileges():
     if not os.environ.get("SUDO_UID") and os.geteuid() != 0:
         click.secho(f"\n    ERROR : You need to run -r, --restore with sudo privileges or as root\n", fg="red")
     else:
         return True
-
 
 class DownloadProgressBar(tqdm):
     def update_to(self, b=1, bsize=1, tsize=None):
@@ -29,6 +30,7 @@ def multiprocessing_download(urls_list, threads = 2):
 
 INSTALL_PATH = Path(__file__).resolve().parent
 
+# def to write in a hide file what install mode is used
 def get_install_mode():
     """detect install mode"""
     if INSTALL_PATH.joinpath(".mode.txt").exists():
@@ -36,6 +38,7 @@ def get_install_mode():
     else:
         return "notInstall"
 
+# get version from VERSION file
 def get_version():
     """Read VERSION file to know current version
     Returns:
@@ -48,6 +51,7 @@ def get_version():
     with open(INSTALL_PATH.joinpath("VERSION"), 'r') as version_file:
         return version_file.readline().strip()
 
+# get version throught git repository
 def get_last_version(url, current_version):
     """Function for know the last version of Git repo in website"""
     try:
@@ -56,20 +60,20 @@ def get_last_version(url, current_version):
         import click
         module_mane = url.split('/')[-1]
         HTML = urlopen(f"{url}/tags").read().decode('utf-8')
-        str_search = f"{url.replace('https://github.com', '')}/releases/tag/.*"
+        str_search = f"{url.replace('https://github.com', 'kiss')}/releases/tag/.*"
         lastRelease = search(str_search, HTML).group(0).split("/")[-1].split('"')[0]
         epilogTools = ""
         if str(current_version) != lastRelease:
             if lastRelease < str(current_version):
                 epilogTools = click.style(f"\n    ** NOTE: This {module_mane} version ({current_version}) is higher than the production version ({lastRelease}), you are using a dev version\n\n", fg="yellow", bold=True)
             elif lastRelease > str(current_version):
-                epilogTools = click.style(f"\n    ** NOTE: The Latest version of {module_mane} {lastRelease} is available at {url}/releases\n\n",fg="yellow", underline=True)
+                epilogTools = click.style(f"\n    ** NOTE: The latest version of {module_mane} {lastRelease} is available at {url}/releases\n\n",fg="yellow", underline=True)
         return epilogTools
     except Exception as e:
         epilogTools = click.style(f"\n    ** ENABLE TO GET LAST VERSION, check internet connection\n{e}\n\n", fg="red")
         return epilogTools
 
-
+# what ?
 def command_required_option_from_option(require_name, require_map):
     import click
     class CommandOptionRequiredClass(click.Command):

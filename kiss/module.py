@@ -14,6 +14,8 @@ import click
 from kiss.global_variable import *
 from kiss.usefull_function import get_install_mode
 
+# NOTE : module.py module was copied and adapt to KisS from the CulebrONT pipeline project https://culebront-pipeline.readthedocs.io/en/latest/
+
 
 def get_install_mode():
     """detect install mode"""

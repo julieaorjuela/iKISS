@@ -28,3 +28,7 @@ KISS_ARGS_CLUSTER_CONFIG = Path("~/.config/kiss/cluster_config_args.yaml").expan
 
 ALLOW_FASTQ_EXT = (".fastq", ".fq", ".fq.gz", ".fastq.gz")
 
+#TODO : create singu and put new url
+SINGULARITY_URL_FILES = [('https://itrop.ird.fr/culebront_utilities/singularity_build/Singularity.report.sif',
+              f'{KISS_PATH}/containers/Singularity.report.sif')]
+
