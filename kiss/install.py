@@ -52,13 +52,13 @@ def create_bash_completion():
               prompt='Choose your HPC scheduler', show_default=True, help='Type the HPC scheduler')
 @click.option('--env', '-e', default="modules", type=click.Choice(['modules', 'singularity'], case_sensitive=False),
               prompt='Choose mode for tools dependencies', show_default=True, help='Mode for tools dependencies ')
-#@click.option('--bash_completion/--no-bash_completion', is_flag=True, required=False, default=True, show_default=True,
-#              help='Allow bash completion of kiss commands on the bashrc file')
-#@click.option('--create_envmodule/--no-create_enmodules', is_flag=True, required=False, default=False, show_default=True,
-#              help='Create a env module file allowing load kiss in a cluster')
-#@click.option('--modules_dir', '-m', default=None,
-#              type=click.Path(exists=False, dir_okay=True, file_okay=False, readable=True, resolve_path=True),
-#              required=False, show_default=True, help='Directory used to save the module created by --create_envmodule parameter', is_eager=True)
+@click.option('--bash_completion/--no-bash_completion', is_flag=True, required=False, default=True, show_default=True,
+              help='Allow bash completion of kiss commands on the bashrc file')
+@click.option('--create_envmodule/--no-create_enmodules', is_flag=True, required=False, default=False, show_default=True,
+              help='Create a env module file allowing load kiss in a cluster')
+@click.option('--modules_dir', '-m', default=None,
+              type=click.Path(exists=False, dir_okay=True, file_okay=False, readable=True, resolve_path=True),
+              required=False, show_default=True, help='Directory used to save the module created by --create_envmodule parameter', is_eager=True)
 
 def install_cluster(scheduler, env, bash_completion, create_envmodule, modules_dir):
     """Run installation for HPC cluster"""
@@ -144,8 +144,8 @@ def install_cluster(scheduler, env, bash_completion, create_envmodule, modules_d
 #                                   LOCAL MODE
 ##############################################################################
 @click.command("install_local", short_help='Install kiss on local computer', context_settings=dict(max_content_width=800), no_args_is_help=False)
-#@click.option('--bash_completion/--no-bash_completion', is_flag=True, required=False, default=True, show_default=True,
-#              help='Allow bash completion of kiss commands on the bashrc file')
+@click.option('--bash_completion/--no-bash_completion', is_flag=True, required=False, default=True, show_default=True,
+              help='Allow bash completion of kiss commands on the bashrc file')
 def install_local(bash_completion):
     """
     \b
@@ -154,7 +154,7 @@ def install_local(bash_completion):
     # add file for installation mode:
     mode_file = KISS_MODE
     # rm previous install (ie @julie cluster then local)
-    rmtree(Path("~/.config/kiss/").expanduser().as_posix())
+    #rmtree(Path("~/.config/kiss/").expanduser().as_posix())
     # add path to download
     KISS_PATH.joinpath("containers").mkdir(exist_ok=True, parents=True)
     # check if already download if true pop from list

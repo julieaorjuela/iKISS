@@ -9,6 +9,9 @@ apt-get update
 apt update && apt install -y git curl unzip wget less locate build-essential openssh-server python3-all-dev python3-pip python3-venv
 apt-get -y install libz-dev libbz2-dev libncurses5-dev autoconf autotools-dev curl gnuplot liblzma-dev libcrypto++-dev
 
+python3 -m pip install xarray dataclasses Chunk numpy pandas pandas-plink argparse random2 pathlib
+
+
 # Kmer GWAS v 2.0
     mkdir kmer_gwas
     cd kmer_gwas
