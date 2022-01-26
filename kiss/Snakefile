@@ -3,7 +3,8 @@
 import os
 from pathlib import Path
 from snakemake.logging import logger
-from kiss import KIsS
+from kiss.global_variable import *
+from module import KIsS
 import glob
 
 # GLOBAL VARIABLES
@@ -20,7 +21,7 @@ logger.info(f"""
     """)
 
 # pp(workflow.basedir)
-kiss = KIsS(workflow, config, KISS_PATH)
+kiss = KIsS(workflow, config, KISS_TOOLS_PATH.parent)
 tools_config = kiss.tools_config
 cluster_config = kiss.cluster_config
 
@@ -99,8 +100,8 @@ rule kmers_gwas_per_sample:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
-        tools_config["ENVMODULE"]["SEQTK"]
+        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["SEQTK"],
         tools_config["ENVMODULE"]["BWA"]
     shell:
         """
@@ -151,8 +152,8 @@ rule kmers_to_use:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
-        tools_config["ENVMODULE"]["SEQTK"]
+        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["SEQTK"],
         tools_config["ENVMODULE"]["BWA"]
     shell:
         """
@@ -205,8 +206,8 @@ rule kmers_table:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
-        tools_config["ENVMODULE"]["SEQTK"]
+        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["SEQTK"],
         tools_config["ENVMODULE"]["BWA"]
     shell:
         """
@@ -254,8 +255,8 @@ checkpoint kmers_table_to_bed:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
-        tools_config["ENVMODULE"]["SEQTK"]
+        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["SEQTK"],
         tools_config["ENVMODULE"]["BWA"]
     shell:
         """
@@ -296,13 +297,13 @@ rule extract_kmers_from_bed:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
-        tools_config["ENVMODULE"]["SEQTK"]
+        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["SEQTK"],
         tools_config["ENVMODULE"]["BWA"]
     shell:
         """
         (cd {params.dir}
-        python3 {KISS_PATH}/kmer-bed2fastq.py -b {input.bed} 
+        python3 {KISS_SCRIPTS}/kmer-bed2fastq.py -b {input.bed} 
         mv {params.tmp} {output.fastq}) 1> {log.error} 2> {log.output}
         """
 
@@ -339,8 +340,8 @@ rule index_ref:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
-        tools_config["ENVMODULE"]["SEQTK"]
+        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["SEQTK"],
         tools_config["ENVMODULE"]["BWA"]
     shell:
         """
@@ -385,8 +386,8 @@ rule mapping_kmers:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
-        tools_config["ENVMODULE"]["SEQTK"]
+        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["SEQTK"],
         tools_config["ENVMODULE"]["BWA"]
     shell:
         """
@@ -432,8 +433,8 @@ rule filter_bam:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
-        tools_config["ENVMODULE"]["SEQTK"]
+        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["SEQTK"],
         tools_config["ENVMODULE"]["BWA"]
     shell:
         """
@@ -476,8 +477,8 @@ rule kmer_position_from_bam:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
-        tools_config["ENVMODULE"]["SEQTK"]
+        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["SEQTK"],
         tools_config["ENVMODULE"]["BWA"]
     shell:
         """
@@ -528,8 +529,8 @@ rule merge_kmer_position:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
-        tools_config["ENVMODULE"]["SEQTK"]
+        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["SEQTK"],
         tools_config["ENVMODULE"]["BWA"]
     shell:
         """
@@ -580,15 +581,15 @@ checkpoint split_bed:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
-        tools_config["ENVMODULE"]["SEQTK"]
+        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["SEQTK"],
         tools_config["ENVMODULE"]["BWA"]
     shell:
         """
         echo {input.bed}
         VAR=`wc -l {input.fastq} | cut -d' ' -f1 `;
         FILE_LENGHT=$((${{VAR}}/4));
-        python3 {KISS_PATH}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
+        python3 {KISS_SCRIPTS}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
         """
 
 rule pcadapt:
@@ -627,14 +628,14 @@ rule pcadapt:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
-        tools_config["ENVMODULE"]["SEQTK"]
-        tools_config["ENVMODULE"]["BWA"]
+        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["SEQTK"],
+        tools_config["ENVMODULE"]["BWA"],
         tools_config["ENVMODULE"]["R"]
     shell:
         """
         (NSAMPLES=`wc -l {params.fam} | cut -d' ' -f1 `
-        Rscript {KISS_PATH}/pcadapt.R -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -n $NSAMPLES) 1>{log.output} 2>{log.error}
+        Rscript {KISS_SCRIPTS}/pcadapt.R -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -n $NSAMPLES) 1>{log.output} 2>{log.error}
         """
 
 # nested wc https://stackoverflow.com/questions/58823881/how-are-nested-checkpoints-resolved-in-snakemake/58859794#58859794
@@ -680,9 +681,9 @@ rule merge_pcadapt:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
-        tools_config["ENVMODULE"]["SEQTK"]
-        tools_config["ENVMODULE"]["BWA"]
+        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["SEQTK"],
+        tools_config["ENVMODULE"]["BWA"],
         tools_config["ENVMODULE"]["R"]
     shell:
         """
