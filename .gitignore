@@ -43,4 +43,8 @@ docs/_templates/
 kiss/default_profile
 kiss/containers/Singularity.kiss_tools.sif
 kiss/containers/Singularity.report.sif
+kiss/__pycache__/__init__.cpython-39.pyc
+kiss/__pycache__/__init__.cpython-39.pyc
+kiss/__pycache__/run.cpython-39.py
 .tox
+
