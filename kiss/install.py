@@ -11,37 +11,10 @@ from kiss.usefull_function import command_required_option_from_option, multiproc
 
 # NOTE : install.py module was copied and adapt to KisS from the CulebrONT pipeline project https://culebront-pipeline.readthedocs.io/en/latest/
 
-
 required_options = {
     True: 'modules_dir',
     False: 'scheduler'
 }
-
-def create_bash_completion():
-    bashrc_file = Path("~/.bashrc").expanduser().as_posix()
-    import subprocess
-    output = subprocess.run(
-        ["bash", "-c", "echo ${BASH_VERSION}"], stdout=subprocess.PIPE
-    )
-    match = re.search(r"^(\d+)\.(\d+)\.\d+", output.stdout.decode())
-    if match is not None:
-        major, minor = match.groups()
-    if major < "4" or (major == "4" and minor < "4"):
-        raise RuntimeError("Shell completion is not supported for Bash versions older than 4.4.")
-    else:
-        if not Path(f"{KISS_PATH}/kiss-complete.sh").exists():
-            build_completion = f"_KISS_COMPLETE=bash_source kiss > {KISS_PATH}/kiss-complete.sh"
-            os.system(build_completion)
-        with open(bashrc_file, "r") as bash_file_read:
-            if not [True for line in bash_file_read if "kiss" in line]:
-                with open(bashrc_file, "a") as bash_file_open:
-                    append_bashrc = f"\n#Add autocompletion for KIsS\n. {KISS_PATH}/kiss-complete.sh"
-                    bash_file_open.write(append_bashrc)
-                    click.secho(f"\n    INSTALL autocompletion for KIsS on {bashrc_file} with command {append_bashrc}\nUpdate with commande:\nsource ~/.bashrc",
-                                fg="yellow")
-            else:
-                click.secho(f"\n    Warning autocompletion for KIsS already found on {bashrc_file} please check path",
-                            fg="yellow")
 
 ##############################################################################
 #                                   CLUSTER MODE
@@ -52,15 +25,8 @@ def create_bash_completion():
               prompt='Choose your HPC scheduler', show_default=True, help='Type the HPC scheduler')
 @click.option('--env', '-e', default="modules", type=click.Choice(['modules', 'singularity'], case_sensitive=False),
               prompt='Choose mode for tools dependencies', show_default=True, help='Mode for tools dependencies ')
-@click.option('--bash_completion/--no-bash_completion', is_flag=True, required=False, default=True, show_default=True,
-              help='Allow bash completion of kiss commands on the bashrc file')
-@click.option('--create_envmodule/--no-create_enmodules', is_flag=True, required=False, default=False, show_default=True,
-              help='Create a env module file allowing load kiss in a cluster')
-@click.option('--modules_dir', '-m', default=None,
-              type=click.Path(exists=False, dir_okay=True, file_okay=False, readable=True, resolve_path=True),
-              required=False, show_default=True, help='Directory used to save the module created by --create_envmodule parameter', is_eager=True)
 
-def install_cluster(scheduler, env, bash_completion, create_envmodule, modules_dir):
+def install_cluster(scheduler, env):
     """Run installation for HPC cluster"""
     # add file for installation mode:
     mode_file = KISS_MODE
@@ -124,29 +90,24 @@ def install_cluster(scheduler, env, bash_completion, create_envmodule, modules_d
         fail()
     # if env == 'singularity'
     if env == 'singularity':
-        results = multiprocessing_download(SINGULARITY_URL_FILES)
-        for r in results:
-            click.secho(r, fg="blue")
-    # if envmodule activation
-    try:
-        if create_envmodule:
-            create_envmodules(modules_dir)
-        # export to add bash completion
-        if bash_completion:
-            create_bash_completion()
-        click.secho(f"\n    Congratulations, you have successfully installed KIsS !!!\n\n", fg="green", bold=True)
-        mode_file.open("w").write("cluster")
-    except Exception as e:
-        click.secho(f"\n    ERROR : an error was detected, please check {e}",  fg="red")
-        fail()
+        try:
+            results = multiprocessing_download(SINGULARITY_URL_FILES)
+            for r in results:
+                click.secho(r, fg="blue")
+            click.secho(f"\n    Congratulations, you have successfully installed KIsS !!!\n\n", fg="green", bold=True)
+            mode_file.open("w").write("cluster")
+        except Exception as e:
+            click.secho(f"\n    ERROR : an error was detected, please check {e}", fg="red")
+            fail()
+
+
 
 ##############################################################################
 #                                   LOCAL MODE
 ##############################################################################
 @click.command("install_local", short_help='Install kiss on local computer', context_settings=dict(max_content_width=800), no_args_is_help=False)
-@click.option('--bash_completion/--no-bash_completion', is_flag=True, required=False, default=True, show_default=True,
-              help='Allow bash completion of kiss commands on the bashrc file')
-def install_local(bash_completion):
+
+def install_local():
     """
     \b
     Run installation for local computer with download the singularity images.
@@ -169,9 +130,6 @@ def install_local(bash_completion):
         results = multiprocessing_download(SINGULARITY_URL_FILES_DOWNLOAD)
         for r in results:
             click.secho(r, fg="blue")
-        # export to add bash completion
-        if bash_completion:
-           create_bash_completion()
         click.secho(f"\n    Congratulations, you have successfully installed KIsS !!!\n\n", fg="green", bold=True)
         mode_file.open("w").write("local")
     except Exception as e:
