@@ -297,7 +297,9 @@ class KIsS(object):
 
     def __check_config_dic(self):
         """Configuration file checking"""
-
+        
+        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_GWAS", "SEQTK", "BWA","R"))
+        
         # check mandatory directory
         self.__check_dir(section="DATA", key="OUTPUT")
         self.__check_dir(section="DATA", key="FASTQ")
@@ -319,6 +321,78 @@ class KIsS(object):
             self.fastq_gzip = True
 
         self.forward, self.reverse = self.__split_illumina()
+
+
+    def __check_tools_config(self, tool, mandatory=[]):
+        """Check if path is a file if not empty
+        :return absolute path file"""
+        tool_OK = False
+        if tool in ["FLAGSTATS"]:
+            tool = "SAMTOOLS"
+        def check_singularity(tool):
+            section = "SINGULARITY"
+            path_file = self.tools_config[section][tool]
+            path_file = eval(f"f'{path_file}'")
+            path = Path(path_file).resolve().as_posix()
+            if path and path_file:
+                if not Path(path).exists() or not Path(path).is_file():
+                    raise FileNotFoundError(
+                        f'CONFIG FILE CHECKING FAIL : please check tools_config.yaml in the {section} section, {tool} file "{path}" {"does not exist" if not Path(path).exists() else "is not a valid file"}')
+                else:
+                    self.tools_config[section][tool] = path
+
+        # If only singularity tools
+        if not self.use_env_modules and self.use_singularity:
+            # check_singularity("REPORT")     # check singularity image for Report
+            check_singularity("TOOLS")      # check singularity image for conda (contains a lot of conda envs)
+            tool_OK = True
+
+        # If only envmodule
+        if self.use_env_modules and not self.use_singularity:
+            envmodule_key = self.tools_config["ENVMODULE"][tool]
+            if not envmodule_key:
+                raise ValueError(
+                    f'CONFIG FILE CHECKING FAIL : please check tools_config.yaml in the "ENVMODULE" section, {tool} is empty')
+            tool_OK = True
+
+        # If envmodule and singularity
+        if self.use_env_modules and self.use_singularity:
+            raise ValueError(
+                f"CONFIG FILE CHECKING FAIL : Use env-module or singularity but don't mix them")
+
+        if len(mandatory) > 0 and not tool_OK:
+            raise FileNotFoundError(
+                f'CONFIG FILE CHECKING FAIL : please check tools_config.yaml in the  {tool} params, please append Singularity or module load, is mandatory for tool: {" ".join(mandatory)}')
+
+
+    def __build_tools_activated(self, key, allow, mandatory=False):
+        tools_activate = []
+        for tool, activated in self.config[key].items():
+            if tool in allow:
+                boolean_activated = self.__var_2_bool(key, tool, activated)
+                if boolean_activated:
+                    tools_activate.append(tool)
+                    self.config[key][tool] = boolean_activated
+                    self.__check_tools_config(tool, [tool])
+            else:
+                raise ValueError(f'CONFIG FILE CHECKING FAIL : {key} {tool} not allow on CulebrONT"')
+        if len(tools_activate) == 0 and mandatory:
+            raise ValueError(f"CONFIG FILE CHECKING FAIL : you need to set True for at least one {key} from {allow}")
+        return tools_activate
+
+
+    def __var_2_bool(self, key, tool, to_convert):
+        """convert to boolean"""
+        if isinstance(type(to_convert), bool):
+            return to_convert
+        elif f"{to_convert}".lower() in ("yes", "true", "t"):
+            return True
+        elif f"{to_convert}".lower() in ("no", "false", "f"):
+            return False
+        else:
+            raise TypeError(
+                f'CONFIG FILE CHECKING FAIL : in the "{key}" section, "{tool}" key: "{to_convert}" is not a valide boolean')
+
 
     def __repr__(self):
         return f"{self.__class__}({pprint.pprint(self.__dict__)})"

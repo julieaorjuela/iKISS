@@ -3,6 +3,13 @@ DATA:
     REF: './DATATEST/ref/reference.fasta'
     OUTPUT: './OUTPUT-KISS/'
 
+WORKFLOW:
+    KMERS_GWAS : true
+    SEQTK : true
+    BWA: true
+    R : true
+
+
 PARAMS:
     KMERS_GWAS:
         kmer_size : 31
