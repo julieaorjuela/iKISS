@@ -30,8 +30,7 @@ description_tools = f"""
 
 ### TODO
 ## Faire la documentation (minimal) en readthedocs
-## Faire une Singularity def et la builder sif
-## Faire une VM pour telecharger les données de test de KisS OK et ajouter l'image sif
-## Fnstaller en mode cluster et lancer les test avec les modules
-## Fnstaller en mode cluster et lancer les test avec le singularity
+## Installer en mode cluster et lancer les test avec les modules
+## Installer en mode cluster et lancer les test avec le singularity
 ## Sur itrop installer en mode local et lancer les test sur un seul node
+## check si mapping false in config
