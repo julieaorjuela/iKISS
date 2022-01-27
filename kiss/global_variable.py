@@ -12,7 +12,7 @@ if "sphinx" in args:
 else:
     KISS_PATH = Path(__file__).resolve().parent
 
-#KISS_CONTAINERS = KISS_PATH.joinpath("containers")
+KISS_CONTAINERS = KISS_PATH.joinpath("containers")
 KISS_SNAKEFILE = KISS_PATH.joinpath("Snakefile")
 KISS_MODE = KISS_PATH.joinpath(".mode.txt")
 KISS_SCRIPTS = KISS_PATH.joinpath("snakemake_scripts")

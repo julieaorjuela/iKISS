@@ -73,7 +73,7 @@ def get_last_version(url, current_version):
         epilogTools = click.style(f"\n    ** ENABLE TO GET LAST VERSION, check internet connection\n{e}\n\n", fg="red")
         return epilogTools
 
-# what ?
+# check dependances of a parameter
 def command_required_option_from_option(require_name, require_map):
     import click
     class CommandOptionRequiredClass(click.Command):
