@@ -32,4 +32,3 @@ ALLOW_FASTQ_EXT = (".fastq", ".fq", ".fq.gz", ".fastq.gz")
 #TODO : create singu and put new url
 SINGULARITY_URL_FILES = [('https://itrop.ird.fr/kiss_utilities/Singularity.kiss_tools.sif',
               f'{KISS_PATH}/containers/Singularity.kiss_tools.sif')]
-

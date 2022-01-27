@@ -298,8 +298,9 @@ class KIsS(object):
     def __check_config_dic(self):
         """Configuration file checking"""
         
-        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_GWAS", "SEQTK", "BWA","R"))
-        
+        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_GWAS", "MAPPING"))
+
+
         # check mandatory directory
         self.__check_dir(section="DATA", key="OUTPUT")
         self.__check_dir(section="DATA", key="FASTQ")
@@ -327,8 +328,6 @@ class KIsS(object):
         """Check if path is a file if not empty
         :return absolute path file"""
         tool_OK = False
-        if tool in ["FLAGSTATS"]:
-            tool = "SAMTOOLS"
         def check_singularity(tool):
             section = "SINGULARITY"
             path_file = self.tools_config[section][tool]

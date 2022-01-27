@@ -56,12 +56,22 @@ def get_threads(rule, default):
     return default
 
 
-#PATH': export PATH=/home/orjuela/Documents/tools/kmers_gwas/bin:/home/orjuela/Documents/tools/kmers_gwas/external_programs/:$PATH
+def output_final(wildcards):
+    dico_final = {
+        "pca_kmers": f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt.csv",
+        }
+    if config['WORKFLOW']['MAPPING']:
+        dico_final.update({
+            "mapping_files" : f"{output_dir}9.KMERPOSITION/kmer_position_merged.txt",
+         })
+    print(dico_final)
+    return dico_final
+
 
 rule final:
     input:
-        f"{output_dir}9.KMERPOSITION/kmer_position_merged.txt",
-        f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt.csv",
+         unpack(output_final)
+
 
 ###################### rules
 rule kmers_gwas_per_sample:
