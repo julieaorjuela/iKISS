@@ -298,8 +298,7 @@ class KIsS(object):
     def __check_config_dic(self):
         """Configuration file checking"""
         
-        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_GWAS", "MAPPING"))
-
+        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_GWAS", "MAPPING"), True)
 
         # check mandatory directory
         self.__check_dir(section="DATA", key="OUTPUT")
@@ -322,6 +321,12 @@ class KIsS(object):
             self.fastq_gzip = True
 
         self.forward, self.reverse = self.__split_illumina()
+
+        # Make sure running fixstart makes sense
+        if not bool(self.config['WORKFLOW']['KMERS_GWAS']) and bool(self.config['WORKFLOW']['MAPPING']):
+            raise ValueError(
+                f"CONFIG FILE CHECKING ERROR : MAPPING is irrelevant if you have not activated KMERS_GWAS !! \n")
+
 
 
     def __check_tools_config(self, tool, mandatory=[]):
