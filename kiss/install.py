@@ -16,6 +16,36 @@ required_options = {
     False: 'scheduler'
 }
 
+
+def create_envmodules(modules_dir):
+    from kiss import MODULE_FILE
+    modules_dir = Path(modules_dir)
+    modules_dir.mkdir(parents=True, exist_ok=True)
+    modules_dir.joinpath(f"{kiss.__version__}").open("w").write(MODULE_FILE)
+    click.edit(require_save=False, extension='', filename=modules_dir.joinpath(f"{kiss.__version__}").as_posix())
+    click.secho(f"\n    Success install module file for version {kiss.__version__} on path '{modules_dir}'", fg="yellow")
+
+def clean_home():
+    if Path("~/.config/kiss/").expanduser().exists():
+        rmtree(Path("~/.config/kiss/").expanduser().as_posix())
+
+def check_and_download_singularity():
+    # check if already download if true pop from list
+    SINGULARITY_URL_FILES_DOWNLOAD = []
+    for imgs_list in SINGULARITY_URL_FILES:
+        url, path_install = imgs_list
+        if not Path(path_install).exists():
+            SINGULARITY_URL_FILES_DOWNLOAD.append(imgs_list)
+        else:
+            click.secho(f"    File: {path_install} already download, done.", fg="yellow", nl=True)
+    results = multiprocessing_download(SINGULARITY_URL_FILES_DOWNLOAD)
+    for r in results:
+        click.secho(r, fg="blue")
+    click.secho(f"\n    WARNNING please check if binding is active on your singularity configuration, see https://sylabs.io/guides/3.0/user-guide/bind_paths_and_mounts.html", fg = "bright_red")
+
+
+
+
 ##############################################################################
 #                                   CLUSTER MODE
 ##############################################################################
@@ -25,13 +55,19 @@ required_options = {
               prompt='Choose your HPC scheduler', show_default=True, help='Type the HPC scheduler')
 @click.option('--env', '-e', default="modules", type=click.Choice(['modules', 'singularity'], case_sensitive=False),
               prompt='Choose mode for tools dependencies', show_default=True, help='Mode for tools dependencies ')
+@click.option('--create_envmodule/--no-create_enmodules', is_flag=True, required=False, default=False, show_default=True,
+              help='Create a env module file allowing load culebrONT in a cluster')
+@click.option('--modules_dir', '-m', default=None,
+              type=click.Path(exists=False, dir_okay=True, file_okay=False, readable=True, resolve_path=True),
+              required=False, show_default=True, help='Directory used to save the module created by --create_envmodule parameter', is_eager=True)
 
-def install_cluster(scheduler, env):
+
+def install_cluster(scheduler, env, create_envmodule, modules_dir):
     """Run installation for HPC cluster"""
     # add file for installation mode:
     mode_file = KISS_MODE
     # rm previous install (ie @julie cluster then local)
-    rmtree(Path("~/.config/kiss/").expanduser().as_posix())
+    #rmtree(Path("~/.config/kiss/").expanduser().as_posix())
     # build default profile path
     default_profile = KISS_PROFILE
     def fail():
