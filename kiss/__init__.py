@@ -28,6 +28,48 @@ description_tools = f"""
 #    {get_last_version(url=GIT_URL, current_version=__version__)}
 
 
+MODULE_FILE = f"""#%Module1.0
+##
+
+## Required internal variables
+set     prefix       {KISS_PATH.as_posix().strip()}
+set     version      {__version__.strip()}
+
+# check if install directory exist
+if {{![file exists $prefix]}} {{
+    puts stderr "\t[module-info name] Load Error: $prefix does not exist"
+    break
+    exit 1
+}}
+
+## List conflicting modules here
+conflict kiss
+
+## List prerequisite modules here
+module load graphviz/2.40.1
+
+set		fullname	KIsS-{__version__.strip()}
+set		externalurl	"\n\t{DOCS.strip()}\n"
+set		description	"\n\t{__doc__.strip()}
+
+## Required for "module help ..."
+proc ModulesHelp {{}} {{
+  global description externalurl
+  puts stderr "Description - $description"
+  puts stderr "More Docs   - $externalurl"
+}}
+
+## Required for "module display ..." and SWDB
+module-whatis   "loads the [module-info name] environment"
+
+## Software-specific settings exported to user environment
+
+prepend-path PATH $prefix
+
+"""
+
+
+
 ### TODO
 ## Faire la documentation (minimal) en readthedocs
 ## Installer en mode cluster et lancer les test avec les modules
