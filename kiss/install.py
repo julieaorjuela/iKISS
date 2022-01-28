@@ -49,7 +49,9 @@ def check_and_download_singularity():
 ##############################################################################
 #                                   CLUSTER MODE
 ##############################################################################
-@click.command("install_cluster", short_help='Install KIsS on HPC cluster', context_settings=dict(max_content_width=800),
+
+
+@click.command("install_cluster", short_help='Install CulebrONT on HPC cluster', context_settings=dict(max_content_width=800),
                cls=command_required_option_from_option('create_envmodule', required_options), no_args_is_help=True)
 @click.option('--scheduler', '-s', default="slurm", type=click.Choice(['slurm'], case_sensitive=False),
               prompt='Choose your HPC scheduler', show_default=True, help='Type the HPC scheduler')
@@ -60,37 +62,40 @@ def check_and_download_singularity():
 @click.option('--modules_dir', '-m', default=None,
               type=click.Path(exists=False, dir_okay=True, file_okay=False, readable=True, resolve_path=True),
               required=False, show_default=True, help='Directory used to save the module created by --create_envmodule parameter', is_eager=True)
-
-
-def install_cluster(scheduler, env, create_envmodule, modules_dir):
+def install_cluster(scheduler, env, bash_completion, create_envmodule, modules_dir):
     """Run installation for HPC cluster"""
     # add file for installation mode:
     mode_file = KISS_MODE
     # rm previous install (ie @julie cluster then local)
-    #rmtree(Path("~/.config/kiss/").expanduser().as_posix())
+    clean_home()
     # build default profile path
     default_profile = KISS_PROFILE
     def fail():
         rmtree(default_profile, ignore_errors=True)
         mode_file.unlink(missing_ok=True)
-        click.secho(f"\n    INSTALL FAIL remove previous install {default_profile} ", fg="red")
+        click.secho(f"\n    INSTALL FAIL remove already install files: {default_profile} ", fg="red", err=True)
         exit()
 
     # test if install already run
     try:
-        if default_profile.exists() and click.confirm(click.style(f'Profile "{default_profile}" exist do you want to remove and continue?', fg="red"), default=False, abort=True):
+        if default_profile.exists() and click.confirm(click.style(f'    Profile "{default_profile}" exist do you want to remove and continue?\n\n', fg="red"), default=False, abort=True):
             rmtree(default_profile, ignore_errors=True)
         default_profile.mkdir(exist_ok=True)
 
-        default_cluster = KISS_PATH.joinpath("install_files",f"cluster_config_{scheduler.upper()}.yaml")
-        copyfile(default_cluster, default_profile.joinpath("cluster_config.yaml"))
+        default_cluster = KISS_PATH.joinpath("install_files",f"cluster_config_{scheduler.upper()}.yaml").open("r").read()
+        command = r"""sinfo -s | grep "*" | cut -d"*" -f1 """
+        default_partition = subprocess.check_output(command, shell=True).decode("utf8").strip()
+        if not default_partition:
+            click.secho("    Error: Slurm was not found on your system !!", fg="red", err=True)
+            exit()
+        default_profile.joinpath("cluster_config.yaml").open("w").write(default_cluster.replace("PARTITION", default_partition))
 
         # Download cookiecutter of scheduler
-        click.secho(f"You choose '{scheduler}' as scheduler. Download cookiecutter:\nhttps://github.com/Snakemake-Profiles/{scheduler.lower()}.git", fg="yellow")
+        click.secho(f"    You choose '{scheduler}' as scheduler. Download cookiecutter:\n    https://github.com/Snakemake-Profiles/{scheduler.lower()}.git", fg="yellow")
         cookiecutter(f'https://github.com/Snakemake-Profiles/{scheduler.lower()}.git',
                      checkout=None,
                      no_input=True,
-                     extra_context={"profile_name": f'KIsS',
+                     extra_context={"profile_name": f'',
                                     "sbatch_defaults": "--export=ALL",
                                     "cluster_config": f"{default_profile}/cluster_config.yaml",
                                     "advanced_argument_conversion": 1,
@@ -103,19 +108,11 @@ def install_cluster(scheduler, env, create_envmodule, modules_dir):
         try:
             # default slurm cookiecutter not contain all snakemake variables
             if scheduler == "slurm":
+                default_slurm = 'restart-times: 0\njobscript: "slurm-jobscript.sh"\ncluster: "slurm-submit.py"\ncluster-status: "slurm-status.py"\nmax-jobs-per-second: 1\nmax-status-checks-per-second: 10\nlocal-cores: 1\njobs: 200\nlatency-wait: 60000000\n'
                 extra_slurm = f"use-envmodules: {'true' if env == 'modules' else 'false' }\nuse-singularity: {'true' if env == 'singularity' else 'false' }\nrerun-incomplete: true\nprintshellcmds: true"
-                with open(f"{default_profile}/config.yaml", "a") as config_file:
-                    config_file.write(extra_slurm)
+                with open(f"{default_profile}/config.yaml", "w") as config_file:
+                    config_file.write(f"{default_slurm}{extra_slurm}")
 
-            # Edit cluster_config.yaml, config.yaml and tools_path.yaml
-            if click.confirm(click.style(f'Now Edit file cluster_config.yaml according to your HPC:\nMore info on on {DOCS} \n(enter to continue)', fg="blue"), default=True, abort=True, show_default=True):
-                click.edit(require_save=False, extension='.yaml', filename=f"{default_profile}/cluster_config.yaml")
-
-            if click.confirm(click.style(f'Now Edit file config.yaml according to your HPC:\nMore info on {DOCS}\n(enter to continue)', fg="blue"), default=True, abort=True, show_default=True):
-                click.edit(require_save=False, extension='.yaml', filename=f"{default_profile}/config.yaml")
-
-            if click.confirm(click.style(f'Now Edit file tools_path.yaml according to your HPC:\nMore info on {DOCS}\n(enter to continue)', fg="blue"), default=True, abort=True, show_default=True):
-                click.edit(require_save=False, extension='.yaml', filename=f"{KISS_TOOLS_PATH}")
             click.secho(f"\n    Profile is success install on {default_profile}", fg="yellow")
         except Abort:
             fail()
@@ -124,17 +121,23 @@ def install_cluster(scheduler, env, create_envmodule, modules_dir):
     except Exception as e:
         print(e)
         fail()
-    # if env == 'singularity'
-    if env == 'singularity':
-        try:
-            results = multiprocessing_download(SINGULARITY_URL_FILES)
-            for r in results:
-                click.secho(r, fg="blue")
-            click.secho(f"\n    Congratulations, you have successfully installed KIsS !!!\n\n", fg="green", bold=True)
-            mode_file.open("w").write("cluster")
-        except Exception as e:
-            click.secho(f"\n    ERROR : an error was detected, please check {e}", fg="red")
-            fail()
+    try:
+        # if singularity activation
+        if env == 'singularity':
+            # check if already download
+            check_and_download_singularity()
+        # if envmodule activation
+        if create_envmodule:
+            create_envmodules(modules_dir)
+        # export to add bash completion
+        if bash_completion:
+            create_bash_completion()
+        click.secho(f"\n    Congratulations, you have successfully installed culebrONT !!!\n\n", fg="green", bold=True)
+        mode_file.open("w").write("cluster")
+    except Exception as e:
+        click.secho(f"\n    ERROR : an error was detected, please check {e}",  fg="red")
+        fail()
+
 
 
 
