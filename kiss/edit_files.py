@@ -31,13 +31,17 @@ def create_config(configyaml):
     click.secho(f"\n    Success create config file on path '{configyaml}'\n    KIsS can be run now !!", fg="yellow")
 
 
-@click.command("create_cluster_config", short_help='create cluster_config.yaml', no_args_is_help=True)
-@click.option('--clusterconfig', '-c', default=None,
-              type=click.Path(exists=False, file_okay=True, dir_okay=False, readable=True, resolve_path=True),
-              required=True, show_default=True, help='Path to create cluster_config.yaml')
-def create_cluster_config(configyaml):
-    configyaml = Path(configyaml)
-    configyaml.parent.mkdir(parents=True, exist_ok=True)
-    copyfile(KISS_CLUSTER_CONFIG.as_posix(), configyaml.as_posix())
-    click.edit(require_save=True, extension='.yaml', filename=configyaml)
-    click.secho(f"\n    Success create cluster_config file on path '{configyaml}'\n   add to --clusterconfig args!!", fg="yellow")
+@click.command("create_cluster_config", short_help='Create cluster_config.yaml', no_args_is_help=False)
+#@click.option('--clusterconfig', '-c', default=None,
+#               type=click.Path(exists=False, file_okay=True, dir_okay=False, readable=True, resolve_path=True),
+#               required=True, show_default=True, help='Path to create cluster_config.yaml')
+def create_cluster_config():
+    # clusterconfig = Path(clusterconfig)
+    KISS_USER_CLUSTER_CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    copyfile(KISS_CLUSTER_CONFIG.as_posix(), KISS_USER_CLUSTER_CONFIG.as_posix())
+    click.edit(require_save=True, extension='.yaml', filename=KISS_USER_CLUSTER_CONFIG.as_posix())
+    click.secho(f"\n    Success create cluster_config file on path '{KISS_USER_CLUSTER_CONFIG}'", fg="yellow")
+    # click.secho(f"\n    Success create cluster_config file on path '{KISS_USER_CLUSTER_CONFIG}', add to command:", fg="yellow")
+    # click.secho(f"    culebrONT run_cluster --clusterconfig {KISS_USER_CLUSTER_CONFIG}\n\n", fg="bright_blue")
+
+
