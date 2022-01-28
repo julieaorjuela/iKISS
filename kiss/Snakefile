@@ -4,8 +4,9 @@ import os
 from pathlib import Path
 from snakemake.logging import logger
 from kiss.global_variable import *
-from module import KIsS
+from kiss.module import KIsS
 import glob
+
 
 # GLOBAL VARIABLES
 # recovery basedir where KIsS is installed
