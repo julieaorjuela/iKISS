@@ -52,7 +52,6 @@ def main():
             'pandas',
             'matplotlib',
             'tabulate',
-            'rpy2',
             'ipython',
             'biopython',
             'pysam',
