@@ -5,6 +5,7 @@ from shutil import rmtree, copyfile, unpack_archive
 import kiss
 import os
 import re
+import subprocess
 from cookiecutter.main import cookiecutter
 from kiss.global_variable import *
 from kiss.usefull_function import command_required_option_from_option, multiprocessing_download, get_install_mode
@@ -62,7 +63,7 @@ def check_and_download_singularity():
 @click.option('--modules_dir', '-m', default=None,
               type=click.Path(exists=False, dir_okay=True, file_okay=False, readable=True, resolve_path=True),
               required=False, show_default=True, help='Directory used to save the module created by --create_envmodule parameter', is_eager=True)
-def install_cluster(scheduler, env, bash_completion, create_envmodule, modules_dir):
+def install_cluster(scheduler, env, create_envmodule, modules_dir):
     """Run installation for HPC cluster"""
     # add file for installation mode:
     mode_file = KISS_MODE
@@ -130,8 +131,8 @@ def install_cluster(scheduler, env, bash_completion, create_envmodule, modules_d
         if create_envmodule:
             create_envmodules(modules_dir)
         # export to add bash completion
-        if bash_completion:
-            create_bash_completion()
+        #if bash_completion:
+        #    create_bash_completion()
         click.secho(f"\n    Congratulations, you have successfully installed culebrONT !!!\n\n", fg="green", bold=True)
         mode_file.open("w").write("cluster")
     except Exception as e:
