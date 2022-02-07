@@ -11,6 +11,43 @@ apt-get -y install libz-dev libbz2-dev libncurses5-dev autoconf autotools-dev cu
 
 python3 -m pip install xarray dataclasses Chunk numpy pandas pandas-plink argparse random2 pathlib
 
+## Install dependance of R software
+    apt -y update
+    echo 'debconf debconf/frontend select Noninteractive' | debconf-set-selections
+    apt install -y software-properties-common locales
+    apt install -y libpng16-16 libblas3 libblas-dev liblapack-dev liblapack3 libreadline7 r-recommended r-doc-html libxml2-dev libcurl4-openssl-dev libssl-dev libmagick++-dev libcurl3-gnutls perl
+    apt install -y dirmngr
+    apt install -y libv8-3.14-dev
+
+## Add repository for download latest version of R
+
+    curl "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x51716619E084DAB9" | apt-key add -
+
+    #apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 51716619E084DAB9
+    add-apt-repository "deb https://cloud.r-project.org/bin/linux/ubuntu bionic-cran40/"
+    apt -y update
+
+## Install R
+    apt install -y r-base-core pandoc
+
+##  add R packages from CRAN
+### Install RMarkdown and TinyTeX
+    R --slave -e 'install.packages(c("rmarkdown","tinytex"))'
+
+# add R packages from bioconductor
+    Rscript -e "install.packages('BiocManager')"
+    Rscript -e "library(BiocManager); install('remotes')"
+    Rscript -e "library(BiocManager); install('Gviz')"
+    Rscript -e "library(BiocManager); install('Biostrings')"
+    R -e "install.packages('ggplot2')"
+    R -e "install.packages('optparse')"
+    R -e "install.packages('plotly')"
+    R -e "install.packages('yaml')"
+    R -e "install.packages('BEDMatrix')
+    R -e "install.packages('pcadapt')
+    R -e "install.packages('seqRFLP')
+    R -e "install.packages('stringr')
+    R -e "install.packages('qvalue')
 
 # Kmer GWAS v 2.0
     mkdir kmer_gwas
