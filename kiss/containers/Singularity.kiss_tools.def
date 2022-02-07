@@ -43,11 +43,11 @@ python3 -m pip install xarray dataclasses Chunk numpy pandas pandas-plink argpar
     R -e "install.packages('optparse')"
     R -e "install.packages('plotly')"
     R -e "install.packages('yaml')"
-    R -e "install.packages('BEDMatrix')
-    R -e "install.packages('pcadapt')
-    R -e "install.packages('seqRFLP')
-    R -e "install.packages('stringr')
-    R -e "install.packages('qvalue')
+    R -e "install.packages('BEDMatrix')"
+    R -e "install.packages('pcadapt')"
+    R -e "install.packages('seqRFLP')"
+    R -e "install.packages('stringr')"
+    R -e "install.packages('qvalue')"
 
 # Kmer GWAS v 2.0
     mkdir kmer_gwas
