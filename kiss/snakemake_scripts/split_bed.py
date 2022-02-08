@@ -31,9 +31,12 @@ n = SEGMENT_LENGTH
 final = [res[i * n:(i + 1) * n] for i in range((len(res) + n - 1) // n)]
 
 # if last element is less that MIN_LIST_LENGTH, joining two last list and remove last element
-if len(final[-1]) < MIN_LIST_LENGTH:
+if (len(final[-1]) < MIN_LIST_LENGTH) and (len(final) > 1) and (MIN_LIST_LENGTH < SEGMENT_LENGTH):
+    #print (len(final[-2]), len(final[-1]), MIN_LIST_LENGTH)
     final[-2] = list(final[-2] + final[-1])
     del final[-1]
+    #print (len(final[-1]), MIN_LIST_LENGTH)
+
 
 # writing each list in a new output txt file (nb files = nb element) compatible with R
 i = 0
@@ -46,5 +49,3 @@ for elem in final:
             vec.append(int(v))
         segment.write((str(vec).replace('[', '')).replace(']','').replace("\'",'').replace(',',''))
 
-
-#TODO: paramettrer
