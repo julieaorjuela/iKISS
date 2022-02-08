@@ -111,9 +111,9 @@ length(pcadapt_cw$pass)
 
 ################## CUTOFF OUTLIER SELECTION ##############################
 #### q-values
-if (!requireNamespace("BiocManager", quietly = TRUE))
-  install.packages("BiocManager")
-BiocManager::install()
+#if (!requireNamespace("BiocManager", quietly = TRUE))
+#  install.packages("BiocManager")
+#BiocManager::install()
 #BiocManager::install(c("qvalue")
 library(qvalue)
 
