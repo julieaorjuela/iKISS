@@ -116,8 +116,6 @@ rule kmers_gwas_per_sample:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
         tools_config["ENVMODULE"]["KMERS_GWAS"],
-        tools_config["ENVMODULE"]["SEQTK"],
-        tools_config["ENVMODULE"]["BWA"]
     shell:
         """
         cd {params.dir}
@@ -166,10 +164,6 @@ rule kmers_to_use:
         """
     singularity:
         tools_config['SINGULARITY']['TOOLS']
-    envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"],
-        tools_config["ENVMODULE"]["SEQTK"],
-        tools_config["ENVMODULE"]["BWA"]
     shell:
         """
         cd {params.dir}
@@ -222,8 +216,6 @@ rule kmers_table:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
         tools_config["ENVMODULE"]["KMERS_GWAS"],
-        tools_config["ENVMODULE"]["SEQTK"],
-        tools_config["ENVMODULE"]["BWA"]
     shell:
         """
         cd {params.dir}
@@ -271,8 +263,6 @@ checkpoint kmers_table_to_bed:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
         tools_config["ENVMODULE"]["KMERS_GWAS"],
-        tools_config["ENVMODULE"]["SEQTK"],
-        tools_config["ENVMODULE"]["BWA"]
     shell:
         """
         cd {params.dir}
@@ -311,10 +301,6 @@ rule extract_kmers_from_bed:
         """
     singularity:
         tools_config['SINGULARITY']['TOOLS']
-    envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"],
-        tools_config["ENVMODULE"]["SEQTK"],
-        tools_config["ENVMODULE"]["BWA"]
     shell:
         """
         (cd {params.dir}
@@ -331,7 +317,6 @@ rule index_ref:
         ref = reference_file
     params:
         ref_dir = f"{output_dir}8.MAPPING/REF",
-        index_options = config['PARAMS']['MAPPING']['index_options'],
     output:
         new_ref = f"{output_dir}8.MAPPING/REF/{basename_reference}.fasta",
         index_ref = f"{output_dir}8.MAPPING/REF/{basename_reference}.fasta.pac",
@@ -355,15 +340,13 @@ rule index_ref:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"],
-        tools_config["ENVMODULE"]["SEQTK"],
-        tools_config["ENVMODULE"]["BWA"]
+        tools_config["ENVMODULE"]["BWAMEM2"],
     shell:
         """
         (mkdir -p {params.ref_dir}
         cd {params.ref_dir}
         cp {reference_file} {output.new_ref} 
-        bwa index {params.index_options} {output.new_ref} ) 1> {log.error} 2> {log.output}
+        bwa-mem2 index {output.new_ref} ) 1> {log.error} 2> {log.output}
         """
 
 
@@ -379,6 +362,7 @@ rule mapping_kmers:
         dir = f"{output_dir}8.MAPPING/",
         sai = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}.sai",
         bam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}.bam",
+        options = config['PARAMS']['MAPPING']['options'],
     output:
         sortedbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_sorted.bam",
     log:
@@ -401,20 +385,19 @@ rule mapping_kmers:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"],
-        tools_config["ENVMODULE"]["SEQTK"],
-        tools_config["ENVMODULE"]["BWA"]
+        tools_config["ENVMODULE"]["BWAMEM2"],
+        tools_config["ENVMODULE"]["SAMTOOLS"]
     shell:
         """
         (cd {params.dir}
-        bwa aln -t {threads} {input.ref} {input.fastq} > {params.sai}
-        bwa samse -f {params.bam} {input.ref} {params.sai} {input.fastq} 
+        bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fastq}
         samtools sort {params.bam} -o {output.sortedbam}       
         samtools index {output.sortedbam}
         samtools idxstats {output.sortedbam} > {output.sortedbam}.idxstats 
         samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
         """
-
+#bwa aln -t {threads} {input.ref} {options} {input.fastq} > {params.sai}
+#bwa samse -f {params.bam} {input.ref} {params.sai} {input.fastq}
 
 rule filter_bam:
     """
@@ -448,9 +431,7 @@ rule filter_bam:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"],
-        tools_config["ENVMODULE"]["SEQTK"],
-        tools_config["ENVMODULE"]["BWA"]
+        tools_config["ENVMODULE"]["SAMTOOLS"]
     shell:
         """
         (cd {params.dir}
@@ -492,9 +473,7 @@ rule kmer_position_from_bam:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"],
-        tools_config["ENVMODULE"]["SEQTK"],
-        tools_config["ENVMODULE"]["BWA"]
+        tools_config["ENVMODULE"]["SAMTOOLS"]
     shell:
         """
         (cd {params.dir}
@@ -543,10 +522,6 @@ rule merge_kmer_position:
         """
     singularity:
         tools_config['SINGULARITY']['TOOLS']
-    envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"],
-        tools_config["ENVMODULE"]["SEQTK"],
-        tools_config["ENVMODULE"]["BWA"]
     shell:
         """
         (cd {params.dir} 
@@ -595,10 +570,6 @@ checkpoint split_bed:
         """
     singularity:
         tools_config['SINGULARITY']['TOOLS']
-    envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"],
-        tools_config["ENVMODULE"]["SEQTK"],
-        tools_config["ENVMODULE"]["BWA"]
     shell:
         """
         echo {input.bed}
@@ -643,9 +614,6 @@ rule pcadapt:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"],
-        tools_config["ENVMODULE"]["SEQTK"],
-        tools_config["ENVMODULE"]["BWA"],
         tools_config["ENVMODULE"]["R"]
     shell:
         """
@@ -695,11 +663,6 @@ rule merge_pcadapt:
         """
     singularity:
         tools_config['SINGULARITY']['TOOLS']
-    envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"],
-        tools_config["ENVMODULE"]["SEQTK"],
-        tools_config["ENVMODULE"]["BWA"],
-        tools_config["ENVMODULE"]["R"]
     shell:
         """
         (cd {params.dir}
@@ -708,7 +671,4 @@ rule merge_pcadapt:
         """
 
 # TODO : pcadapt.R samples names into PCA : ?fichier input with samples name?
-# TODO : pcadapt.R export pvalues of the whole of kmers in a file : ?fichier input with samples name? OK
-# TODO : pcadapt.R recuperer la seq du kmer sous selection OK
-# TODO : pcadapt.R ajouter le nom du fichier initial au nom du kmer OK
 
