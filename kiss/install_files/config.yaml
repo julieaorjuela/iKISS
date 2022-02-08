@@ -17,5 +17,5 @@ PARAMS:
         SPLIT_LIST_SIZE : 10000
         MIN_LIST_SIZE : 50000
     MAPPING:
-        index_options : "-a bwtsw"
-
+        options : "-n " #voir options de bwa mem et upgrade la version sur itrop #penalités : a verifier
+        # differencier les params du config selon les options de bwa #stella diapo
