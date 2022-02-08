@@ -39,6 +39,7 @@ python3 -m pip install xarray dataclasses Chunk numpy pandas pandas-plink argpar
     Rscript -e "library(BiocManager); install('remotes')"
     Rscript -e "library(BiocManager); install('Gviz')"
     Rscript -e "library(BiocManager); install('Biostrings')"
+    Rscript -e "library(BiocManager); install('qvalue')
     R -e "install.packages('ggplot2')"
     R -e "install.packages('optparse')"
     R -e "install.packages('plotly')"
@@ -47,7 +48,6 @@ python3 -m pip install xarray dataclasses Chunk numpy pandas pandas-plink argpar
     R -e "install.packages('pcadapt')"
     R -e "install.packages('seqRFLP')"
     R -e "install.packages('stringr')"
-    R -e "install.packages('qvalue')"
 
 # Kmer GWAS v 2.0
     mkdir kmer_gwas
