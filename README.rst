@@ -24,6 +24,7 @@ Installing KIsS in cluster mode
 KIsS installation as developer (-e option) 
 
 .. code-block:: bash
+
    git clone https://forge.ird.fr/diade/orjuela_kiss.git
    python3 -m pip install -e .
 
