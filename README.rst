@@ -2,26 +2,24 @@
    :alt: kiss Logo
    :align: center
 
-
 |PythonVersions| |SnakemakeVersions| |Singularity|
 
 .. contents:: Table of Contents
     :depth: 2
 
-About kiss
+About KIsS 
 ===============
 
-|readthedocs|
 
 **Homepage:** `https://forge.ird.fr/diade/orjuela_kiss`_
 
-KIsS is a snakemake workflow able to decompose reads into kmers and extract kmers under selection. 
+**KIsS Kmer Inference sSelection** is a snakemake pipeline able to decompose reads into kmers and extract kmers under selection. 
 
-KisS uses KmersGWAS https://github.com/voichek/kmersGWAS and pcadapt https://cran.r-project.org/web/packages/pcadapt/readme/README.html to select genomics regions under selection.
+KIsS uses KmersGWAS https://github.com/voichek/kmersGWAS and pcadapt https://cran.r-project.org/web/packages/pcadapt/readme/README.html to select genomics regions under selection.
 
 
-Installing KIsS
-----------------------------
+Installing KIsS in cluster mode
+------------------------------------
  
 KIsS installation as developer (-e option) 
 
@@ -37,6 +35,12 @@ OR Install KIsS in cluster mode using **module load**  environment on SLURM clus
 ``kiss install_cluster --scheduler slurm --env modules``
 
 
+Installing KIsS in local mode 
+----------------------------------
+
+``kiss install_local XXXX ``
+
+
 Running a datatest
 ----------------------------
 
@@ -44,19 +48,29 @@ running test with a datatest from kiss_utilities in a repertory TEST
 
 ``kiss test_install -d TEST``
 
-launching suggested command line done by kiss
+launching suggested command line done by kiss, in **cluster mode** : 
 
-``kiss run_cluster --config /shared/ifbstor1/projects/plantropomics/orjuela_kiss/TEST/data_test_config.yaml``
+``kiss run_cluster --config TEST/data_test_config.yaml``
 
-#if singularity was selected in installation of kiss, it could be needed to give tha argument --singularity-args \"--bind $HOME\" to Snakemake, by using :
+If singularity was selected in installation of kiss, it could be needed to give tha argument --singularity-args \"--bind $HOME\" to Snakemake, by using :
 
-``kiss run_cluster -c config.yaml --singularity-args \"--bind $HOME\"``
+``kiss run_cluster -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"``
+
+launching suggested command line done by kiss, in **local mode** : 
+
+``kiss run_local -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"``
 
 
 Running your data
 ----------------------------
 
-Adapt config.yaml file using your data and parameter KIsS
+* Adapt config.yaml file with path to fastq files and reference file in the DATA section. 
+
+* Parameter KIsS using the section WORKFLOW and PARAMS sections. 
+
+* In WORKFLOW section, KMERS_GWAS is activated by default but MAPPING is optional (bwa_mem2). 
+
+* In the PARAMS section, parametters of meanly tools could be done.
 
 .. code-block:: bash
    DATA:
