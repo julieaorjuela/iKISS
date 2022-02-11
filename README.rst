@@ -49,7 +49,8 @@ Installing KIsS in local mode
 
 .. code-block:: bash
 
-   kiss install_local XXXX
+   kiss install_local --help
+   kiss install_local
 
 
 Running a datatest
@@ -82,7 +83,7 @@ launching suggested command line done by KIsS, in **local mode** :
 .. code-block:: bash
 
    kiss run_local --help
-   kiss run_local -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
+   kiss run_local -t 8 -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
 
 
 Running your data
