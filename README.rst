@@ -1,6 +1,8 @@
 .. image:: ./kiss/logo_kiss.png
+   :width: 400
    :alt: kiss Logo
    :align: center
+
 
 |PythonVersions| |SnakemakeVersions| |Singularity|
 
