@@ -15,6 +15,37 @@ About kiss
 
 **Homepage:** `https://forge.ird.fr/diade/orjuela_kiss`_
 
+**installing KIsS**
+ 
+KIsS installation as developer (-e option) before to PyPI access #python3 -m pip install kiss 
+
+
+`git clone https://forge.ird.fr/diade/orjuela_kiss.git`
+`python3 -m pip install -e .`
+
+
+
+Install KIsS in cluster mode using **singularity** container from kiss_utilities https://itrop.ird.fr/kiss_utilities/
+
+`kiss install_cluster --scheduler slurm --env singularity`
+
+OR Install KIsS in cluster mode using **module load**  environment on SLURM cluster
+
+`kiss install_cluster --scheduler slurm --env modules`
+
+#running test with a datatest from kiss_utilities in a repertory TEST
+
+`kiss test_install -d TEST`
+
+#launching suggested command line done by kiss
+
+`kiss run_cluster --config /shared/ifbstor1/projects/plantropomics/orjuela_kiss/TEST/data_test_config.yaml`
+
+#if singularity was selected in installation of kiss, it could be needed to give tha argument --singularity-args \"--bind $HOME\" to Snakemake, by using :
+
+`kiss run_cluster -c config.yaml --singularity-args \"--bind $HOME\"`
+
+
 Authors
 _______
 
