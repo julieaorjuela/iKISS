@@ -7,13 +7,13 @@
 .. contents:: Table of Contents
     :depth: 2
 
+
+**Homepage:** https://forge.ird.fr/diade/orjuela_kiss
+
 About KIsS 
 ===============
 
-
-**Homepage:** `https://forge.ird.fr/diade/orjuela_kiss`_
-
-**KIsS Kmer Inference sSelection** is a snakemake pipeline able to decompose reads into kmers and extract kmers under selection. 
+**KIsS (Kmer Inference sSelection)** is a snakemake pipeline able to decompose reads into kmers and extract kmers under selection. 
 
 KIsS uses KmersGWAS https://github.com/voichek/kmersGWAS and pcadapt https://cran.r-project.org/web/packages/pcadapt/readme/README.html to select genomics regions under selection.
 
@@ -23,48 +23,68 @@ Installing KIsS in cluster mode
  
 KIsS installation as developer (-e option) 
 
-``git clone https://forge.ird.fr/diade/orjuela_kiss.git``
-``python3 -m pip install -e .``
+.. code-block:: bash
+   git clone https://forge.ird.fr/diade/orjuela_kiss.git
+   python3 -m pip install -e .
 
 Install KIsS in cluster mode using **singularity** container from kiss_utilities https://itrop.ird.fr/kiss_utilities/
 
-``kiss install_cluster --scheduler slurm --env singularity``
+.. code-block:: bash
+
+   kiss install_cluster --scheduler slurm --env singularity
 
 OR Install KIsS in cluster mode using **module load**  environment on SLURM cluster
 
-``kiss install_cluster --scheduler slurm --env modules``
+.. code-block:: bash
+
+   kiss install_cluster --scheduler slurm --env modules
 
 
 Installing KIsS in local mode 
 ----------------------------------
 
-``kiss install_local XXXX ``
+.. code-block:: bash
+
+   kiss install_local XXXX
 
 
 Running a datatest
 ----------------------------
 
-running test with a datatest from kiss_utilities in a repertory TEST
+Running test with a datatest from KIsS_utilities in a repertory TEST
 
-``kiss test_install -d TEST``
+.. code-block:: bash
 
-launching suggested command line done by kiss, in **cluster mode** : 
+   kiss test_install --help
+   kiss test_install -d TEST
 
-``kiss run_cluster --config TEST/data_test_config.yaml``
+Launching suggested command line done by KIsS, in **cluster mode** : 
 
-If singularity was selected in installation of kiss, it could be needed to give tha argument --singularity-args \"--bind $HOME\" to Snakemake, by using :
+.. code-block:: bash
 
-``kiss run_cluster -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"``
+   kiss run_cluster --help
+   kiss run_cluster --config TEST/data_test_config.yaml
 
-launching suggested command line done by kiss, in **local mode** : 
+If singularity was selected in installation of KIsS, it could be needed to give tha argument --singularity-args \"--bind $HOME\" to Snakemake, by using :
 
-``kiss run_local -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"``
+.. code-block:: bash
+
+   kiss run_cluster --help
+   kiss run_cluster -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
+
+launching suggested command line done by KIsS, in **local mode** : 
+
+
+.. code-block:: bash
+
+   kiss run_local --help
+   kiss run_local -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
 
 
 Running your data
 ----------------------------
 
-* Adapt config.yaml file with path to fastq files and reference file in the DATA section. 
+* Adapt `config.yaml` file with path to fastq files and reference file in the `DATA` section. 
 
 * Parameter KIsS using the section WORKFLOW and PARAMS sections. 
 
@@ -73,6 +93,7 @@ Running your data
 * In the PARAMS section, parametters of meanly tools could be done.
 
 .. code-block:: bash
+
    DATA:
       FASTQ: './DATATEST/fastq'
       REF: './DATATEST/ref/reference.fasta'
