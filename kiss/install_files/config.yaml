@@ -13,8 +13,9 @@ PARAMS:
         mac : 2
         p : 0.2
         maf : 0.05
-        b : 100000 # nb kmers in each bed file  10000000
-        SPLIT_LIST_SIZE : 10000
+        b : 1000000 # nb kmers in each bed file
+        SPLIT_LIST_SIZE : 100000
         MIN_LIST_SIZE : 50000
     MAPPING:
+        # bwa-mem2 default parameters
         options : "-A 1 -B 4 "
