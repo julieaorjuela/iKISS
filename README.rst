@@ -15,9 +15,13 @@ About kiss
 
 **Homepage:** `https://forge.ird.fr/diade/orjuela_kiss`_
 
+KIsS is a snakemake workflow able to decompose reads into kmers and extract kmers under selection. 
 
-installing KIsS
-=================
+KisS uses KmersGWAS https://github.com/voichek/kmersGWAS and pcadapt https://cran.r-project.org/web/packages/pcadapt/readme/README.html to select genomics regions under selection.
+
+
+Installing KIsS
+----------------------------
  
 KIsS installation as developer (-e option) 
 
@@ -34,7 +38,7 @@ OR Install KIsS in cluster mode using **module load**  environment on SLURM clus
 
 
 Running a datatest
-==================
+----------------------------
 
 running test with a datatest from kiss_utilities in a repertory TEST
 
@@ -50,9 +54,11 @@ launching suggested command line done by kiss
 
 
 Running your data
-==================
+----------------------------
 
-Adapt config.yaml file using your data and parameter KIsS::
+Adapt config.yaml file using your data and parameter KIsS
+
+.. code-block:: bash
    DATA:
       FASTQ: './DATATEST/fastq'
       REF: './DATATEST/ref/reference.fasta'
@@ -87,7 +93,8 @@ License
 Licencied under `CeCill-C <http://www.cecill.info/licences/Licence_CeCILL-C_V1-en.html>`_ and GPLv3.
 
 Intellectual property belongs to IRD and authors.
-API and a lot of code was recycled from culebrONT project of SouthGreen platform.
+
+API and a lot of code was recycled from culebrONT project of SouthGreen platform https://culebront-pipeline.readthedocs.io/en/latest/.
 
 .. |PythonVersions| image:: https://img.shields.io/badge/python-3.7%2B-blue
    :target: https://www.python.org/downloads
