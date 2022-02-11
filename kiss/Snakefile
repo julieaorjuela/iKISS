@@ -619,7 +619,7 @@ rule pcadapt:
         """
         (NSAMPLES=`wc -l {params.fam} | cut -d' ' -f1 `
         Rscript {KISS_SCRIPTS}/pcadapt.R -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -n $NSAMPLES) 1>{log.output} 2>{log.error}
-        sed -i '1d;$d' {output.outliers}
+        sed -i '1d;$d' {output.pvalues}
         """
 
 # nested wc https://stackoverflow.com/questions/58823881/how-are-nested-checkpoints-resolved-in-snakemake/58859794#58859794
@@ -667,8 +667,8 @@ rule merge_pcadapt:
     shell:
         """
         (cd {params.dir}
-        
-        cat *pvalues > tmp.csv
+        echo '"","bedname","kmer_number","sequence","pvalue.X1","pvalue.X2"' > tmp.csv
+        cat *pvalues >> tmp.csv
         mv tmp.csv {output.combined} ) 1>{log.output} 2>{log.error}
         """
 
