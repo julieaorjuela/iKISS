@@ -34,6 +34,7 @@ Install KIsS in cluster mode using **singularity** container from kiss_utilities
 
 .. code-block:: bash
 
+   kiss install_cluster --help
    kiss install_cluster --scheduler slurm --env singularity
 
 OR Install KIsS in cluster mode using **module load**  environment on SLURM cluster
