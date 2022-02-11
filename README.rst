@@ -95,7 +95,7 @@ Running your data
 
 * In the PARAMS section, parametters of meanly tools could be done.
 
-.. code-block:: bash
+.. code-block:: yaml
 
    DATA:
       FASTQ: './DATATEST/fastq'
