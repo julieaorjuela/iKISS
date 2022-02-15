@@ -132,6 +132,144 @@ Running your data
          options : "-A 1 -B 4 "
 
 
+Output KIsS
+----------------------------
+
+This is a overwiew of KIsS output directory:
+
+.. code-block:: bash
+
+   
+   OUTPUT-KISS/
+   ├── 1.KMERS_GWAS
+   │   ├── Clone12
+   │   │   ├── Clone12_files.txt
+   │   │   ├── Clone12_kmc3_all.kmc_pre
+   │   │   ├── Clone12_kmc3_all.kmc_suf
+   │   │   ├── Clone12_kmc3_canon.kmc_pre
+   │   │   ├── Clone12_kmc3_canon.kmc_suf
+   │   │   ├── Clone12_kmers_with_strand
+   │   │   └── log
+   │   │       ├── Clone12_KMERS_GWAS.e
+   │   │       └── Clone12_KMERS_GWAS.o
+   │   ├── Clone14
+   │   └── Clone8
+   ├── 2.KMERS_TABLE
+   │   ├── kmers_list_paths.txt
+   │   ├── kmers_table.names
+   │   ├── kmers_table.table
+   │   ├── kmers_to_use
+   │   ├── kmers_to_use.no_pass_kmers
+   │   ├── kmers_to_use.shareness
+   │   ├── kmers_to_use.stats.both
+   │   ├── kmers_to_use.stats.only_canonical
+   │   ├── kmers_to_use.stats.only_non_canonical
+   │   ├── log
+   │   │   ├── KMERS_TABLE.e
+   │   │   ├── KMERS_TABLE.o
+   │   │   ├── KMERS_TO_USE.e
+   │   │   └── KMERS_TO_USE.o
+   │   └── phenotype.pheno
+   ├── 3.TABLE2BED
+   │   ├── log
+   │   │   ├── TABLE2BED.e
+   │   │   └── TABLE2BED.o
+   │   ├── output_file.0.bed
+   │   ├── output_file.0.bim
+   │   └── output_file.0.fam
+   ├── 4.EXTRACT_FASTQ
+   │   ├── log
+   │   │   ├── output_file.0_EXTRACT_FASTQ.e
+   │   │   └── output_file.0_EXTRACT_FASTQ.o
+   │   └── output_file.0.fastq
+   ├── 5.RANGES
+   │   ├── log
+   │   │   ├── output_file.0_RANGES.e
+   │   │   └── output_file.0_RANGES.o
+   │   └── output_file.0
+   │       ├── 1.txt
+   │       ├── 2.txt
+   │       ├── 3.txt
+   │       └── 4.txt
+   ├── 6.PCADAPT
+   │   ├── log
+   │   │   ├── output_file.0_1_PCADAPT.e
+   ...
+   │   ├── output_file.0_1_outlier.BH0.05.pcadapt.csv
+   │   ├── output_file.0_1_outlier.BH0.05.pcadapt.pvalues
+   │   ├── output_file.0_1_outlier.BH0.05.pcadapt.rplot
+   │   ├── output_file.0_2_outlier.BH0.05.pcadapt.csv
+   │   ├── output_file.0_2_outlier.BH0.05.pcadapt.pvalues
+   │   ├── output_file.0_2_outlier.BH0.05.pcadapt.rplot
+   │   ├── output_file.0_3_outlier.BH0.05.pcadapt.csv
+   │   ├── output_file.0_3_outlier.BH0.05.pcadapt.pvalues
+   │   ├── output_file.0_3_outlier.BH0.05.pcadapt.rplot
+   │   ├── output_file.0_4_outlier.BH0.05.pcadapt.csv
+   │   ├── output_file.0_4_outlier.BH0.05.pcadapt.pvalues
+   │   └── output_file.0_4_outlier.BH0.05.pcadapt.rplot
+   ├── 7.MERGED_PCADAPT
+   │   ├── log
+   │   │   ├── MERGED_PCADAPT.e
+   │   │   └── MERGED_PCADAPT.o
+   │   └── merged_pcadapt.csv
+   ├── 8.MAPPING
+   │   ├── log
+   │   │   ├── output_file.0_vs_reference_F4MQ10.e
+   │   │   ├── output_file.0_vs_reference_F4MQ10.o
+   │   │   ├── output_file.0_vs_reference_MAPPING.e
+   │   │   ├── output_file.0_vs_reference_MAPPING.o
+   │   │   ├── reference_INDEXING.e
+   │   │   └── reference_INDEXING.o
+   │   ├── output_file.0_vs_reference.bam
+   │   ├── output_file.0_vs_reference_F4.bam
+   │   ├── output_file.0_vs_reference_F4MQ10.bam
+   │   ├── output_file.0_vs_reference_sorted.bam
+   │   ├── output_file.0_vs_reference_sorted.bam.bai
+   │   ├── output_file.0_vs_reference_sorted.bam.idxstats
+   │   ├── output_file.0_vs_reference_sorted.bam.stats
+   │   └── REF
+   │       ├── reference.fasta
+   │       ├── reference.fasta.0123
+   │       ├── reference.fasta.amb
+   │       ├── reference.fasta.ann
+   │       ├── reference.fasta.bwt.2bit.64
+   │       ├── reference.fasta.bwt.8bit.32
+   │       └── reference.fasta.pac
+   ├── 9.KMERPOSITION
+   │   ├── kmer_position_merged.txt
+   │   ├── log
+   │   │   ├── KMERPOSITION_MERGING.e
+   │   │   ├── KMERPOSITION_MERGING.o
+   │   │   ├── output_file.0_vs_reference_KMERPOSITION.e
+   │   │   └── output_file.0_vs_reference_KMERPOSITION.o
+   │   ├── output_file.0_vs_reference_KMERPOSITION.txt
+   │   └── output_file.0_vs_reference_TMPKMERPOSITION.txt
+   ├── BENCHMARK
+   │   ├── Clone12_KMERS_GWAS.txt
+   │   ├── Clone14_KMERS_GWAS.txt
+   │   ├── Clone16_KMERS_GWAS.txt
+   │   ├── Clone20_KMERS_GWAS.txt
+   │   ├── Clone2_KMERS_GWAS.txt
+   │   ├── Clone4_KMERS_GWAS.txt
+   │   ├── Clone8_KMERS_GWAS.txt
+   │   ├── KMERPOSITION_MERGING.txt
+   │   ├── KMERS_TABLE.txt
+   │   ├── KMERS_TO_USE.txt
+   │   ├── MERGED_PCADAPT.txt
+   │   ├── output_file.0_1_PCADAPT.txt
+   │   ├── output_file.0_2_PCADAPT.txt
+   │   ├── output_file.0_3_PCADAPT.txt
+   │   ├── output_file.0_4_PCADAPT.txt
+   │   ├── output_file.0_EXTRACT_FASTQ.txt
+   │   ├── output_file.0_RANGES.txt
+   │   ├── output_file.0_vs_reference_F4MQ10.txt
+   │   ├── output_file.0_vs_reference_MAPPING.txt
+   │   ├── reference_INDEXING.txt
+   │   └── TABLE2BED.txt
+   └── config_corrected.yaml
+
+
+
 Authors
 _______
 
