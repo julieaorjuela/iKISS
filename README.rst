@@ -23,6 +23,15 @@ KIsS uses KmersGWAS https://github.com/voichek/kmersGWAS and pcadapt https://cra
 Installing KIsS in cluster mode
 ------------------------------------
  
+Load singularity and python3
+
+.. code-block:: bash
+
+   module load system/python/3.8.12
+   module load system/singularity/3.6.0
+
+# Note: sur i-Trop cluster, you need to follow installation from a node, and installing KIsS in your $HOME
+
 KIsS installation as developer (-e option) 
 
 .. code-block:: bash
@@ -78,8 +87,8 @@ If singularity was selected in installation of KIsS, it could be needed to give 
    kiss run_cluster --help
    kiss run_cluster -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
 
-launching suggested command line done by KIsS, in **local mode** : 
 
+launching suggested command line done by KIsS, in **local mode** : 
 
 .. code-block:: bash
 
