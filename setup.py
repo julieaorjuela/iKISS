@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 from setuptools import setup, find_packages
 
-NAME = "KIsS"
+NAME = "kiss"
 URL = "https://forge.ird.fr/diade/KIsS.git"
 CURRENT_PATH = Path(__file__).resolve().parent
 VERSION = CURRENT_PATH.joinpath(f"{NAME}","VERSION").open('r').readline().strip()
