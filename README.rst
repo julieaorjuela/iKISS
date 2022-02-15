@@ -148,7 +148,7 @@ Also adapt  `cluster_config.yaml` using:
 
 In this file, adapt partition to your favorite cluster and change memory and cpu number by each rule in KIsS.
 
-. code-block:: bash
+.. code-block:: bash
 
    rule kmers_gwas_per_sample *
    rule kmers_to_use 
