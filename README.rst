@@ -88,6 +88,8 @@ If singularity was selected in installation of KIsS, it could be needed to give 
    kiss run_cluster -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
 
 
+# Note: on i-Trop cluster, KIsS can be launch only in node25, KIsS doesn't manage yet partitions with several nodes.
+
 launching suggested command line done by KIsS, in **local mode** : 
 
 .. code-block:: bash
