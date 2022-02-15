@@ -27,7 +27,7 @@ KIsS installation as developer (-e option)
 
 .. code-block:: bash
 
-   git clone https://forge.ird.fr/diade/orjuela_kiss.git
+   git clone https://forge.ird.fr/diade/kiss.git 
    cd kiss
    python3 -m pip install -e .
 
