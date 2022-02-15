@@ -25,7 +25,7 @@ def run_local(config, threads, pdf, snakemake_other):
     # get user arguments
     click.secho(f'    Config file: {config}', fg='yellow')
 
-    cmd_snakemake_base = f"snakemake --latency-wait 60000 --cores {threads} --use-singularity --singularity-args \'--bind $HOME\' --show-failed-logs --printshellcmds -s {KISS_SNAKEFILE} --configfile {config}  {' '.join(snakemake_other)}"
+    cmd_snakemake_base = f"snakemake --latency-wait 60000 --cores {threads} --use-singularity --show-failed-logs --printshellcmds -s {KISS_SNAKEFILE} --configfile {config}  {' '.join(snakemake_other)}"
     click.secho(f"\n    {cmd_snakemake_base}\n", fg='bright_blue')
 
     os.system(cmd_snakemake_base)
