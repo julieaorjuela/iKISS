@@ -192,7 +192,8 @@ def test_install(data_dir):
 
     # download data
     download_zip = data_dir.joinpath("DATATEST.zip")
-    results = multiprocessing_download([("https://itrop.ird.fr/kiss_utilities/DATATEST.zip", download_zip.as_posix())], threads=1)
+    #https://itrop.ird.fr/kiss_utilities/DATATEST.zip
+    results = multiprocessing_download([("10.4.91.184/kiss_utilities/DATATEST.zip", download_zip.as_posix())], threads=1)
     for r in results:
         click.secho(r, fg="blue")
     unpack_archive(download_zip, data_dir)
