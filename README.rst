@@ -277,27 +277,6 @@ This is a overwiew of KIsS output directory:
    │   ├── output_file.0_vs_reference_KMERPOSITION.txt
    │   └── output_file.0_vs_reference_TMPKMERPOSITION.txt
    ├── BENCHMARK
-   │   ├── Clone12_KMERS_GWAS.txt
-   │   ├── Clone14_KMERS_GWAS.txt
-   │   ├── Clone16_KMERS_GWAS.txt
-   │   ├── Clone20_KMERS_GWAS.txt
-   │   ├── Clone2_KMERS_GWAS.txt
-   │   ├── Clone4_KMERS_GWAS.txt
-   │   ├── Clone8_KMERS_GWAS.txt
-   │   ├── KMERPOSITION_MERGING.txt
-   │   ├── KMERS_TABLE.txt
-   │   ├── KMERS_TO_USE.txt
-   │   ├── MERGED_PCADAPT.txt
-   │   ├── output_file.0_1_PCADAPT.txt
-   │   ├── output_file.0_2_PCADAPT.txt
-   │   ├── output_file.0_3_PCADAPT.txt
-   │   ├── output_file.0_4_PCADAPT.txt
-   │   ├── output_file.0_EXTRACT_FASTQ.txt
-   │   ├── output_file.0_RANGES.txt
-   │   ├── output_file.0_vs_reference_F4MQ10.txt
-   │   ├── output_file.0_vs_reference_MAPPING.txt
-   │   ├── reference_INDEXING.txt
-   │   └── TABLE2BED.txt
    └── config_corrected.yaml
 
 
