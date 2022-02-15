@@ -16,7 +16,7 @@ def edit_tools(restore):
             KISS_USER_TOOLS_PATH.parent.mkdir(parents=True, exist_ok=True)
             copyfile(KISS_USER_TOOLS_PATH, KISS_USER_TOOLS_PATH)
         click.edit(require_save=True, extension='.yaml', filename=KISS_USER_TOOLS_PATH)
-        click.secho(f"\n    Success install your own tools_path.yaml on path '{KISS_USER_TOOLS_PATH}'\n    CulebrONT used it at default now !!", fg="yellow")
+        click.secho(f"\n    Success install your own tools_path.yaml on path '{KISS_USER_TOOLS_PATH}'\n    KIsS used it at default now !!", fg="yellow")
 
 
 @click.command("create_config", short_help='create config.yaml for run', no_args_is_help=True)

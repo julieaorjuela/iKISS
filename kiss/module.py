@@ -379,7 +379,7 @@ class KIsS(object):
                     self.config[key][tool] = boolean_activated
                     self.__check_tools_config(tool, [tool])
             else:
-                raise ValueError(f'CONFIG FILE CHECKING FAIL : {key} {tool} not allow on CulebrONT"')
+                raise ValueError(f'CONFIG FILE CHECKING FAIL : {key} {tool} not allow on KIsS"')
         if len(tools_activate) == 0 and mandatory:
             raise ValueError(f"CONFIG FILE CHECKING FAIL : you need to set True for at least one {key} from {allow}")
         return tools_activate

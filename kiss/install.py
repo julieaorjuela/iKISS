@@ -52,14 +52,14 @@ def check_and_download_singularity():
 ##############################################################################
 
 
-@click.command("install_cluster", short_help='Install CulebrONT on HPC cluster', context_settings=dict(max_content_width=800),
+@click.command("install_cluster", short_help='Install KIsS on HPC cluster', context_settings=dict(max_content_width=800),
                cls=command_required_option_from_option('create_envmodule', required_options), no_args_is_help=True)
 @click.option('--scheduler', '-s', default="slurm", type=click.Choice(['slurm'], case_sensitive=False),
               prompt='Choose your HPC scheduler', show_default=True, help='Type the HPC scheduler')
 @click.option('--env', '-e', default="modules", type=click.Choice(['modules', 'singularity'], case_sensitive=False),
               prompt='Choose mode for tools dependencies', show_default=True, help='Mode for tools dependencies ')
 @click.option('--create_envmodule/--no-create_enmodules', is_flag=True, required=False, default=False, show_default=True,
-              help='Create a env module file allowing load culebrONT in a cluster')
+              help='Create a env module file allowing load KIsS in a cluster')
 @click.option('--modules_dir', '-m', default=None,
               type=click.Path(exists=False, dir_okay=True, file_okay=False, readable=True, resolve_path=True),
               required=False, show_default=True, help='Directory used to save the module created by --create_envmodule parameter', is_eager=True)
@@ -133,7 +133,7 @@ def install_cluster(scheduler, env, create_envmodule, modules_dir):
         # export to add bash completion
         #if bash_completion:
         #    create_bash_completion()
-        click.secho(f"\n    Congratulations, you have successfully installed culebrONT !!!\n\n", fg="green", bold=True)
+        click.secho(f"\n    Congratulations, you have successfully installed KIsS !!!\n\n", fg="green", bold=True)
         mode_file.open("w").write("cluster")
     except Exception as e:
         click.secho(f"\n    ERROR : an error was detected, please check {e}",  fg="red")
