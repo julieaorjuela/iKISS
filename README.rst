@@ -71,7 +71,7 @@ Launching suggested command line done by KIsS, in **cluster mode** :
    kiss run_cluster --help
    kiss run_cluster --config TEST/data_test_config.yaml
 
-If singularity was selected in installation of KIsS, it could be needed to give tha argument --singularity-args \"--bind $HOME\" to Snakemake, by using :
+If singularity was selected in installation of KIsS, it could be needed to give argument --singularity-args \"--bind $HOME\" to Snakemake, by using :
 
 .. code-block:: bash
 
