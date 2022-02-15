@@ -30,7 +30,7 @@ Load singularity and python3
    module load system/python/3.8.12
    module load system/singularity/3.6.0
 
-# Note: sur i-Trop cluster, you need to follow installation from a node, and installing KIsS in your $HOME
+# Note: on i-Trop cluster, you need to follow installation from a node, and installing KIsS in your $HOME
 
 KIsS installation as developer (-e option) 
 
@@ -101,13 +101,11 @@ launching suggested command line done by KIsS, in **LOCAL mode** :
 Running your data
 ----------------------------
 
-First time, before to run KIsS, adapt `config.yaml` and `cluster_config.yaml` by using : 
+First time, before to run KIsS, adapt `config.yaml` by using : 
 
 .. code-block:: bash
 
-   kiss create_cluster_config
    kiss create_config
-
 
 
 * Adapt `config.yaml` file with path to fastq files and reference file in the `DATA` section. 
@@ -142,6 +140,29 @@ First time, before to run KIsS, adapt `config.yaml` and `cluster_config.yaml` by
          # bwa default parameters
          options : "-A 1 -B 4 "
 
+Also adapt  `cluster_config.yaml` using: 
+
+.. code-block:: bash
+
+   kiss create_cluster_config
+
+In this file, adapt partition to your favorite cluster and change memory and cpu number by each rule in KIsS.
+
+. code-block:: bash
+
+   rule kmers_gwas_per_sample *
+   rule kmers_to_use 
+   rule kmers_table
+   rule extract_kmers_from_bed
+   rule index_ref
+   rule mapping_kmers *
+   rule filter_bam *
+   rule kmer_position_from_bam *
+   rule merge_kmer_position 
+   rule pcadapt *
+   rule merge_pcadapt
+
+* rules with a `*` can be parallelised.
 
 Output KIsS
 ----------------------------
