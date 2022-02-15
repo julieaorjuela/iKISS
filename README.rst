@@ -73,7 +73,7 @@ Running test with a datatest from KIsS_utilities in a repertory TEST
    kiss test_install --help
    kiss test_install -d TEST
 
-Launching suggested command line done by KIsS, in **cluster mode** : 
+Launching suggested command line done by KIsS, in **CLUSTER mode** : 
 
 .. code-block:: bash
 
@@ -90,7 +90,7 @@ If singularity was selected in installation of KIsS, it could be needed to give 
 
 # Note: on i-Trop cluster, KIsS can be launch only in node25, KIsS doesn't manage yet partitions with several nodes.
 
-launching suggested command line done by KIsS, in **local mode** : 
+launching suggested command line done by KIsS, in **LOCAL mode** : 
 
 .. code-block:: bash
 
@@ -100,6 +100,15 @@ launching suggested command line done by KIsS, in **local mode** :
 
 Running your data
 ----------------------------
+
+First time, before to run KIsS, adapt `config.yaml` and `cluster_config.yaml` by using : 
+
+.. code-block:: bash
+
+   kiss create_cluster_config
+   kiss create_config
+
+
 
 * Adapt `config.yaml` file with path to fastq files and reference file in the `DATA` section. 
 
