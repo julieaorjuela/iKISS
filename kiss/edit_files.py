@@ -1,6 +1,7 @@
 import click
 from shutil import copyfile
 from kiss.global_variable import *
+from kiss.usefull_function import get_install_mode
 
 # NOTE : edit_files.py module was copied and adapt to KisS from the CulebrONT pipeline project https://culebront-pipeline.readthedocs.io/en/latest/
 
@@ -28,8 +29,9 @@ def create_config(configyaml):
     configyaml.parent.mkdir(parents=True, exist_ok=True)
     copyfile(KISS_CONFIG_PATH.as_posix(), configyaml.as_posix())
     click.edit(require_save=True, extension='.yaml', filename=configyaml)
-    click.secho(f"\n    Success create config file on path '{configyaml}'\n    KIsS can be run now !!", fg="yellow")
-
+    mode = get_install_mode()
+    #click.secho(f"\n    Success create config file on path '{configyaml}'\n    KIsS can be run now !!", fg="yellow")
+    click.secho(f"    KIsS {'run_cluster' if mode == 'cluster' else 'run_local'} --config {configyaml}\n\n", fg="bright_blue")
 
 @click.command("create_cluster_config", short_help='Create cluster_config.yaml', no_args_is_help=False)
 #@click.option('--clusterconfig', '-c', default=None,

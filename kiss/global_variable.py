@@ -32,5 +32,3 @@ ALLOW_FASTQ_EXT = (".fastq", ".fq", ".fq.gz", ".fastq.gz")
 SINGULARITY_URL_FILES = [('https://itrop.ird.fr/kiss_utilities/Singularity.kiss_tools.sif',
               f'{KISS_PATH}/containers/Singularity.kiss_tools.sif')]
 
-#https://itrop.ird.fr/kiss_utilities/Singularity.kiss_tools.sif
-#10.4.91.184/kiss_utilities/Singularity.kiss_tools.sif
