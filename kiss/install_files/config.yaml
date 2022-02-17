@@ -1,6 +1,7 @@
 DATA:
     FASTQ: './DATATEST/fastq'
     REF: './DATATEST/ref/reference.fasta'
+    SAMPLES: './DATATEST/samples.txt'
     OUTPUT: './OUTPUT-KISS/'
 
 WORKFLOW:

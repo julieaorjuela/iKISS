@@ -188,8 +188,10 @@ class KIsS(object):
         self.config = config
         self.fastq_files_list = []
         self.fastq_files_ext = []
+        self.fastq_names_list = []
         self.fastq_gzip = None
         self.ref = None
+        self.samples = {}
 
         self.forward = ""
         self.reverse = ""
@@ -295,15 +297,29 @@ class KIsS(object):
             raise FileNotFoundError(
                 f'CONFIG FILE CHECKING FAIL : in the "{section}" section, {f"subsection {subsection}" if subsection else ""},{key} file "{path_value}" {"does not exist" if not Path(path_value).exists() else "is not a valid file"} but is mandatory for tool: {" ".join(mandatory)}')
 
+
+
+
+
     def __check_config_dic(self):
         """Configuration file checking"""
-        
+
         self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_GWAS", "MAPPING"), True)
 
         # check mandatory directory
         self.__check_dir(section="DATA", key="OUTPUT")
         self.__check_dir(section="DATA", key="FASTQ")
         self.__check_file(section="DATA", key="REF")
+        self.__check_file(section="DATA", key="SAMPLES")
+
+        def get_dico_samples_and_pop(self, path):
+            with open(path, "r") as samples_open:
+                for line in samples_open:
+                    key, value = line.strip().split('\t')
+                    self.samples[key] = value
+
+            #print(self.samples)
+            return self.samples
 
         # pick fastq and extension
         self.fastq_files_list, fastq_files_list_ext = get_files_ext(self.get_config_value('DATA', 'FASTQ'), ALLOW_FASTQ_EXT)
@@ -322,12 +338,27 @@ class KIsS(object):
 
         self.forward, self.reverse = self.__split_illumina()
 
-        # Make sure running fixstart makes sense
+        # get dico with samples names as key and population as value.
+        self.samples = get_dico_samples_and_pop(self, self.get_config_value('DATA', 'SAMPLES'))
+
+        # get samples name from reads files
+        for elem in self.fastq_files_list:
+            if '_R1' in elem:
+                fastq_name = Path(elem).stem.split('_R1')[0]
+                self.fastq_names_list.append(fastq_name)
+
+        # comparing names from reads and names from samples.txt given by user
+
+        if sorted(self.fastq_names_list) != sorted(list(self.samples.keys())) :
+            print(sorted(self.fastq_names_list))
+            print(sorted(list(self.samples.keys())))
+            raise ValueError(f"CONFIG FILE CHECKING ERROR : FASTQ names and SAMPLES names are differents. Please check your samples file !")
+            # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
+
+        # kmers_gwas has to be activate, mapping is optional
         if not bool(self.config['WORKFLOW']['KMERS_GWAS']) and bool(self.config['WORKFLOW']['MAPPING']):
             raise ValueError(
                 f"CONFIG FILE CHECKING ERROR : MAPPING is irrelevant if you have not activated KMERS_GWAS !! \n")
-
-
 
     def __check_tools_config(self, tool, mandatory=[]):
         """Check if path is a file if not empty

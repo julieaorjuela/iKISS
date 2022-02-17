@@ -29,10 +29,10 @@ option_list <- list(
               type = "character",
               default = NULL,
               help = "kmer list"),
-  make_option(c("-n", "--nbSamples"),
+  make_option(c("-s", "--samplesFile"),
               type = "character",
               default = NULL,
-              help = "sample number")
+              help = "samples file")
 )
 
 ##### RETRIEVEING PARAMS from optparse #####
@@ -40,12 +40,12 @@ myArgs <- parse_args(
   OptionParser(usage = "%prog [options]", option_list = option_list,
                description = "run PCAdapt R package over a subset of random kmers and a bed+bim+fam file"))
 
-# Assign parameter values
+# assign parameter values
 bed <- myArgs$bedFile
 bim <- myArgs$bimFile
 fam <- myArgs$famFile
 out <- myArgs$outFilePath
-nb_samples <- myArgs$nbSamples
+samples_file <- myArgs$samplesFile
 kmer_list <- myArgs$kmerList
 
 # controling parametters
@@ -53,34 +53,49 @@ if(is.null(out)) out <- paste0(gsub("(^.*)\\..*$", "\\1", bedFile), "_pca.csv")
 if (is.null(bed)) stop("bed file must be provided. Run program with '--help' for more info on usage.")
 if (is.null(bim)) stop("bim file must be provided. Run program with '--help' for more info on usage.")
 if (is.null(fam)) stop("fam file must be provided. Run program with '--help' for more info on usage.")
-if (is.null(nb_samples)) stop("give samples number. Run program with '--help' for more info on usage.")
+if (is.null(samples_file)) stop("give samples file to PCAdapt. Run program with '--help' for more info on usage.")
 
 # loading R packages
 library("BEDMatrix")
 library("pcadapt")
 library("seqRFLP")
 library("stringr")
+library(qvalue)
 
-# Create a BEDMatrix object the example .bed file
-m <- BEDMatrix(bed, simple_names = TRUE)
+# reading samples file
+file_to_pop = read.delim(samples_file, header = FALSE)
+# get nb of samples from samples.txt
+nb_samples = length(file_to_pop[[1]])
+#print (nb_samples)
+
+# giving groups with names
+poplist.names <- file_to_pop[2]
+#poplist.names <- c(rep("GROUP1", 3), rep("GROUP2", 3 ))
+print (poplist.names)
+
+# create a BEDMatrix object the example .bed file
+print('BEDMatrix from bed :')
+print (bed)
+m <- BEDMatrix(bed, n = NULL, p = NULL,  simple_names = FALSE)
+print ('==================')
+head(m)
 
 ########################## PCA ##############################
-# Extraction of random kmers found in segment file
+# extraction of random kmers found in segment file
 #klist = sort(ceiling(runif(5000, -1, 10000000)), decreasing = FALSE)
 kl <- scan(kmer_list, sep = " ", what = list(NULL, name = integer()))
 
 # data table containing random kmers (extraction by kmer name (number)
-kmer_names_list=sort(kl$name) #numero du kmer du segment
-s = m[1:nb_samples, sort(kl$name)]
+kmer_names_list=sort(kl$name) # kmer number by segment
+s = m[1:nb_samples-1, sort(kl$name)]                                  #### LOST SAMPLES!!
 
 # PCA
 acp <- read.pcadapt(s, type = "lfmm")
 pcadapt = pcadapt(input = acp, K = 2)
 
-# summary
+# summary PCA
 summary(pcadapt)
-# giving groups with names ************************************
-#poplist.names <- c(rep("BARTHII", 81), rep("GLAB", 147 ))
+
 
 ########################## PLOTS ##############################
 # Screen plot
@@ -88,7 +103,7 @@ fileplot <- str_replace(out, ".csv", ".rplot")
 pdf(file=fileplot)
 plot(pcadapt, option = "screeplot")
 ### score plot
-plot(pcadapt, option = "scores", i=1, j=2)
+plot(pcadapt, option = "scores", i=1, j=2, pop = poplist.names)
 ### A Manhattan plot displays −log10 of the p-values.
 plot(pcadapt , option = "manhattan", i=1, j=2)
 ### The user can also check the expected uniform distribution of the p-values using a Q-Q plot
@@ -110,12 +125,6 @@ dev.off()
 length(pcadapt_cw$pass)
 
 ################## CUTOFF OUTLIER SELECTION ##############################
-#### q-values
-#if (!requireNamespace("BiocManager", quietly = TRUE))
-#  install.packages("BiocManager")
-#BiocManager::install()
-#BiocManager::install(c("qvalue")
-library(qvalue)
 
 #### Benjamini-Hochberg Procedure lower than 5%: OUI
 padj = p.adjust(pcadapt$pvalues,method="BH")

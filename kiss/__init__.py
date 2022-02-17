@@ -12,7 +12,7 @@ from .global_variable import *
 CURRENT_PATH = Path(__file__).resolve().parent
 logo = CURRENT_PATH.joinpath('logo_kiss.png').as_posix()
 
-__version__ = "1.0.0b1"
+__version__ = "1.0.0b2"
 __doc__ = """ KIsS is a pipeline to identify kmers under selection  """
 
 description_tools = f"""

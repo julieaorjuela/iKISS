@@ -6,7 +6,7 @@ from snakemake.logging import logger
 from kiss.global_variable import *
 from kiss.module import KIsS
 import glob
-
+import pprint as pp
 
 # GLOBAL VARIABLES
 # recovery basedir where KIsS is installed
@@ -27,7 +27,7 @@ tools_config = kiss.tools_config
 cluster_config = kiss.cluster_config
 
 # print for debug:
-#logger.debug(pp(kiss))
+#logger.debug(pp(kiss)) @seb?
 #exit()
 
 
@@ -35,6 +35,7 @@ cluster_config = kiss.cluster_config
 output_dir = config['DATA']['OUTPUT']
 fastq_dir = config['DATA']['FASTQ']
 reference_file = config['DATA']['REF']
+samples_file = config['DATA']['SAMPLES']
 basename_reference = Path(reference_file).stem
 
 FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{kiss.fastq_files_ext}")
@@ -170,6 +171,7 @@ rule kmers_to_use:
         # create file with paths to kmers_with_strand before merging
         realpath {input.samples_list} > samples.txt;
         awk -F '/' '{{print $_"\t"$NF"TMP" }}' samples.txt | sed 's/_kmers_with_strandTMP//g' - > {params.kmers_list_path}
+        echo 'accession_id\tphenotype_value'
         cut -f2 {params.kmers_list_path} > samples.txt
         # creating phenotype file to use after on table2bed rule
         VAR=`wc -l samples.txt | cut -d' ' -f1 `
@@ -589,6 +591,7 @@ rule pcadapt:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
         bim = f"{output_dir}3.TABLE2BED/{{bed}}.bim",
         fam = f"{output_dir}3.TABLE2BED/{{bed}}.fam",
+        samples = samples_file
     output:
         outliers = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_outlier.BH0.05.pcadapt.csv",
         pvalues = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_outlier.BH0.05.pcadapt.pvalues",
@@ -617,8 +620,8 @@ rule pcadapt:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        (NSAMPLES=`wc -l {params.fam} | cut -d' ' -f1 `
-        Rscript {KISS_SCRIPTS}/pcadapt.R -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -n $NSAMPLES) 1>{log.output} 2>{log.error}
+        (
+        Rscript {KISS_SCRIPTS}/pcadapt.R -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples}) 1>{log.output} 2>{log.error}
         sed -i '1d;$d' {output.pvalues}
         """
 
