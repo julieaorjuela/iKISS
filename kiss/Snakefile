@@ -144,7 +144,7 @@ rule kmers_to_use:
         p = config['PARAMS']['KMERS_GWAS']['p'],
         kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt",
     output:
-        pheno = f"{output_dir}2.KMERS_TABLE/phenotype.pheno",
+        #pheno = f"{output_dir}2.KMERS_TABLE/phenotype.pheno",
         kmers_to_use = f"{output_dir}2.KMERS_TABLE/kmers_to_use",
     log:
         output = f"{output_dir}2.KMERS_TABLE/log/KMERS_TO_USE.o",
@@ -169,16 +169,9 @@ rule kmers_to_use:
         """
         cd {params.dir}
         # create file with paths to kmers_with_strand before merging
-        realpath {input.samples_list} > samples.txt;
-        awk -F '/' '{{print $_"\t"$NF"TMP" }}' samples.txt | sed 's/_kmers_with_strandTMP//g' - > {params.kmers_list_path}
-        echo 'accession_id\tphenotype_value'
-        cut -f2 {params.kmers_list_path} > samples.txt
-        # creating phenotype file to use after on table2bed rule
-        VAR=`wc -l samples.txt | cut -d' ' -f1 `
-        seq ${{VAR}} > tmp.txt
-        paste samples.txt tmp.txt > {output.pheno}
-        rm samples.txt tmp.txt
-        
+        realpath {input.samples_list} > samplesTMP.txt;
+        awk -F '/' '{{print $_"\t"$NF"TMP" }}' samplesTMP.txt | sed 's/_kmers_with_strandTMP//g' - > {params.kmers_list_path}
+        rm samplesTMP.txt
         # calculate kmers to use
         list_kmers_found_in_multiple_samples -l {params.kmers_list_path} -k {params.kmer_size} --mac {params.mac} -p {params.p} -o {output.kmers_to_use} 1> {log.error} 2> {log.output}
         """
@@ -236,7 +229,8 @@ checkpoint kmers_table_to_bed:
     params:
         dir = f"{output_dir}3.TABLE2BED/",
         kmers_table_name = f"{output_dir}2.KMERS_TABLE/kmers_table",
-        pheno = rules.kmers_to_use.output.pheno,
+        #pheno = rules.kmers_to_use.output.pheno,
+        pheno = samples_file,
         kmer_size = config['PARAMS']['KMERS_GWAS']['kmer_size'],
         mac = config['PARAMS']['KMERS_GWAS']['mac'],
         maf = config['PARAMS']['KMERS_GWAS']['maf'],

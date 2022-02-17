@@ -63,22 +63,22 @@ library("stringr")
 library(qvalue)
 
 # reading samples file
-file_to_pop = read.delim(samples_file, header = FALSE)
+file_to_pop = read.delim(samples_file, header = TRUE)
 # get nb of samples from samples.txt
 nb_samples = length(file_to_pop[[1]])
 #print (nb_samples)
 
+names(file_to_pop) <- NULL
 # giving groups with names
+samplelist.names <- file_to_pop[1]
 poplist.names <- file_to_pop[2]
 #poplist.names <- c(rep("GROUP1", 3), rep("GROUP2", 3 ))
+
+print (samplelist.names)
 print (poplist.names)
 
 # create a BEDMatrix object the example .bed file
-print('BEDMatrix from bed :')
-print (bed)
 m <- BEDMatrix(bed, n = NULL, p = NULL,  simple_names = FALSE)
-print ('==================')
-head(m)
 
 ########################## PCA ##############################
 # extraction of random kmers found in segment file

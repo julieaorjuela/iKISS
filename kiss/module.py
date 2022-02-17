@@ -315,8 +315,9 @@ class KIsS(object):
         def get_dico_samples_and_pop(self, path):
             with open(path, "r") as samples_open:
                 for line in samples_open:
-                    key, value = line.strip().split('\t')
-                    self.samples[key] = value
+                    if not 'accession_id' in line:
+                        key, value = line.strip().split('\t')
+                        self.samples[key] = value
 
             #print(self.samples)
             return self.samples
@@ -348,7 +349,6 @@ class KIsS(object):
                 self.fastq_names_list.append(fastq_name)
 
         # comparing names from reads and names from samples.txt given by user
-
         if sorted(self.fastq_names_list) != sorted(list(self.samples.keys())) :
             print(sorted(self.fastq_names_list))
             print(sorted(list(self.samples.keys())))
