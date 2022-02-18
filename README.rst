@@ -97,6 +97,11 @@ launching suggested command line done by KIsS, in **LOCAL mode** :
    kiss run_local --help
    kiss run_local -t 8 -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
 
+In local mode, its possible to allocate threads to some rules using `--set-threads` snakemake argument such as
+
+.. code-block:: bash
+
+   kiss run_local -t 8 -c TEST/data_test_config.yaml --set-threads kmers_gwas_per_sample=4 mapping_kmers=2 filter_bam=2 kmer_position_from_bam=4 pcadapt=2 extract_kmers_from_bed=2
 
 Running your data
 ----------------------------
