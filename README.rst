@@ -290,6 +290,7 @@ Authors
 _______
 
 * Julie Orjuela (IRD)
+* Yves Vigouroux (IRD)
 
 License
 =======

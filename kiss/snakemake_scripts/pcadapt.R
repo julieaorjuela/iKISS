@@ -75,10 +75,10 @@ print (nb_samples)
 samplelist.names <- unlist(file_to_pop[1])  #convert a row from a dataframe into a horizontal vector ! thanks @yves!
 poplist.names <- unlist(file_to_pop[6])
 
-print ("--samplelistnames---")
-print (samplelist.names)
-print ("---poplistnames--")
-print (poplist.names)
+#print ("--samplelistnames---")
+#print (samplelist.names)
+#print ("---poplistnames--")
+#print (poplist.names)
 
 # create a BEDMatrix object the example .bed file
 #m <- BEDMatrix(bed, n = NULL, p = NULL,  simple_names = FALSE)
