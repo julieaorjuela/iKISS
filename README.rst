@@ -19,11 +19,12 @@ About KIsS
 
 KIsS uses KmersGWAS https://github.com/voichek/kmersGWAS and pcadapt https://cran.r-project.org/web/packages/pcadapt/readme/README.html to select genomics regions under selection.
 
+Install dependances and clone KIsS 
+---------------------------------------
 
-Installing KIsS in cluster mode
-------------------------------------
- 
-Load singularity and python3
+Check dependances for KIsS : python and singularity
+
+Instal  singularity and python3 in your local machine OR use module load to add singularity and python3 in your environment if you are working ina a cluster :
 
 .. code-block:: bash
 
@@ -32,13 +33,17 @@ Load singularity and python3
 
 # Note: on i-Trop cluster, you need to follow installation from a node, and installing KIsS in your $HOME
 
-KIsS installation as developer (-e option) 
+In futur, KIsS will be available as a PYPI package, for moment you have to install it as developer (-e option) 
 
 .. code-block:: bash
 
    git clone https://forge.ird.fr/diade/KIsS.git 
    cd KIsS
    python3 -m pip install -e .
+
+
+Installing KIsS in cluster mode
+------------------------------------
 
 Install KIsS in cluster mode using **singularity** container from kiss_utilities https://itrop.ird.fr/kiss_utilities/
 
