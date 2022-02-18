@@ -71,14 +71,17 @@ nb_samples = length(file_to_pop[[1]])
 names(file_to_pop) <- NULL
 # giving groups with names
 samplelist.names <- file_to_pop[1]
-poplist.names <- file_to_pop[2]
-#poplist.names <- c(rep("GROUP1", 3), rep("GROUP2", 3 ))
+#convert a row from a dataframe into a horizontal vector ! thanks @yves!
+poplist.names <- unlist(file_to_pop[2])
+#poplist.names <- c(rep("1", 4), rep("2", 3 ))
+str(as.list(file_to_pop[2]))
 
 print (samplelist.names)
 print (poplist.names)
 
 # create a BEDMatrix object the example .bed file
-m <- BEDMatrix(bed, n = NULL, p = NULL,  simple_names = FALSE)
+#m <- BEDMatrix(bed, n = NULL, p = NULL,  simple_names = FALSE)
+m <- BEDMatrix(bed)
 
 ########################## PCA ##############################
 # extraction of random kmers found in segment file
@@ -87,32 +90,32 @@ kl <- scan(kmer_list, sep = " ", what = list(NULL, name = integer()))
 
 # data table containing random kmers (extraction by kmer name (number)
 kmer_names_list=sort(kl$name) # kmer number by segment
-s = m[1:nb_samples-1, sort(kl$name)]                                  #### LOST SAMPLES!!
+s = m[1:nb_samples, sort(kl$name)]
 
 # PCA
 acp <- read.pcadapt(s, type = "lfmm")
 pcadapt = pcadapt(input = acp, K = 2)
-
 # summary PCA
+#print ("---------------")
 summary(pcadapt)
-
+#str(pcadapt)
 
 ########################## PLOTS ##############################
 # Screen plot
 fileplot <- str_replace(out, ".csv", ".rplot")
 pdf(file=fileplot)
-plot(pcadapt, option = "screeplot")
+#plot(pcadapt, option = "screeplot")
 ### score plot
-plot(pcadapt, option = "scores", i=1, j=2, pop = poplist.names)
+plot(pcadapt, option = "scores", i = 1, j = 2, pop = poplist.names)
 ### A Manhattan plot displays −log10 of the p-values.
-plot(pcadapt , option = "manhattan", i=1, j=2)
+#plot(pcadapt , option = "manhattan", i=1, j=2)
 ### The user can also check the expected uniform distribution of the p-values using a Q-Q plot
-plot(pcadapt, option = "qqplot", i=1, j=2)
+#plot(pcadapt, option = "qqplot", i=1, j=2)
 ### An histogram of p-values confirms that most of the p-values follow an uniform distribution.
 ### The excess of small p-values indicates the presence of outliers.
-hist(pcadapt$pvalues, xlab = "p-values", main = NULL, breaks = 50, col = "orange")
+#hist(pcadapt$pvalues, xlab = "p-values", main = NULL, breaks = 50, col = "orange")
 ### The presence of outliers is also visible when plotting a histogram of the test statistic 𝐷𝑗.
-plot(pcadapt, option = "stat.distribution")
+#plot(pcadapt, option = "stat.distribution")
 
 
 ########################## LOADINGS ##############################
