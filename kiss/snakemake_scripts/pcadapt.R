@@ -62,21 +62,22 @@ library("seqRFLP")
 library("stringr")
 library(qvalue)
 
-# reading samples file
-file_to_pop = read.delim(samples_file, header = TRUE)
+# reading samples file from FAM file
+file_to_pop = read.delim(fam, sep = ' ', header = FALSE)
+#print ("---filetopop--")
+print (file_to_pop)
+
 # get nb of samples from samples.txt
 nb_samples = length(file_to_pop[[1]])
-#print (nb_samples)
-
-names(file_to_pop) <- NULL
+#print ("---nbsamples--")
+print (nb_samples)
 # giving groups with names
-samplelist.names <- file_to_pop[1]
-#convert a row from a dataframe into a horizontal vector ! thanks @yves!
-poplist.names <- unlist(file_to_pop[2])
-#poplist.names <- c(rep("1", 4), rep("2", 3 ))
-str(as.list(file_to_pop[2]))
+samplelist.names <- unlist(file_to_pop[1])  #convert a row from a dataframe into a horizontal vector ! thanks @yves!
+poplist.names <- unlist(file_to_pop[6])
 
+print ("--samplelistnames---")
 print (samplelist.names)
+print ("---poplistnames--")
 print (poplist.names)
 
 # create a BEDMatrix object the example .bed file
@@ -107,15 +108,16 @@ pdf(file=fileplot)
 #plot(pcadapt, option = "screeplot")
 ### score plot
 plot(pcadapt, option = "scores", i = 1, j = 2, pop = poplist.names)
+#plot(pcadapt, option = "scores", i = 1, j = 2, pop = samplelist.names)
 ### A Manhattan plot displays −log10 of the p-values.
-#plot(pcadapt , option = "manhattan", i=1, j=2)
+plot(pcadapt , option = "manhattan", i=1, j=2)
 ### The user can also check the expected uniform distribution of the p-values using a Q-Q plot
-#plot(pcadapt, option = "qqplot", i=1, j=2)
+plot(pcadapt, option = "qqplot", i=1, j=2)
 ### An histogram of p-values confirms that most of the p-values follow an uniform distribution.
 ### The excess of small p-values indicates the presence of outliers.
-#hist(pcadapt$pvalues, xlab = "p-values", main = NULL, breaks = 50, col = "orange")
+hist(pcadapt$pvalues, xlab = "p-values", main = NULL, breaks = 50, col = "orange")
 ### The presence of outliers is also visible when plotting a histogram of the test statistic 𝐷𝑗.
-#plot(pcadapt, option = "stat.distribution")
+plot(pcadapt, option = "stat.distribution")
 
 
 ########################## LOADINGS ##############################
