@@ -31,7 +31,6 @@ Instal  singularity and python3 in your local machine OR use module load to add 
    module load system/python/3.8.12
    module load system/singularity/3.6.0
 
-# Note: on i-Trop cluster, you need to follow installation from a node, and installing KIsS in your $HOME
 
 In futur, KIsS will be available as a PYPI package, for moment you have to install it as developer (-e option) 
 
