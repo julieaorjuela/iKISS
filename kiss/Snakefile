@@ -277,7 +277,7 @@ rule extract_kmers_from_bed:
         dir = f"{output_dir}4.EXTRACT_FASTQ/",
         tmp = f"{output_dir}3.TABLE2BED/{{bed}}.fastq",
     output:
-        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq",
+        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq.gz",
     log:
         output = f"{output_dir}4.EXTRACT_FASTQ/log/{{bed}}_EXTRACT_FASTQ.o",
         error = f"{output_dir}4.EXTRACT_FASTQ/log/{{bed}}_EXTRACT_FASTQ.e",
@@ -301,7 +301,8 @@ rule extract_kmers_from_bed:
         """
         (cd {params.dir}
         python3 {KISS_SCRIPTS}/kmer-bed2fastq.py -b {input.bed} 
-        mv {params.tmp} {output.fastq}) 1> {log.error} 2> {log.output}
+        gzip {params.tmp} 
+        mv {params.tmp}.gz {output.fastq} ) 1> {log.error} 2> {log.output}
         """
 
 rule index_ref:
