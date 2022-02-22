@@ -353,7 +353,7 @@ rule mapping_kmers:
     """
     threads: get_threads('mapping_kmers', 4)
     input:
-        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq",
+        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq.gz",
         ref = rules.index_ref.output.new_ref
     params:
         dir = f"{output_dir}8.MAPPING/",
@@ -537,7 +537,7 @@ checkpoint split_bed:
     threads: get_threads('split_bed', 1)
     input:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
-        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq",
+        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq.gz",
         #fastq = rules.extract_kmers_from_bed.output.fastq,
     params:
         nb_kmers_in_bed = config['PARAMS']['KMERS_GWAS']['SPLIT_LIST_SIZE'],
