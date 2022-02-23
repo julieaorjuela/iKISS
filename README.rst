@@ -73,7 +73,7 @@ Running test with a datatest from KIsS_utilities in a repertory TEST
 
 
 In CLUSTER mode
--------------------
+-------------------------
 
 Launching suggested command line done by KIsS, in CLUSTER mode : 
 
@@ -97,7 +97,7 @@ If singularity was selected in installation of KIsS, it could be needed to give 
 
 
 In LOCAL mode
--------------------
+---------------------
 
 launching suggested command line done by KIsS, in LOCAL mode: 
 
@@ -212,7 +212,7 @@ Inside `cluster_config.yaml`, adapt partition to your favorite cluster and chang
       mem-per-cpu : 10G
 
 
-**RULES**
+**RULES**  
 
 Here you can quickly find KIsS snakemake rules list : 
 
@@ -239,8 +239,9 @@ Here you can quickly find KIsS snakemake rules list :
 Run KIsS by `kiss run_local` or `kiss run_cluster` as explained in "Running a datatest" section.
 
 
+
 Output KIsS
-==========================
+===============================
 
 This is a overwiew of KIsS output directory:
 
