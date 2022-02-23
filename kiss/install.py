@@ -117,6 +117,7 @@ def install_cluster(scheduler, env, create_envmodule, modules_dir):
                     search_text = '"nodes": ("nodes", "nnodes"),'
                     replace_text = '"nodes": ("nodes", "nnodes"),\n    "nodelist" : ("w", "nodelist"),',
                     data = slurm_submit_script.read()
+                    print (search_text, replace_text)
                     data = data.replace(search_text, replace_text)
                 with open(f"{default_profile}/slurm-submit.py", "w") as slurm_submit_script:
                     slurm_submit_script.write(data)
