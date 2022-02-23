@@ -77,7 +77,10 @@ Running test with a datatest from KIsS_utilities in a repertory TEST
    kiss test_install --help
    kiss test_install -d TEST
 
-Launching suggested command line done by KIsS, in **CLUSTER mode** : 
+
+***In CLUSTER mode**
+
+Launching suggested command line done by KIsS, in CLUSTER mode : 
 
 .. code-block:: bash
 
@@ -94,7 +97,10 @@ If singularity was selected in installation of KIsS, it could be needed to give 
 
 # Note: on *i-Trop cluster*, run KIsS using only a node, give 'nodelist : nodeX' parametter to cluster_config.yaml.
 
-launching suggested command line done by KIsS, in **LOCAL mode** : 
+
+***In LOCAL mode**
+
+launching suggested command line done by KIsS, in LOCAL mode: 
 
 .. code-block:: bash
 
@@ -107,10 +113,11 @@ In local mode, its possible to allocate threads to some rules using `--set-threa
 
    kiss run_local -t 8 -c TEST/data_test_config.yaml --set-threads kmers_gwas_per_sample=4 mapping_kmers=2 filter_bam=2 kmer_position_from_bam=4 pcadapt=2 extract_kmers_from_bed=2
 
+
 Running your data
 ----------------------------
 
-First time, before to run KIsS, adapt `config.yaml` by using : 
+1. Before to run KIsS, adapt `config.yaml` by using : 
 
 .. code-block:: bash
 
@@ -149,13 +156,14 @@ First time, before to run KIsS, adapt `config.yaml` by using :
          # bwa default parameters
          options : "-A 1 -B 4 "
 
-Also adapt  `cluster_config.yaml` using: 
+
+2. If you will run kiss in cluster, adapt `cluster_config.yaml` :  
 
 .. code-block:: bash
 
    kiss create_cluster_config
 
-In this file, adapt partition to your favorite cluster and change memory and cpu number by each rule in KIs such as :
+Inside `cluster_config.yaml`, adapt partition to your favorite cluster and change memory and cpu number in by `__default__` key or in rules you need :
 
 .. code-block:: bash
 
@@ -171,6 +179,9 @@ In this file, adapt partition to your favorite cluster and change memory and cpu
    kmers_gwas_per_sample:
       cpus-per-task : 4
       mem-per-cpu : 10G
+
+
+3. Run KIsS by `kiss run_local` or `kiss run_cluster` as in section ref:Running a datatest section.
 
 
 Here you can quickly find KIsS snakemake rules list : 
@@ -190,6 +201,7 @@ Here you can quickly find KIsS snakemake rules list :
    rule merge_pcadapt
 
 * rules with a `*` can be parallelised.
+
 
 Output KIsS
 ----------------------------
