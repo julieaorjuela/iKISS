@@ -10,6 +10,7 @@ kmers_gwas_per_sample:
     cpus-per-task : 4
     mem-per-cpu : 10G
     partition : "supermem"
+    nodelist: node25
 
 kmers_to_use:
     cpus-per-task : 8
