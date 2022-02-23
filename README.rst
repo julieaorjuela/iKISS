@@ -20,7 +20,7 @@ About KIsS
 KIsS uses KmersGWAS https://github.com/voichek/kmersGWAS and pcadapt https://cran.r-project.org/web/packages/pcadapt/readme/README.html to select genomics regions under selection.
 
 Install dependances and clone KIsS 
----------------------------------------
+=============================================
 
 Check dependances for KIsS : python and singularity
 
@@ -42,7 +42,7 @@ In futur, KIsS will be available as a PyPI package, for now you have to install 
 
 
 Installing KIsS in cluster mode
-------------------------------------
+=============================================
 
 Install KIsS in cluster mode using **singularity** container from kiss_utilities https://itrop.ird.fr/kiss_utilities/
 
@@ -53,7 +53,7 @@ Install KIsS in cluster mode using **singularity** container from kiss_utilities
    
 
 Installing KIsS in local mode 
-----------------------------------
+=============================================
 
 .. code-block:: bash
 
@@ -62,7 +62,7 @@ Installing KIsS in local mode
 
 
 Running a datatest
-----------------------------
+=============================================
 
 Running test with a datatest from KIsS_utilities in a repertory TEST
 
@@ -72,7 +72,8 @@ Running test with a datatest from KIsS_utilities in a repertory TEST
    kiss test_install -d TEST
 
 
-***In CLUSTER mode**
+In CLUSTER mode
+-------------------
 
 Launching suggested command line done by KIsS, in CLUSTER mode : 
 
@@ -95,7 +96,8 @@ If singularity was selected in installation of KIsS, it could be needed to give 
 **Important Note** : In i-Trop cluster, run KIsS using ONLY a node, data has to be in "/scratch" of chosen node. Use `nodelist : nodeX` parametter inside of cluster_config.yaml file.
 
 
-***In LOCAL mode**
+In LOCAL mode
+-------------------
 
 launching suggested command line done by KIsS, in LOCAL mode: 
 
@@ -112,18 +114,21 @@ In local mode, its possible to allocate threads to some rules using `--set-threa
 
 
 Running your data
-----------------------------
+=============================
 
-1. Before to run KIsS, adapt `config.yaml` by using : 
+1. adapt `config.yaml`
+------------------------------
+
+Before to run KIsS, adapt `config.yaml` by using : 
 
 .. code-block:: bash
 
    kiss create_config
 
 
-- Adapt `config.yaml` file with path to fastq files (FASTQ) and reference file (REF) in the `DATA` section. 
+Adapt `config.yaml` file with path to fastq files (FASTQ) and reference file (REF) in the `DATA` section. 
 
-- You need to generate a samples.txt (SAMPLES). 
+You need to generate a samples.txt (SAMPLES). 
 
 .. code-block:: yaml
 
@@ -180,7 +185,10 @@ Parameter KIsS using the section WORKFLOW and PARAMS sections.
          options : "-A 1 -B 4 "
 
 
-2. If you will run kiss in cluster, adapt `cluster_config.yaml` :  
+2. adapt `cluster_config.yaml`
+---------------------------------
+
+If you will run kiss in cluster, adapt `cluster_config.yaml` :  
 
 .. code-block:: bash
 
@@ -204,8 +212,7 @@ Inside `cluster_config.yaml`, adapt partition to your favorite cluster and chang
       mem-per-cpu : 10G
 
 
-3. Run KIsS by `kiss run_local` or `kiss run_cluster` as in section ref:Running a datatest section.
-
+**RULES**
 
 Here you can quickly find KIsS snakemake rules list : 
 
@@ -226,8 +233,14 @@ Here you can quickly find KIsS snakemake rules list :
 * rules with a `*` can be parallelised.
 
 
+3. Running KIsS
+---------------------
+
+Run KIsS by `kiss run_local` or `kiss run_cluster` as explained in "Running a datatest" section.
+
+
 Output KIsS
-----------------------------
+==========================
 
 This is a overwiew of KIsS output directory:
 
@@ -340,6 +353,9 @@ This is a overwiew of KIsS output directory:
    │   └── output_file.0_vs_reference_TMPKMERPOSITION.txt
    ├── BENCHMARK
    └── config_corrected.yaml
+
+
+Note : we recomended to remove 1.KMER_GWAS repertory after analysis.
 
 
 
