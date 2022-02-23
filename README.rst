@@ -24,7 +24,7 @@ Install dependances and clone KIsS
 
 Check dependances for KIsS : python and singularity
 
-Instal  singularity and python3 in your local machine OR use module load to add singularity and python3 in your environment if you are working ina a cluster :
+Install  singularity and python3 in your local machine OR use module load to add singularity and python3 in your environment if you are working in a cluster :
 
 .. code-block:: bash
 
@@ -32,7 +32,7 @@ Instal  singularity and python3 in your local machine OR use module load to add 
    module load system/singularity/3.6.0
 
 
-In futur, KIsS will be available as a PYPI package, for moment you have to install it as developer (-e option) 
+In futur, KIsS will be available as a PyPI package, for now you have to install KIsS as a developer (-e option) 
 
 .. code-block:: bash
 
@@ -50,13 +50,7 @@ Install KIsS in cluster mode using **singularity** container from kiss_utilities
 
    kiss install_cluster --help
    kiss install_cluster --scheduler slurm --env singularity
-
-OR Install KIsS in cluster mode using **module load**  environment on SLURM cluster
-
-.. code-block:: bash
-
-   kiss install_cluster --scheduler slurm --env modules
-
+   
 
 Installing KIsS in local mode 
 ----------------------------------
