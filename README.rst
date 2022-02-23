@@ -77,8 +77,9 @@ Running test with a datatest from KIsS_utilities in a repertory TEST
    kiss test_install --help
    kiss test_install -d TEST
 
+
 Running in CLUSTER
-**********************
+^^^^^^^^^^^^^^^^^^^^
 
 Launching suggested command line done by KIsS, in **CLUSTER mode** : 
 
@@ -101,7 +102,7 @@ If singularity was selected in installation of KIsS, it could be needed to give 
 
 
 Running in LOCAL
-**********************
+^^^^^^^^^^^^^^^^^
 
 launching suggested command line done by KIsS, in **LOCAL mode** : 
 
@@ -165,6 +166,7 @@ Also adapt  `cluster_config.yaml` using:
 
    kiss create_cluster_config
 
+
 In this file, adapt partition to your favorite cluster and change memory and cpu number by each rule in KIs such as :
 
 .. code-block:: bash
@@ -181,6 +183,7 @@ In this file, adapt partition to your favorite cluster and change memory and cpu
    kmers_gwas_per_sample:
       cpus-per-task : 4
       mem-per-cpu : 10G
+
 
 
 .. code-block:: bash
