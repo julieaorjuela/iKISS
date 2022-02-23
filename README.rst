@@ -153,7 +153,7 @@ Samples file, given by user in SAMPLES key, contains two columns (tab delimitati
    Clone8	1
 
 
-* Parameter KIsS using the section WORKFLOW and PARAMS sections. 
+Parameter KIsS using the section WORKFLOW and PARAMS sections. 
 
 - In WORKFLOW section, `KMERS_GWAS` step is activated by default but MAPPING is optional (bwa_mem2). 
 
