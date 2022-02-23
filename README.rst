@@ -51,7 +51,7 @@ Install KIsS in cluster mode using **singularity** container from kiss_utilities
    kiss install_cluster --help
    kiss install_cluster --scheduler slurm --env singularity
 
-OR Install KIsS in cluster mode using **module load**  environment on SLURM cluster
+OR Install KIsS in cluster mode using **module load**  environment on SLURM cluster (NOT TESTED YET)
 
 .. code-block:: bash
 
@@ -77,6 +77,9 @@ Running test with a datatest from KIsS_utilities in a repertory TEST
    kiss test_install --help
    kiss test_install -d TEST
 
+Running in CLUSTER
+**********************
+
 Launching suggested command line done by KIsS, in **CLUSTER mode** : 
 
 .. code-block:: bash
@@ -90,9 +93,15 @@ If singularity was selected in installation of KIsS, it could be needed to give 
 
    kiss run_cluster --help
    kiss run_cluster -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
+   # at IFB
+   kiss run_cluster -c TEST/data_test_config.yaml --singularity-args \"--bind /shared:/shared \"
 
 
-# Note: on i-Trop cluster, KIsS can be launch only in node25, KIsS doesn't manage yet partitions with several nodes.
+# Note: on *i-Trop cluster*, run KIsS using only a node, give 'nodelist : nodeX' parametter to cluster_config.yaml.
+
+
+Running in LOCAL
+**********************
 
 launching suggested command line done by KIsS, in **LOCAL mode** : 
 
@@ -106,6 +115,7 @@ In local mode, its possible to allocate threads to some rules using `--set-threa
 .. code-block:: bash
 
    kiss run_local -t 8 -c TEST/data_test_config.yaml --set-threads kmers_gwas_per_sample=4 mapping_kmers=2 filter_bam=2 kmer_position_from_bam=4 pcadapt=2 extract_kmers_from_bed=2
+
 
 Running your data
 ----------------------------
@@ -155,7 +165,23 @@ Also adapt  `cluster_config.yaml` using:
 
    kiss create_cluster_config
 
-In this file, adapt partition to your favorite cluster and change memory and cpu number by each rule in KIsS.
+In this file, adapt partition to your favorite cluster and change memory and cpu number by each rule in KIs such as :
+
+.. code-block:: bash
+
+   __default__:
+      cpus-per-task : 4
+      mem-per-cpu : 10G
+      partition : "normal"
+      nodelist: node19
+      output : 'slurm_logs/stdout/{rule}/{wildcards}.o'
+      error : 'slurm_logs/error/{rule}/{wildcards}.e'
+      job-name : '{rule}.{wildcards}'
+      
+   kmers_gwas_per_sample:
+      cpus-per-task : 4
+      mem-per-cpu : 10G
+
 
 .. code-block:: bash
 
