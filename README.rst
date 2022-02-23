@@ -73,7 +73,7 @@ Running test with a datatest from KIsS_utilities in a repertory TEST
 
 
 In CLUSTER mode
--------------------------
+-----------------
 
 Launching suggested command line done by KIsS, in CLUSTER mode : 
 
@@ -97,7 +97,7 @@ If singularity was selected in installation of KIsS, it could be needed to give 
 
 
 In LOCAL mode
----------------------
+-----------------
 
 launching suggested command line done by KIsS, in LOCAL mode: 
 
@@ -110,16 +110,18 @@ In local mode, its possible to allocate threads to some rules using `--set-threa
 
 .. code-block:: bash
 
-   kiss run_local -t 8 -c TEST/data_test_config.yaml --set-threads kmers_gwas_per_sample=4 mapping_kmers=2 filter_bam=2 kmer_position_from_bam=4 pcadapt=2 extract_kmers_from_bed=2
+    kiss run_local -t 8 -c TEST/data_test_config.yaml --set-threads kmers_gwas_per_sample=4 mapping_kmers=2 filter_bam=2 kmer_position_from_bam=4 pcadapt=2 extract_kmers_from_bed=2
 
 
 Running your data
-=============================
+========================
 
-1. adapt `config.yaml`
-------------------------------
+
+1. Adapt config.yaml
+------------------------
 
 Before to run KIsS, adapt `config.yaml` by using : 
+
 
 .. code-block:: bash
 
@@ -185,8 +187,9 @@ Parameter KIsS using the section WORKFLOW and PARAMS sections.
          options : "-A 1 -B 4 "
 
 
-2. adapt `cluster_config.yaml`
----------------------------------
+2. adapt cluster_config.yaml
+-------------------------------
+
 
 If you will run kiss in cluster, adapt `cluster_config.yaml` :  
 
@@ -212,7 +215,7 @@ Inside `cluster_config.yaml`, adapt partition to your favorite cluster and chang
       mem-per-cpu : 10G
 
 
-**RULES**  
+RULES  
 
 Here you can quickly find KIsS snakemake rules list : 
 
@@ -234,14 +237,14 @@ Here you can quickly find KIsS snakemake rules list :
 
 
 3. Running KIsS
----------------------
+-------------------
 
 Run KIsS by `kiss run_local` or `kiss run_cluster` as explained in "Running a datatest" section.
 
 
 
-Output KIsS
-===============================
+4. KIsS output
+-------------------
 
 This is a overwiew of KIsS output directory:
 
@@ -357,7 +360,6 @@ This is a overwiew of KIsS output directory:
 
 
 Note : we recomended to remove 1.KMER_GWAS repertory after analysis.
-
 
 
 Authors
