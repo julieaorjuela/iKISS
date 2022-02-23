@@ -121,8 +121,9 @@ Running your data
    kiss create_config
 
 
-* Adapt `config.yaml` file with path to fastq files (FASTQ) and reference file (REF) in the `DATA` section. 
-You need to generate a samples.txt (SAMPLES). 
+- Adapt `config.yaml` file with path to fastq files (FASTQ) and reference file (REF) in the `DATA` section. 
+
+- You need to generate a samples.txt (SAMPLES). 
 
 .. code-block:: yaml
 
@@ -154,9 +155,9 @@ Samples file, given by user in SAMPLES key, contains two columns (tab delimitati
 
 * Parameter KIsS using the section WORKFLOW and PARAMS sections. 
 
-* In WORKFLOW section, `KMERS_GWAS` step is activated by default but MAPPING is optional (bwa_mem2). 
+- In WORKFLOW section, `KMERS_GWAS` step is activated by default but MAPPING is optional (bwa_mem2). 
 
-* In the PARAMS section, tools can be parametre.
+- In the PARAMS section, tools parameters can be modified.
 
 
 .. code-block:: yaml
