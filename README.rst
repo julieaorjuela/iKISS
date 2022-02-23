@@ -121,20 +121,45 @@ Running your data
    kiss create_config
 
 
-* Adapt `config.yaml` file with path to fastq files and reference file in the `DATA` section. 
-
-* Parameter KIsS using the section WORKFLOW and PARAMS sections. 
-
-* In WORKFLOW section, KMERS_GWAS is activated by default but MAPPING is optional (bwa_mem2). 
-
-* In the PARAMS section, parametters of meanly tools could be done.
+* Adapt `config.yaml` file with path to fastq files (FASTQ) and reference file (REF) in the `DATA` section. 
+You need to generate a samples.txt (SAMPLES). 
 
 .. code-block:: yaml
 
    DATA:
       FASTQ: './DATATEST/fastq'
       REF: './DATATEST/ref/reference.fasta'
+      SAMPLES: './DATATEST/samples.txt'
       OUTPUT: './OUTPUT-KISS/'
+
+
+Samples file, given by user in SAMPLES key, contains two columns (tab delimitations) : `accession_id` and `phenotype_value`. 
+
+- *accession_id* contains exactly same name of samples in READS. 
+
+- *phenotype_value* is a int and it contains group of sample (wild=1, cultivated=2 for example)
+
+
+.. code-block:: bash
+
+   accession_id	phenotype_value
+   Clone12	2
+   Clone14	2
+   Clone16	2
+   Clone20	2
+   Clone2	1
+   Clone4	1
+   Clone8	1
+
+
+* Parameter KIsS using the section WORKFLOW and PARAMS sections. 
+
+* In WORKFLOW section, `KMERS_GWAS` step is activated by default but MAPPING is optional (bwa_mem2). 
+
+* In the PARAMS section, tools can be parametre.
+
+
+.. code-block:: yaml
 
    WORKFLOW:
       KMERS_GWAS : true
@@ -146,11 +171,11 @@ Running your data
          mac : 2
          p : 0.2
          maf : 0.05
-         b : 1000000 # nb kmers in each bed file 10000000
+         b : 1000000 # nb kmers in each bed file
          SPLIT_LIST_SIZE : 100000
          MIN_LIST_SIZE : 50000
       MAPPING:
-         # bwa default parameters
+         # bwa-mem2 default parameters
          options : "-A 1 -B 4 "
 
 
