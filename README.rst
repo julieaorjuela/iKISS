@@ -93,9 +93,12 @@ If singularity was selected in installation of KIsS, it could be needed to give 
 
    kiss run_cluster --help
    kiss run_cluster -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
+   # @IFB
+   kiss run_cluster -c TEST/data_test_config.yaml --singularity-args \" --bind /shared:/shared \"
 
 
-# Note: on *i-Trop cluster*, run KIsS using only a node, give 'nodelist : nodeX' parametter to cluster_config.yaml.
+
+**Important Note** : In i-Trop cluster, run KIsS using ONLY a node, data has to be in "/scratch" of chosen node. Use `nodelist : nodeX` parametter inside of cluster_config.yaml file.
 
 
 ***In LOCAL mode**
