@@ -79,7 +79,7 @@ def install_cluster(scheduler, env, create_envmodule, modules_dir):
 
     # test if install already run
     try:
-        if default_profile.exists() and click.confirm(click.style(f'    Profile "{default_profile}" exist do you want to remove and continue?\n\n', fg="red"), default=False, abort=True):
+        if default_profile.exists() and click.confirm(click.style(f'    Profile "{default_profile}" exists do you want to remove and continue?\n\n', fg="red"), default=False, abort=True):
             rmtree(default_profile, ignore_errors=True)
         default_profile.mkdir(exist_ok=True)
 
@@ -113,6 +113,13 @@ def install_cluster(scheduler, env, create_envmodule, modules_dir):
                 extra_slurm = f"use-envmodules: {'true' if env == 'modules' else 'false' }\nuse-singularity: {'true' if env == 'singularity' else 'false' }\nrerun-incomplete: true\nprintshellcmds: true"
                 with open(f"{default_profile}/config.yaml", "w") as config_file:
                     config_file.write(f"{default_slurm}{extra_slurm}")
+                with open(f"{default_profile}/slurm-submit.py", "r") as slurm_submit_script:
+                    search_text = '"nodes": ("nodes", "nnodes"),'
+                    replace_text = '"nodes": ("nodes", "nnodes"),\n    "nodelist" : ("w", "nodelist"),',
+                    data = slurm_submit_script.read()
+                    data = data.replace(search_text, replace_text)
+                with open(f"{default_profile}/slurm-submit.py", "w") as slurm_submit_script:
+                    slurm_submit_script.write(data)
 
             click.secho(f"\n    Profile is success install on {default_profile}", fg="yellow")
         except Abort:
