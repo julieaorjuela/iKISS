@@ -103,7 +103,7 @@ summary(pcadapt)
 
 ########################## PLOTS ##############################
 # Screen plot
-fileplot <- str_replace(out, ".csv", ".rplot")
+fileplot <- str_replace(out, ".csv", ".rplot.pdf")
 pdf(file=fileplot)
 #plot(pcadapt, option = "screeplot")
 ### score plot
@@ -129,6 +129,9 @@ dev.off()
 # showing loadings, recovery pvalues matrix
 length(pcadapt_cw$pass)
 
+#print ("scores::::::::::")
+#print(pcadapt_cw$scores)
+
 ################## CUTOFF OUTLIER SELECTION ##############################
 
 #### Benjamini-Hochberg Procedure lower than 5%: OUI
@@ -141,8 +144,10 @@ length(outliersBH0.05)
 snp_pc = get.pc(pcadapt, outliersBH0.05)
 
 ####### recovey pvalues matrix !!!
-# getting a output name to rescue pvalues
+# getting a output name to rescue pvalues and scores
 filepvalues = str_replace(out, ".csv", ".pvalues")
+filescores = str_replace(out, ".csv", ".scores")
+
 # finding suffix of bed file
 shortbedname = sub(pattern = "(.*)\\..*bed$", replacement = "\\1", basename(bed))
 # doing a vector including original file bed name
@@ -164,3 +169,6 @@ write.csv(df, filepvalues)
 
 ### Writing outlier file
 write.csv(snp_pc, out)
+
+### Writing scores in a file
+write.csv(pcadapt$scores, filescores)
