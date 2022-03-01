@@ -314,9 +314,11 @@ rule index_ref:
         ref = reference_file
     params:
         ref_dir = f"{output_dir}8.MAPPING/REF",
+        index_options = config['PARAMS']['MAPPING']['index_options'],
+        index_type = f"bwa-mem2 " if config['PARAMS']['MAPPING']['mode'] == "bwa-mem2" else "bwa",
     output:
         new_ref = f"{output_dir}8.MAPPING/REF/{basename_reference}.fasta",
-        index_ref = f"{output_dir}8.MAPPING/REF/{basename_reference}.fasta.pac",
+        #index_ref = f"{output_dir}8.MAPPING/REF/{basename_reference}.fasta.pac",
     log:
         output = f"{output_dir}8.MAPPING/log/{basename_reference}_INDEXING.o",
         error = f"{output_dir}8.MAPPING/log/{basename_reference}_INDEXING.e",
@@ -329,7 +331,7 @@ rule index_ref:
         input:
             ref: {input.ref}
         output:
-            index : {output.index_ref}
+            index : {output.new_ref}
         log:
             output: {log.output}
             error: {log.error} 
@@ -338,14 +340,16 @@ rule index_ref:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
         tools_config["ENVMODULE"]["BWAMEM2"],
+        tools_config["ENVMODULE"]["BWA"],
     shell:
         """
         (mkdir -p {params.ref_dir}
         cd {params.ref_dir}
         cp {reference_file} {output.new_ref} 
-        bwa-mem2 index {output.new_ref} ) 1> {log.error} 2> {log.output}
+        {params.index_type} index {params.index_options} {output.new_ref} ) 1> {log.error} 2> {log.output}
         """
 
+#bwa index {output.new_ref} ) 1> {log.error} 2> {log.output}
 
 rule mapping_kmers:
     """
@@ -354,12 +358,13 @@ rule mapping_kmers:
     threads: get_threads('mapping_kmers', 4)
     input:
         fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq.gz",
-        ref = rules.index_ref.output.new_ref
+        ref = rules.index_ref.output.new_ref,
     params:
         dir = f"{output_dir}8.MAPPING/",
         sai = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}.sai",
         bam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}.bam",
         options = config['PARAMS']['MAPPING']['options'],
+        mode = config['PARAMS']['MAPPING']['mode'],
     output:
         sortedbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_sorted.bam",
     log:
@@ -382,19 +387,26 @@ rule mapping_kmers:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["BWAMEM2"],
+        tools_config["ENVMODULE"]["BWAMEM2"],\
+        tools_config["ENVMODULE"]["BWA"],
         tools_config["ENVMODULE"]["SAMTOOLS"]
     shell:
         """
-        (cd {params.dir}
-        bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fastq} > {params.bam}
+        (cd {params.dir} 
+        if [[ {params.mode} == bwa-mem2 ]]; then 
+             bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fastq} > {params.bam};
+        fi
+        if [[ {params.mode} == bwa-aln ]]; then
+             bwa aln {params.options} -t {threads} {input.ref} {input.fastq} > {params.sai};
+             bwa samse -f {params.bam} {input.ref} {params.sai} {input.fastq};
+        fi
         samtools sort {params.bam} -o {output.sortedbam}       
         samtools index {output.sortedbam}
         samtools idxstats {output.sortedbam} > {output.sortedbam}.idxstats 
         samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
         """
-#bwa aln -t {threads} {input.ref} {options} {input.fastq} > {params.sai}
-#bwa samse -f {params.bam} {input.ref} {params.sai} {input.fastq}
+#bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fastq} > {params.bam}
+#bwa aln {params.options} -t {threads} {input.ref} {input.fastq} > {params.sai} \n bwa samse -f {params.bam} {input.ref} {params.sai} {input.fastq}
 
 rule filter_bam:
     """
