@@ -19,12 +19,10 @@ PARAMS:
         MIN_LIST_SIZE : 50000
     MAPPING:
         # type bwa-aln or bwa-mem2
-        mode : bwa-mem2
+        mode : bwa-aln
         # If bwa-aln "-a bwtsw" or "" . If bwa-mem2 leaf empty
-        #index_options: "-a bwtsw"
-        index_options: " "
+        index_options: "-a bwtsw"
+        #index_options: " "
         # if bwa-mem2 default parameters -A 1 -B 4; if bwa-aln -n [0.04] 2 diff by 30 pb
-        #options : "-n 0.04"
-        options : "-A 1 -B 4"
-
-#TODO: controler bwa-mem2 ou bwa-aln avant de tout lancer
+        options : "-n 0.04"
+        #options : "-A 1 -B 4"

@@ -192,6 +192,7 @@ class KIsS(object):
         self.fastq_gzip = None
         self.ref = None
         self.samples = {}
+        self.mapping_mode = 'bwa-aln'
 
         self.forward = ""
         self.reverse = ""
@@ -222,6 +223,7 @@ class KIsS(object):
             elif '_R2' in fastq:
                 reverse.append(fastq)
         return forward, reverse
+
 
     def get_config_value(self, section, key, subsection=None, type_value=None):
         # TODO add type_value to load a good type
@@ -312,12 +314,20 @@ class KIsS(object):
         self.__check_file(section="DATA", key="REF")
         self.__check_file(section="DATA", key="SAMPLES")
 
+        def get_mapping_mode(self, list):
+            if self in list:
+                #print (self)
+                return self
+            else:
+                raise ValueError(
+                    f"CONFIG FILE CHECKING FAIL : you need to chose between {ALLOW_MAPPING_MODE} in MAPPING mode !")
+
         def get_dico_samples_and_pop(self, path):
             # check of header
             infile = open(path, 'r')
             if not 'accession_id\tphenotype_value' in infile.readline():
                 raise ValueError(
-                    f"SAMPLES FILE CHECKING FAIL : Please add accession_id\t phenotype_value in SAMPLES header !")
+                    f"SAMPLES FILE CHECKING FAIL : Please add accession_id\tphenotype_value in SAMPLES tabulated header !")
             infile.close()
 
             # populating self.samples
@@ -327,7 +337,7 @@ class KIsS(object):
                         key, value = line.strip().split('\t')
                         self.samples[key] = value
 
-            print(self.samples)
+            #print(self.samples)
             return self.samples
 
         # pick fastq and extension
@@ -346,6 +356,8 @@ class KIsS(object):
             self.fastq_gzip = True
 
         self.forward, self.reverse = self.__split_illumina()
+
+        self.mapping_mode = get_mapping_mode(self.config['PARAMS']['MAPPING']['mode'], ALLOW_MAPPING_MODE)
 
         # get dico with samples names as key and population as value.
         self.samples = get_dico_samples_and_pop(self, self.get_config_value('DATA', 'SAMPLES'))

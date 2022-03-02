@@ -28,6 +28,7 @@ KISS_USER_CLUSTER_CONFIG = Path("~/.config/kiss/cluster_config.yaml").expanduser
 KISS_ARGS_CLUSTER_CONFIG = Path("~/.config/kiss/cluster_config_args.yaml").expanduser()
 
 ALLOW_FASTQ_EXT = (".fastq", ".fq", ".fq.gz", ".fastq.gz")
+ALLOW_MAPPING_MODE = ("bwa-aln", "bwa-mem2")
 
 SINGULARITY_URL_FILES = [('https://itrop.ird.fr/kiss_utilities/Singularity.kiss_tools.sif',
               f'{KISS_PATH}/containers/Singularity.kiss_tools.sif')]
