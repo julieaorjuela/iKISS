@@ -68,7 +68,7 @@ def output_final(wildcards):
     #    })
     if config['WORKFLOW']['MAPPING']:
         dico_final.update({
-            "mapping_files" : f"{output_dir}9.KMERPOSITION/kmer_position_merged.txt",
+            "mapping_files" : f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_merged.txt",
          })
     #print(dico_final)
     return dico_final
@@ -490,7 +490,7 @@ rule kmer_position_from_bam:
         name={params.name}
         samtools view {input.filterbam} | cut -f1-4,10 - > {params.tmpposition}
         awk '{{if ($2=="16") print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4+16; else print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4}}' {params.tmpposition} > {output.position}) 1> {log.error} 2> {log.output}
-        #rm {params.tmpposition}
+        rm {params.tmpposition}
         """
 
 ###################################### BED WC
@@ -503,18 +503,18 @@ def aggregate_bam(wildcards):
 # merge bed wc
 rule merge_kmer_position:
     """
-    list plink files
+    list kmers positions files
     """
-    threads: get_threads('list_plink', 1)
+    threads: get_threads('merge_kmer_position', 1)
     input:
         list = aggregate_bam,
     params:
         dir = f"{output_dir}9.KMERPOSITION/"
     output:
-        combined = f"{output_dir}9.KMERPOSITION/kmer_position_merged.txt",
+        combined = f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_merged.txt",
     log:
-        output = f"{output_dir}9.KMERPOSITION/log/KMERPOSITION_MERGING.o",
-        error = f"{output_dir}9.KMERPOSITION/log/KMERPOSITION_MERGING.e",
+        output = f"{output_dir}10.MERGE_KMERPOSITION/log/KMERPOSITION_MERGING.o",
+        error = f"{output_dir}9.MERGE_KMERPOSITION/log/KMERPOSITION_MERGING.e",
     benchmark:
         f"{output_dir}BENCHMARK/KMERPOSITION_MERGING.txt"
     message:
