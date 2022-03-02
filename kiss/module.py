@@ -313,13 +313,21 @@ class KIsS(object):
         self.__check_file(section="DATA", key="SAMPLES")
 
         def get_dico_samples_and_pop(self, path):
+            # check of header
+            infile = open(path, 'r')
+            if not 'accession_id\tphenotype_value' in infile.readline():
+                raise ValueError(
+                    f"SAMPLES FILE CHECKING FAIL : Please add accession_id\t phenotype_value in SAMPLES header !")
+            infile.close()
+
+            # populating self.samples
             with open(path, "r") as samples_open:
                 for line in samples_open:
                     if not 'accession_id' in line:
                         key, value = line.strip().split('\t')
                         self.samples[key] = value
 
-            #print(self.samples)
+            print(self.samples)
             return self.samples
 
         # pick fastq and extension
