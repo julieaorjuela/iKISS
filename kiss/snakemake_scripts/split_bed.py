@@ -23,8 +23,10 @@ MIN_LIST_LENGTH = args.min_length
 OUTPUT_NAME = args.output_name
 DIR = args.output_dir
 
-# doing a list with random numbers
-res = [random.randrange(1, FILE_LENGTH, 1) for i in range(FILE_LENGTH)]
+# doing a list with random numbers, with duplicates!
+#res = [random.randrange(1, FILE_LENGTH, 1) for i in range(FILE_LENGTH)]
+res = random.sample(range(1, FILE_LENGTH+1), FILE_LENGTH)
+
 n = SEGMENT_LENGTH
 
 # splitting res in segments. Each element will be used to PCA independtly
