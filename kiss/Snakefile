@@ -582,7 +582,7 @@ checkpoint split_bed:
     shell:
         """
         echo {input.bed}
-        VAR=`wc -l {input.fastq} | cut -d' ' -f1 `;
+        VAR=`zcat {input.fastq} | wc -l - | cut -d' ' -f1 `;
         FILE_LENGHT=$((${{VAR}}/4));
         python3 {KISS_SCRIPTS}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
         """
