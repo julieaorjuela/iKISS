@@ -43,18 +43,30 @@ SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{kiss.fastq_fil
 
 def get_threads(rule, default):
     """
-    give threads or 'cpus-per-task from cluster_config rule : threads to SGE and cpus-per-task to SLURM
+    retrieve threads value from cluster_config file avail for SGE and SLURM
+    If local get the --core value
+    if fail return default value define on each rules
+
+    Examples:
+        rule rule_graph:
+            threads: get_threads('rule_graph', 1)
     """
-    if rule in cluster_config and 'threads' in cluster_config[rule]:
-        return int(cluster_config[rule]['threads'])
-    elif rule in cluster_config and 'cpus-per-task' in cluster_config[rule]:
-        return int(cluster_config[rule]['cpus-per-task'])
-    elif '__default__' in cluster_config and 'cpus-per-task' in cluster_config['__default__']:
-        return int(cluster_config['__default__']['cpus-per-task'])
-    elif '__default__' in cluster_config and 'threads' in cluster_config['__default__']:
-        return int(cluster_config['__default__']['threads'])
-    if workflow.global_resources["_cores"]:
+    # if cluster mode
+    if cluster_config:
+        if rule in cluster_config:
+            if 'threads' in cluster_config[rule]:
+                return int(cluster_config[rule]['threads'])
+            elif 'cpus-per-task' in cluster_config[rule]:
+                return int(cluster_config[rule]['cpus-per-task'])
+        elif '__default__' in cluster_config:
+            if 'cpus-per-task' in cluster_config['__default__']:
+                return int(cluster_config['__default__']['cpus-per-task'])
+            elif 'threads' in cluster_config['__default__']:
+                return int(cluster_config['__default__']['threads'])
+    # if local
+    elif workflow.global_resources["_cores"]:
         return workflow.global_resources["_cores"]
+    # if cluster not rule and not default or local not _cores return value from call
     return default
 
 
@@ -459,7 +471,8 @@ rule kmer_position_from_bam:
     params:
         dir = f"{output_dir}8.MAPPING/",
         name=f"{{bed}}",
-        tmpposition = temp(f"{output_dir}9.KMERPOSITION/{{bed}}_vs_{basename_reference}_TMPKMERPOSITION.txt"),
+        tmpposition = temp(f"{output_dir}9.KMERP"
+                           f"OSITION/{{bed}}_vs_{basename_reference}_TMPKMERPOSITION.txt"),
     output:
         position = f"{output_dir}9.KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.txt",
     log:
@@ -514,7 +527,7 @@ rule merge_kmer_position:
         combined = f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_merged.txt",
     log:
         output = f"{output_dir}10.MERGE_KMERPOSITION/log/KMERPOSITION_MERGING.o",
-        error = f"{output_dir}9.MERGE_KMERPOSITION/log/KMERPOSITION_MERGING.e",
+        error = f"{output_dir}10.MERGE_KMERPOSITION/log/KMERPOSITION_MERGING.e",
     benchmark:
         f"{output_dir}BENCHMARK/KMERPOSITION_MERGING.txt"
     message:
