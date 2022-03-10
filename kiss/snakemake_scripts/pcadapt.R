@@ -110,10 +110,10 @@ s = m[1:nb_samples, sort(kl)]
 acp <- read.pcadapt(s, type = "lfmm")
 pcadapt = pcadapt(input = acp, K = 2)
 # summary PCA
-print ("-------------------")
-print (" summary pcadapt ")
+#print ("-------------------")
+#print (" summary pcadapt ")
 summary(pcadapt)
-print ("-------------------")
+#print ("-------------------")
 #str(pcadapt)
 
 ########################## PLOTS ##############################
@@ -137,10 +137,10 @@ plot(pcadapt, option = "stat.distribution")
 
 ########################## LOADINGS ##############################
 pcadapt_cw <- pcadapt(acp, K = 2, method = "componentwise")
-print ("-------------------")
-print ("--summary pcadapt_cw (LOADINGS) ")
-summary(pcadapt_cw$pvalues)
-print ("-------------------/n/n")
+#print ("-------------------")
+#print ("--summary pcadapt_cw (LOADINGS) ")
+#summary(pcadapt_cw$pvalues)
+#print ("-------------------/n/n")
 
 plot(pcadapt_cw, option = "stat.distribution", K = 2)
 dev.off()
