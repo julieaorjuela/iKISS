@@ -597,6 +597,7 @@ checkpoint split_bed:
         echo {input.bed}
         VAR=`zcat {input.fastq} | wc -l - | cut -d' ' -f1 `;
         FILE_LENGHT=$((${{VAR}}/4));
+        echo $FILE_LENGHT;
         python3 {KISS_SCRIPTS}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
         """
 
@@ -640,7 +641,8 @@ rule pcadapt:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        (Rscript {KISS_SCRIPTS}/pcadapt.R -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples}) 1>{log.output} 2>{log.error}
+        (wc -w {input.kmer_list_file} ; 
+        Rscript {KISS_SCRIPTS}/pcadapt.R -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples}) 1>{log.output} 2>{log.error}
         sed -i '1d;$d' {output.pvalues}
         """
 
