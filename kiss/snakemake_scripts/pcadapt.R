@@ -87,18 +87,33 @@ m <- BEDMatrix(bed)
 ########################## PCA ##############################
 # extraction of random kmers found in segment file
 #klist = sort(ceiling(runif(5000, -1, 10000000)), decreasing = FALSE)
-kl <- scan(kmer_list, sep = " ", what = list(NULL, name = integer()))
+#kl <- scan(kmer_list, sep = " ", what = list(NULL, name = integer()))
+kl <- scan(kmer_list)
+
+#print ("-------------------")
+#print("kmers in segment :")
+#print (kl)
+#print ("-------------------")
+
 
 # data table containing random kmers (extraction by kmer name (number)
-kmer_names_list=sort(kl$name) # kmer number by segment
-s = m[1:nb_samples, sort(kl$name)]
+#kmer_names_list=sort(kl$name) # kmer number by segment
+#s = m[1:nb_samples, sort(kl$name)]
+kmer_names_list=sort(kl) # kmer number by segment
+s = m[1:nb_samples, sort(kl)]
+
+#print ("------s-------------")
+#print (s)
+#print ("-------------------")
 
 # PCA
 acp <- read.pcadapt(s, type = "lfmm")
 pcadapt = pcadapt(input = acp, K = 2)
 # summary PCA
-#print ("---------------")
+print ("-------------------")
+print (" summary pcadapt ")
 summary(pcadapt)
+print ("-------------------")
 #str(pcadapt)
 
 ########################## PLOTS ##############################
@@ -122,7 +137,11 @@ plot(pcadapt, option = "stat.distribution")
 
 ########################## LOADINGS ##############################
 pcadapt_cw <- pcadapt(acp, K = 2, method = "componentwise")
+print ("-------------------")
+print ("--summary pcadapt_cw (LOADINGS) ")
 summary(pcadapt_cw$pvalues)
+print ("-------------------/n/n")
+
 plot(pcadapt_cw, option = "stat.distribution", K = 2)
 dev.off()
 
