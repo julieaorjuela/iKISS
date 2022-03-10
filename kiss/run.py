@@ -5,6 +5,21 @@ import os
 
 # NOTE : run.py module was copied and adapt to KisS from the CulebrONT pipeline project https://culebront-pipeline.readthedocs.io/en/latest/
 
+def rewrite_if_bind(snakemake_other):
+    """
+    Function to rewrite --bind params
+    It modifies click.UNPROCESSED
+    """
+    bind_args = list(filter(re.compile(".*--bind.*").match, snakemake_other))  # Try to select --bind
+    if bind_args:
+        bind_args_rewrite = f'"--bind {bind_args[0].split(" ")[1]}"'
+        snakemake_other_list = list(
+            filter(lambda x: x not in bind_args[0], snakemake_other))  # remove value to rewrite
+        snakemake_other_list.append(bind_args_rewrite)
+        return snakemake_other_list
+    else:
+        return snakemake_other
+
 
 ##############################################################################
 #                                   LOCAL MODE
@@ -39,6 +54,7 @@ def run_local(config, threads, pdf, snakemake_other):
         filegraph_cmd_snakemake = f"{cmd_snakemake_base} --filegraph | dot -Tpdf > schema_pipeline_files.pdf"
         click.secho(f"    {filegraph_cmd_snakemake}\n", fg='bright_blue')
         os.system(filegraph_cmd_snakemake)
+
 
 
 ##############################################################################
