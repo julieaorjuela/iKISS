@@ -62,39 +62,28 @@ library("seqRFLP")
 library("stringr")
 library(qvalue)
 
+# finding suffix of _BH0.05.pcadapt_outliers.csv file
+short_segment_name = sub(pattern = "(.*)_BH0.05.pcadapt_outliers.csv", replacement = "\\1", basename(out))
+#sub(search_term, replacement_term, string_searched, ignore.case = FALSE, perl = FALSE, fixed = FALSE, useBytes = FALSE)
+#print (short_segment_name)
+
 # reading samples file from FAM file
 file_to_pop = read.delim(fam, sep = ' ', header = FALSE)
-#print ("---filetopop--")
-print (file_to_pop)
+#print (file_to_pop)
 
 # get nb of samples from samples.txt
 nb_samples = length(file_to_pop[[1]])
-#print ("---nbsamples--")
-print (nb_samples)
+
 # giving groups with names
 samplelist.names <- unlist(file_to_pop[1])  #convert a row from a dataframe into a horizontal vector ! thanks @yves!
 poplist.names <- unlist(file_to_pop[6])
 
-#print ("--samplelistnames---")
-#print (samplelist.names)
-#print ("---poplistnames--")
-#print (poplist.names)
-
 # create a BEDMatrix object the example .bed file
-#m <- BEDMatrix(bed, n = NULL, p = NULL,  simple_names = FALSE)
 m <- BEDMatrix(bed)
 
 ########################## PCA ##############################
 # extraction of random kmers found in segment file
-#klist = sort(ceiling(runif(5000, -1, 10000000)), decreasing = FALSE)
-#kl <- scan(kmer_list, sep = " ", what = list(NULL, name = integer()))
 kl <- scan(kmer_list)
-
-#print ("-------------------")
-#print("kmers in segment :")
-#print (kl)
-#print ("-------------------")
-
 
 # data table containing random kmers (extraction by kmer name (number)
 #kmer_names_list=sort(kl$name) # kmer number by segment
@@ -102,23 +91,15 @@ kl <- scan(kmer_list)
 kmer_names_list=sort(kl) # kmer number by segment
 s = m[1:nb_samples, sort(kl)]
 
-#print ("------s-------------")
-#print (s)
-#print ("-------------------")
-
 # PCA
 acp <- read.pcadapt(s, type = "lfmm")
 pcadapt = pcadapt(input = acp, K = 2)
 # summary PCA
-#print ("-------------------")
-#print (" summary pcadapt ")
-summary(pcadapt)
-#print ("-------------------")
-#str(pcadapt)
+#summary(pcadapt)
 
 ########################## PLOTS ##############################
 # Screen plot
-fileplot <- str_replace(out, ".csv", ".rplot.pdf")
+fileplot <- str_replace(out, "_outliers.csv", ".rplot.pdf")
 pdf(file=fileplot)
 #plot(pcadapt, option = "screeplot")
 ### score plot
@@ -137,19 +118,12 @@ plot(pcadapt, option = "stat.distribution")
 
 ########################## LOADINGS ##############################
 pcadapt_cw <- pcadapt(acp, K = 2, method = "componentwise")
-#print ("-------------------")
-#print ("--summary pcadapt_cw (LOADINGS) ")
-#summary(pcadapt_cw$pvalues)
-#print ("-------------------/n/n")
 
 plot(pcadapt_cw, option = "stat.distribution", K = 2)
 dev.off()
 
 # showing loadings, recovery pvalues matrix
 length(pcadapt_cw$pass)
-
-#print ("scores::::::::::")
-#print(pcadapt_cw$scores)
 
 ################## CUTOFF OUTLIER SELECTION ##############################
 
@@ -164,13 +138,13 @@ snp_pc = get.pc(pcadapt, outliersBH0.05)
 
 ####### recovey pvalues matrix !!!
 # getting a output name to rescue pvalues and scores
-filepvalues = str_replace(out, ".csv", ".pvalues")
-filescores = str_replace(out, ".csv", ".scores")
+filepvalues = str_replace(out, "_outliers.csv", "_pvalues.csv")
+filescores = str_replace(out, "_outliers.csv", "_scores.csv")
 
-# finding suffix of bed file
-shortbedname = sub(pattern = "(.*)\\..*bed$", replacement = "\\1", basename(bed))
-# doing a vector including original file bed name
-filename_vector = rep(c(shortbedname),times=(length(colnames(acp))))
+
+
+# doing a vector including original file segment name
+filename_vector = rep(c(short_segment_name),times=(length(colnames(acp))))
 # doing a dataframe containing the sequence of kmer, number and file origin as well as pvalues info, use to output
 df = data.frame(filename_vector, kmer_names_list, colnames(acp), pcadapt_cw$pvalues )
 # changing names to col of df
@@ -178,16 +152,13 @@ names(df) = c("bedname","kmer_number","sequence","pvalue.X1","pvalue.X2")
 # changing names to col of snp_pc
 names(snp_pc) = c("kmer_number","PC")
 
-#mergedf <- merge(df, snp_pc , by="kmer_number", all = TRUE)
-#head(mergedf)
-#tail(mergedf)
-#summary(mergedf)
+mergedf <- merge(df, snp_pc , by="kmer_number")
 
 ### Writing kmer name, sequence and pvalue file from all kmers in segment
 write.csv(df, filepvalues)
 
-### Writing outlier file
-write.csv(snp_pc, out)
+### Writing outlier kmers with merged information from df kmer sequence and pvalues
+write.csv(mergedf, out)
 
 ### Writing scores in a file
 write.csv(pcadapt$scores, filescores)
