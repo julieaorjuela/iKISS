@@ -28,15 +28,13 @@ command = ["wc", "-l", f"{bim}"]
 #v>3.7 python shape = subprocess.run(command, capture_output=True, text=True).stdout.strip().split()[0]
 shape = subprocess.run(command, stdout=PIPE, stderr=PIPE)
 shape = int(str(shape.stdout).strip().split(' ')[0].split('\'')[1])
-
+#print (shape)
 #extract kmers directly from bim file
 with open(bim, 'r') as b, open(fastq, 'w') as f:
     kmer = b.readline()
     kmer = kmer.split('\t')[1]
     for i in range(0, int(shape)):
-        print(f">{i+1}\n{kmer}\n+\n{'I' * len(kmer)}")
         f.write(f">{i+1}\n{kmer}\n+\n{'I' * len(kmer)}\n")
-        #print(kmer, len(kmer))
 
 # # code using pandas_plink python package
 # # read plink
