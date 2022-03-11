@@ -72,7 +72,7 @@ def get_threads(rule, default):
 
 def output_final(wildcards):
     dico_final = {
-        "pca_kmers": f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt.csv",
+        "pca_kmers": f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_pvalues.csv",
     }
     #if config['WORKFLOW']['KMERS_GWAS']:
     #    dico_final.update({
@@ -471,8 +471,7 @@ rule kmer_position_from_bam:
     params:
         dir = f"{output_dir}8.MAPPING/",
         name=f"{{bed}}",
-        tmpposition = temp(f"{output_dir}9.KMERP"
-                           f"OSITION/{{bed}}_vs_{basename_reference}_TMPKMERPOSITION.txt"),
+        tmpposition = temp(f"{output_dir}9.KMERPOSITION/{{bed}}_vs_{basename_reference}_TMPKMERPOSITION.txt"),
     output:
         position = f"{output_dir}9.KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.txt",
     log:
@@ -612,10 +611,11 @@ rule pcadapt:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
         bim = f"{output_dir}3.TABLE2BED/{{bed}}.bim",
         fam = f"{output_dir}3.TABLE2BED/{{bed}}.fam",
-        samples = samples_file
+        samples = samples_file,
+        segment_file = f"{{bed}}_{{segment}}"
     output:
-        outliers = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_outlier.BH0.05.pcadapt.csv",
-        pvalues = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_outlier.BH0.05.pcadapt.pvalues",
+        outliers = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_BH0.05.pcadapt_outliers.csv",
+        pvalues = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_BH0.05.pcadapt_pvalues.csv",
     log:
         output = f"{output_dir}6.PCADAPT/log/{{bed}}_{{segment}}_PCADAPT.o",
         error = f"{output_dir}6.PCADAPT/log/{{bed}}_{{segment}}_PCADAPT.e",
@@ -642,7 +642,10 @@ rule pcadapt:
     shell:
         """
         Rscript {KISS_SCRIPTS}/pcadapt.R -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
+        sed -i '1d' {output.outliers}
+        sed -i '1d' {output.pvalues}
         """
+
 
 # nested wc https://stackoverflow.com/questions/58823881/how-are-nested-checkpoints-resolved-in-snakemake/58859794#58859794
 def aggregate_segments_to_pca(wildcards):
@@ -654,7 +657,7 @@ def aggregate_segments_to_pca(wildcards):
         outputs_segment = [output.split('/')[-1].split('.txt')[0] for output in outputs_segment]
         for segment in outputs_segment:
             #split_files.append(f'{output_dir}5.RANGES/{bed}/{segment}.txt')
-            split_files.append(f'{output_dir}6.PCADAPT/{bed}_{segment}_outlier.BH0.05.pcadapt.pvalues')
+            split_files.append(f'{output_dir}6.PCADAPT/{bed}_{segment}_BH0.05.pcadapt_pvalues.csv')
     return split_files
 
 
@@ -668,7 +671,8 @@ rule merge_pcadapt:
     params:
         dir = f"{output_dir}6.PCADAPT/"
     output:
-        combined = f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt.csv",
+        pvalues_combined = f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_pvalues.csv",
+        outliers_combined = f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_outliers.csv",
     log:
         output = f"{output_dir}7.MERGED_PCADAPT/log/MERGED_PCADAPT.o",
         error = f"{output_dir}7.MERGED_PCADAPT/log/MERGED_PCADAPT.e",
@@ -679,7 +683,8 @@ rule merge_pcadapt:
         Launching {rule}
         threads: {threads}
         output:
-            combined: {output.combined}
+            pvalues_combined: {output.pvalues_combined}
+            outliers_combined : {output.outliers_combined}
         log:
             output: {log.output}
             error: {log.error}
@@ -690,9 +695,10 @@ rule merge_pcadapt:
         """
         (cd {params.dir}
         echo '"","bedname","kmer_number","sequence","pvalue.X1","pvalue.X2"' > tmp.csv
-        cat *pvalues >> tmp.csv
-        mv tmp.csv {output.combined} ) 1>{log.output} 2>{log.error}
+        cat *pvalues.csv >> tmp.csv
+        mv tmp.csv {output.pvalues_combined} 
+        echo '"","kmer_number","bedname","sequence","pvalue.X1","pvalue.X2","PC"' > tmp.csv
+        cat *outliers.csv >> tmp.csv
+        mv tmp.csv {output.outliers_combined} 
+        ) 1>{log.output} 2>{log.error}
         """
-
-# TODO : pcadapt.R samples names into PCA : ?fichier input with samples name?
-
