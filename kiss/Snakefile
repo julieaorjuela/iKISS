@@ -641,9 +641,7 @@ rule pcadapt:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        (wc -w {input.kmer_list_file} ; 
-        Rscript {KISS_SCRIPTS}/pcadapt.R -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples}) 1>{log.output} 2>{log.error}
-        sed -i '1d;$d' {output.pvalues}
+        Rscript {KISS_SCRIPTS}/pcadapt.R -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
         """
 
 # nested wc https://stackoverflow.com/questions/58823881/how-are-nested-checkpoints-resolved-in-snakemake/58859794#58859794
