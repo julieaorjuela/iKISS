@@ -66,6 +66,11 @@ library(qvalue)
 short_segment_name = sub(pattern = "(.*)_BH0.05.pcadapt_outliers.csv", replacement = "\\1", basename(out))
 #sub(search_term, replacement_term, string_searched, ignore.case = FALSE, perl = FALSE, fixed = FALSE, useBytes = FALSE)
 #print (short_segment_name)
+ss = str_split(short_segment_name, "_")
+short_bed_name = paste (ss[[1]][1],"_",ss[[1]][2], sep = "")
+segment_nb = ss[[1]][3]
+#print (short_bed_name)
+#print(segment_nb)
 
 # reading samples file from FAM file
 file_to_pop = read.delim(fam, sep = ' ', header = FALSE)
@@ -141,24 +146,24 @@ snp_pc = get.pc(pcadapt, outliersBH0.05)
 filepvalues = str_replace(out, "_outliers.csv", "_pvalues.csv")
 filescores = str_replace(out, "_outliers.csv", "_scores.csv")
 
+# doing a vector including original file bed and segment name
+filename_vector = rep(c(short_bed_name),times=(length(colnames(acp))))
+segment_vector = rep(c(segment_nb),times=(length(colnames(acp))))
 
-
-# doing a vector including original file segment name
-filename_vector = rep(c(short_segment_name),times=(length(colnames(acp))))
 # doing a dataframe containing the sequence of kmer, number and file origin as well as pvalues info, use to output
-df = data.frame(filename_vector, kmer_names_list, colnames(acp), pcadapt_cw$pvalues )
+df = data.frame(filename_vector, segment_vector, kmer_names_list, colnames(acp), pcadapt_cw$pvalues )
 # changing names to col of df
-names(df) = c("bedname","kmer_number","sequence","pvalue.X1","pvalue.X2")
+names(df) = c("bedname", "segment_nb", "kmer_number","sequence","pvalue.X1","pvalue.X2")
 # changing names to col of snp_pc
 names(snp_pc) = c("kmer_number","PC")
 
 mergedf <- merge(df, snp_pc , by="kmer_number")
 
 ### Writing kmer name, sequence and pvalue file from all kmers in segment
-write.csv(df, filepvalues)
+write.table(df, filepvalues, quote = FALSE, sep="\t")
 
 ### Writing outlier kmers with merged information from df kmer sequence and pvalues
-write.csv(mergedf, out)
+write.table(mergedf, out, quote = FALSE, sep = "\t")
 
 ### Writing scores in a file
-write.csv(pcadapt$scores, filescores)
+write.table(pcadapt$scores, filescores, quote = FALSE, sep = "\t")
