@@ -546,7 +546,8 @@ rule merge_kmer_position:
     shell:
         """
         (cd {params.dir} 
-        cat *KMERPOSITION.txt > tmp.txt
+        echo -e 'bedname\tkmer_number\tsequence\tREF\tposition' > tmp.txt
+        cat *KMERPOSITION.txt >> tmp.txt
         mv tmp.txt {output.combined} ) 1> {log.error} 2> {log.output}
         """
 
