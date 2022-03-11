@@ -694,10 +694,10 @@ rule merge_pcadapt:
     shell:
         """
         (cd {params.dir}
-        echo '"","bedname","kmer_number","sequence","pvalue.X1","pvalue.X2"' > tmp.csv
+        echo -e '\tbedname\tsegment_nb\tkmer_number\tsequence\tpvalue.X1\tpvalue.X2' > tmp.csv
         cat *pvalues.csv >> tmp.csv
         mv tmp.csv {output.pvalues_combined} 
-        echo '"","kmer_number","bedname","sequence","pvalue.X1","pvalue.X2","PC"' > tmp.csv
+        echo -e '\tkmer_number\tbedname\tsegment_nb\tsequence\tpvalue.X1\tpvalue.X2\tPC' > tmp.csv
         cat *outliers.csv >> tmp.csv
         mv tmp.csv {output.outliers_combined} 
         ) 1>{log.output} 2>{log.error}
