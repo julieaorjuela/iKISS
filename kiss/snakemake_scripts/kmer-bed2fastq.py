@@ -31,9 +31,9 @@ shape = int(str(shape.stdout).strip().split(' ')[0].split('\'')[1])
 #print (shape)
 #extract kmers directly from bim file
 with open(bim, 'r') as b, open(fastq, 'w') as f:
-    kmer = b.readline()
-    kmer = kmer.split('\t')[1]
     for i in range(0, int(shape)):
+        kmer = b.readline().rstrip()
+        kmer = kmer.split('\t')[1]
         f.write(f">{i+1}\n{kmer}\n+\n{'I' * len(kmer)}\n")
 
 # # code using pandas_plink python package
