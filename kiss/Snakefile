@@ -501,8 +501,12 @@ rule kmer_position_from_bam:
         echo {params.name}
         name={params.name}
         samtools view {input.filterbam} | cut -f1-4,10 - > {params.tmpposition}
-        awk '{{if ($2=="16") print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4+16; else print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4}}' {params.tmpposition} > {output.position}) 1> {log.error} 2> {log.output}
+        awk '{{if ($2=="16") print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4+16; else print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4}}' {params.tmpposition} > {output.position}
         rm {params.tmpposition}
+        sort -n -k2,2 {output.position} > {params.tmpposition}
+        mv {params.tmpposition} {output.position}
+        ) 1> {log.error} 2> {log.output}
+        
         """
 
 ###################################### BED WC
@@ -594,10 +598,8 @@ checkpoint split_bed:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        echo {input.bed}
         VAR=`zcat {input.fastq} | wc -l - | cut -d' ' -f1 `;
         FILE_LENGHT=$((${{VAR}}/4));
-        echo $FILE_LENGHT;
         python3 {KISS_SCRIPTS}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
         """
 
@@ -703,3 +705,4 @@ rule merge_pcadapt:
         mv tmp.csv {output.outliers_combined} 
         ) 1>{log.output} 2>{log.error}
         """
+         
