@@ -80,7 +80,8 @@ def output_final(wildcards):
     #    })
     if config['WORKFLOW']['MAPPING']:
         dico_final.update({
-            "mapping_files" : f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_merged.txt",
+            #"mapping_files" : f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_merged.txt",
+            "outliers_and_mapping" : f"{output_dir}11.OUTLIERS_POSITION/outliers_with_position.csv",
          })
     #print(dico_final)
     return dico_final
@@ -705,4 +706,41 @@ rule merge_pcadapt:
         mv tmp.csv {output.outliers_combined} 
         ) 1>{log.output} 2>{log.error}
         """
-         
+
+rule outliers_position:
+    """
+    merging outliers and mapping
+    """
+    threads: get_threads('outliers_position', 1)
+    input:
+        outliers = rules.merge_pcadapt.output.outliers_combined,
+        positions = rules.merge_kmer_position.output.combined
+    params:
+        dir = f"{output_dir}11.OUTLIERS_POSITION/"
+    output:
+        outliers_and_mapping = f"{output_dir}11.OUTLIERS_POSITION/outliers_with_position.csv",
+    log:
+        output = f"{output_dir}11.OUTLIERS_POSITION/log/OUTLIERS_POSITION.o",
+        error = f"{output_dir}11.OUTLIERS_POSITION/log/OUTLIERS_POSITION.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/OUTLIERS_POSITION.txt",
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            outliers : {input.outliers}
+            positions : {input.positions}
+        output:
+            outliers_and_mapping : {output.outliers_and_mapping}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        python3 {KISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
+        """
+
