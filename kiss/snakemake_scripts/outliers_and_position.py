@@ -28,7 +28,8 @@ selected_df=selected_df.drop(['Unnamed: 0'], axis=1)
 selected_df['sequence'] = selected_df['sequence'].apply(lambda x: (str(x)[:-2]))
 
 #merge dataframes by bedname, sequence and kmer_number
-final = selected_df.merge(database_df, on=['bedname', "sequence", "kmer_number"])
+#final = selected_df.merge(database_df, on=['bedname', "sequence", "kmer_number"])
+final = selected_df.merge(database_df, on=['bedname', "sequence", "kmer_number"], how="left")
 
 #writing df to csv
 final.to_csv(output, index=False, sep='\t')
