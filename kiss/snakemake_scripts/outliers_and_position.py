@@ -22,7 +22,7 @@ selected_df = pd.read_csv(outliers, delimiter='\t')
 database_df = pd.read_csv(positions, delimiter='\t')
 
 # remove some columns
-selected_df=selected_df.drop(['Unnamed: 0'], axis=1)
+selected_df = selected_df.drop(['Unnamed: 0'], axis=1)
 
 # over sequence we remove _0 caracters
 selected_df['sequence'] = selected_df['sequence'].apply(lambda x: (str(x)[:-2]))
