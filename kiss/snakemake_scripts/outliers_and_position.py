@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import pandas as pd
+import numpy as np
 import argparse
 
 """
@@ -28,8 +29,20 @@ selected_df = selected_df.drop(['Unnamed: 0'], axis=1)
 selected_df['sequence'] = selected_df['sequence'].apply(lambda x: (str(x)[:-2]))
 
 #merge dataframes by bedname, sequence and kmer_number
-#final = selected_df.merge(database_df, on=['bedname', "sequence", "kmer_number"])
-final = selected_df.merge(database_df, on=['bedname', "sequence", "kmer_number"], how="left")
+outliers_with_position = selected_df.merge(database_df, on=['bedname', "sequence", "kmer_number"])
+#outliers_with_position = selected_df.merge(database_df, on=['bedname', "sequence", "kmer_number"], how="left")
 
-#writing df to csv
-final.to_csv(output, index=False, sep='\t')
+#writing "outliers with position" df to csv
+outliers_with_position.to_csv(output, index=False, sep='\t')
+
+#df sizes
+print(f"selected_df: {len(selected_df)}\ndatabase_df : {len(database_df)}\noutliers_with_position : {len(outliers_with_position)}\n")
+
+# count how many kmers are into chrX database_df
+database_df['in_chr'] = np.where(database_df['REF'].str.contains("Chr"), True, False)
+print(database_df.groupby(['in_chr']).count())
+
+#count how many kmers are into chrX using df outliers_with_position
+outliers_with_position['in_chr'] = np.where(outliers_with_position['REF'].str.contains("Chr"), True, False)
+print(outliers_with_position.groupby(['in_chr']).count())
+
