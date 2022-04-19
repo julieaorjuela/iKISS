@@ -63,9 +63,12 @@ def get_threads(rule, default):
                 return int(cluster_config['__default__']['cpus-per-task'])
             elif 'threads' in cluster_config['__default__']:
                 return int(cluster_config['__default__']['threads'])
-    # if local
+        # if local
     elif workflow.global_resources["_cores"]:
-        return workflow.global_resources["_cores"]
+        if default == 1:            # for rule not able threading
+            return default
+        else:
+            return workflow.global_resources["_cores"]
     # if cluster not rule and not default or local not _cores return value from call
     return default
 
@@ -744,3 +747,10 @@ rule outliers_position:
         python3 {KISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
         """
 
+
+onsuccess:
+    print("\n KIsS is finished without error")
+
+onerror:
+    print("An error occurred")
+    shell(f"An error occurred in KIsS, please check this {log}")
