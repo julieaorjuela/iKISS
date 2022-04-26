@@ -85,22 +85,37 @@ poplist.names <- unlist(file_to_pop[6])
 
 # create a BEDMatrix object the example .bed file
 m <- BEDMatrix(bed)
+#print ("====================> BEDMATRIX")
+#rownames(m)
+#head(colnames(m))
 
 ########################## PCA ##############################
 # extraction of random kmers found in segment file
 kl <- scan(kmer_list)
+#print ("====================> KL : random kmers")
+#print (head(kl))
 
 # data table containing random kmers (extraction by kmer name (number)
-#kmer_names_list=sort(kl$name) # kmer number by segment
-#s = m[1:nb_samples, sort(kl$name)]
 kmer_names_list=sort(kl) # kmer number by segment
-s = m[1:nb_samples, sort(kl)]
+print ("====================> KL : random kmers (kmer number)")
+print (head(kmer_names_list))
 
-# PCA
+# reduction de la matrix bedmatrix
+s = m[1:nb_samples, sort(kl)]
+#print(s)
+#print ("====================> S ")
+#print (head(s))
+
+# PCA with the reduited bedmatrix s
 acp <- read.pcadapt(s, type = "lfmm")
+#print ("====================> ACP")
+#print(str(acp))
+#colnames(acp)
+
 pcadapt = pcadapt(input = acp, K = 2)
 # summary PCA
-#summary(pcadapt)
+# print ("====================> pcadapt SUMMARY")
+# summary(pcadapt)
 
 ########################## PLOTS ##############################
 # Screen plot
@@ -132,32 +147,70 @@ length(pcadapt_cw$pass)
 
 ################## CUTOFF OUTLIER SELECTION ##############################
 
+#print ("====================> PCADAPT")
+# attibutes de l'objet pcadapt
+#print (str(pcadapt))
+
 #### Benjamini-Hochberg Procedure lower than 5%: OUI
 padj = p.adjust(pcadapt$pvalues,method="BH")
+
+#print ("====================> PADJ")
+#print (head(padj))
 alpha = 0.05
 outliersBH0.05 = which(padj < alpha)
+print ("====================> OUTLIERSBH0.5")
+print (head(outliersBH0.05))
 length(outliersBH0.05)
 
 ### Association between PCs and outliers
+## get.pc returns a data frame such that each row contains the index of the genetic marker and the principal component the most correlated with it. => thanks @tram
 snp_pc = get.pc(pcadapt, outliersBH0.05)
+print ("====================> BUGGGGG")
+print(head(snp_pc))
+#print(length(snp_pc$SNP))
+#print(head(snp_pc$SNP))
+
+#adding kmer name into snp_pc before merge
+print ("====================> KMERS LIST")
+#print (colnames(acp)[2])
+
+klist = list()
+for (i in 1:length(snp_pc$SNP))
+#for (i in 1:10)
+  klist <- append(klist, colnames(acp)[snp_pc$SNP[i]])
+  #print (colnames(acp)[snp_pc$SNP[i]])
+#print(klist)
+#print(length(klist))
+
+snp_pc$klist <- klist
+print(head(snp_pc))
 
 ####### recovey pvalues matrix !!!
 # getting a output name to rescue pvalues and scores
 filepvalues = str_replace(out, "_outliers.csv", "_pvalues.csv")
 filescores = str_replace(out, "_outliers.csv", "_scores.csv")
 
+#print ("====================> FILENAME VECTOR AND SEGMENT")
 # doing a vector including original file bed and segment name
 filename_vector = rep(c(short_bed_name),times=(length(colnames(acp))))
+#print(head(filename_vector))
 segment_vector = rep(c(segment_nb),times=(length(colnames(acp))))
+#print(head(segment_vector))
+#print (length(segment_vector))
+#print(length(colnames(acp)))
+#print(length(pcadapt_cw$pvalues))
 
 # doing a dataframe containing the sequence of kmer, number and file origin as well as pvalues info, use to output
 df = data.frame(filename_vector, segment_vector, kmer_names_list, colnames(acp), pcadapt_cw$pvalues )
 # changing names to col of df
 names(df) = c("bedname", "segment_nb", "kmer_number","sequence","pvalue.X1","pvalue.X2")
-# changing names to col of snp_pc
-names(snp_pc) = c("kmer_number","PC")
 
-mergedf <- merge(df, snp_pc , by="kmer_number")
+# changing names to col of snp_pc
+#names(snp_pc) = c("kmer_index","PC")
+names(snp_pc) = c("kmer_number","PC", "sequence" )
+
+# merging by kmer number
+mergedf <- merge(df, snp_pc , by="sequence")
 
 ### Writing kmer name, sequence and pvalue file from all kmers in segment
 write.table(df, filepvalues, quote = FALSE, sep="\t")
