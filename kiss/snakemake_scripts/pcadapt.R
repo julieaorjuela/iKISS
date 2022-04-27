@@ -158,22 +158,21 @@ padj = p.adjust(pcadapt$pvalues,method="BH")
 #print (head(padj))
 alpha = 0.05
 outliersBH0.05 = which(padj < alpha)
-print ("====================> OUTLIERSBH0.5")
-print (head(outliersBH0.05))
-length(outliersBH0.05)
+#print ("====================> OUTLIERSBH0.5")
+#print (head(outliersBH0.05))
+#length(outliersBH0.05)
 
 ### Association between PCs and outliers
 ## get.pc returns a data frame such that each row contains the index of the genetic marker and the principal component the most correlated with it. => thanks @tram
 snp_pc = get.pc(pcadapt, outliersBH0.05)
-print ("====================> BUGGGGG")
-print(head(snp_pc))
+#print ("====================> BUGGGGG")
+#print(head(snp_pc))
 #print(length(snp_pc$SNP))
 #print(head(snp_pc$SNP))
 
 #adding kmer name into snp_pc before merge
-print ("====================> KMERS LIST")
+#print ("====================> KMERS LIST")
 #print (colnames(acp)[2])
-
 klist = list()
 for (i in 1:length(snp_pc$SNP))
 #for (i in 1:10)
@@ -183,7 +182,7 @@ for (i in 1:length(snp_pc$SNP))
 #print(length(klist))
 
 snp_pc$klist <- klist
-print(head(snp_pc))
+#print(head(snp_pc))
 
 ####### recovey pvalues matrix !!!
 # getting a output name to rescue pvalues and scores
@@ -204,13 +203,21 @@ segment_vector = rep(c(segment_nb),times=(length(colnames(acp))))
 df = data.frame(filename_vector, segment_vector, kmer_names_list, colnames(acp), pcadapt_cw$pvalues )
 # changing names to col of df
 names(df) = c("bedname", "segment_nb", "kmer_number","sequence","pvalue.X1","pvalue.X2")
+#print ("====================> LAST DF OUTLIERS")
+#print (head(df))
 
 # changing names to col of snp_pc
 #names(snp_pc) = c("kmer_index","PC")
+#print ("====================> LAST DF PC")
 names(snp_pc) = c("kmer_number","PC", "sequence" )
+#print (head(snp_pc))
 
-# merging by kmer number
+# merging by sequence
 mergedf <- merge(df, snp_pc , by="sequence")
+#print ("====================> LAST DF mergedf")
+names(mergedf) = c("sequence", "bedname", "segment_nb", "kmer_number","pvalue.X1","pvalue.X2", "kmer_number_index_get.pc", "PC")
+#print (head(mergedf))
+#print (colnames(mergedf))
 
 ### Writing kmer name, sequence and pvalue file from all kmers in segment
 write.table(df, filepvalues, quote = FALSE, sep="\t")
