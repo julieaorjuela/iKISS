@@ -21,15 +21,19 @@ output = args.output
 # import files
 selected_df = pd.read_csv(outliers, delimiter='\t')
 database_df = pd.read_csv(positions, delimiter='\t')
+#print("--db------")
+#print(database_df)
 
 # remove some columns
 selected_df = selected_df.drop(['Unnamed: 0'], axis=1)
 
 # over sequence we remove _0 caracters
 selected_df['sequence'] = selected_df['sequence'].apply(lambda x: (str(x)[:-2]))
+#print("--sel------")
+#print(selected_df)
 
 #merge dataframes by bedname, sequence and kmer_number
-outliers_with_position = selected_df.merge(database_df, on=['bedname', "sequence", "kmer_number"])
+outliers_with_position = selected_df.merge(database_df, on=["bedname", "sequence", "kmer_number"])
 #outliers_with_position = selected_df.merge(database_df, on=['bedname', "sequence", "kmer_number"], how="left")
 
 #writing "outliers with position" df to csv
