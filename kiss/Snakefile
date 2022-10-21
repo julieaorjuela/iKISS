@@ -772,10 +772,10 @@ rule get_pca_from_phenotype:
     output:
         pca_variance = f"{output_dir}6.LFMM/variance.csv",
     log:
-        output = f"{output_dir}6.LFMM/log/PCA2PHENOTYPE_LFMM.o",
-        error = f"{output_dir}6.LFMM/log/PCA2PHENOTYPE_LFMM.e",
+        output = f"{output_dir}6.LFMM/log/PCA_FROM_PHENOTYPE_LFMM.o",
+        error = f"{output_dir}6.LFMM/log/PCA_FROM_PHENOTYPE_LFMM.e",
     benchmark:
-        f"{output_dir}BENCHMARK/PCA2PHENOTYPE_LFMM.txt"
+        f"{output_dir}BENCHMARK/PCA_FROM_PHENOTYPE_LFMM.txt"
     message:
         """
         Launching {rule}
@@ -791,11 +791,11 @@ rule get_pca_from_phenotype:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["R"]
+        tools_config["ENVMODULE"]["KMERS_GWAS"]
     shell:
         """
         # it could be clima or other variables 
-        pca4phenotype.py -i {input.phenotype} -o {output.pca_variance} 1>{log.output} 2>{log.error}
+        python3 {KISS_SCRIPTS}/pca_from_phenotype.py -i {input.phenotype} -o {output.pca_variance} 1>{log.output} 2>{log.error}
         """
 
 
@@ -803,7 +803,7 @@ rule lfmm:
     """
     lfmm using a segment
     """
-    threads: get_threads('pcadapt', 1)
+    threads: get_threads('lfmm', 4)
     input:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
         phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'] if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output,
@@ -863,7 +863,7 @@ def aggregate_segments_to_lfmm(wildcards):
 
 rule merge_lfmm:
     """
-    merging under selection kmers detected by pcadapt
+    merging under selection kmers detected by lfmm
     """
     threads: get_threads('merge_lfmm', 1)
     input:
