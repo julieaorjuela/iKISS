@@ -33,6 +33,10 @@ option_list <- list(
               type = "character",
               default = NULL,
               help = "samples file")
+  make_option(c("-x", "--pcaAxes"),
+              type = "integrer",
+              default = 2,
+              help = "axes in PCA, 2 by default")
 )
 
 ##### RETRIEVEING PARAMS from optparse #####
@@ -47,6 +51,7 @@ fam <- myArgs$famFile
 out <- myArgs$outFilePath
 samples_file <- myArgs$samplesFile
 kmer_list <- myArgs$kmerList
+nb_axes_pca <- myArgs$pcaAxes
 
 # controling parametters
 if(is.null(out)) out <- paste0(gsub("(^.*)\\..*$", "\\1", bedFile), "_pca.csv")
@@ -112,7 +117,8 @@ acp <- read.pcadapt(s, type = "lfmm")
 #print(str(acp))
 #colnames(acp)
 
-pcadapt = pcadapt(input = acp, K = 2)
+# TODO : sortir le nb de axes dans les params du fichier config
+pcadapt = pcadapt(input = acp, K = nb_axes_pca)
 # summary PCA
 # print ("====================> pcadapt SUMMARY")
 # summary(pcadapt)
@@ -137,7 +143,7 @@ plot(pcadapt, option = "stat.distribution")
 
 
 ########################## LOADINGS ##############################
-pcadapt_cw <- pcadapt(acp, K = 2, method = "componentwise")
+pcadapt_cw <- pcadapt(acp, K = nb_axes_pca, method = "componentwise")
 
 plot(pcadapt_cw, option = "stat.distribution", K = 2)
 dev.off()
@@ -163,7 +169,8 @@ outliersBH0.05 = which(padj < alpha)
 #length(outliersBH0.05)
 
 ### Association between PCs and outliers
-## get.pc returns a data frame such that each row contains the index of the genetic marker and the principal component the most correlated with it. => thanks @tram
+## get.pc returns a data frame such that each row contains the index of the genetic
+## marker and the principal component the most correlated with it. => thanks @tram
 snp_pc = get.pc(pcadapt, outliersBH0.05)
 #print ("====================> BUGGGGG")
 #print(head(snp_pc))
@@ -175,7 +182,6 @@ snp_pc = get.pc(pcadapt, outliersBH0.05)
 #print (colnames(acp)[2])
 klist = list()
 for (i in 1:length(snp_pc$SNP))
-#for (i in 1:10)
   klist <- append(klist, colnames(acp)[snp_pc$SNP[i]])
   #print (colnames(acp)[snp_pc$SNP[i]])
 #print(klist)

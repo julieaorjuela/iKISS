@@ -48,6 +48,7 @@ python3 -m pip install xarray dataclasses Chunk numpy pandas pandas-plink argpar
     R -e "install.packages('pcadapt')"
     R -e "install.packages('seqRFLP')"
     R -e "install.packages('stringr')"
+    R -e "install.packages('lfmm')
 
 # Kmer GWAS v 2.0
     mkdir kmer_gwas
@@ -82,7 +83,6 @@ python3 -m pip install xarray dataclasses Chunk numpy pandas pandas-plink argpar
     tar jxf bwa-0.7.17.tar.bz2
     cd bwa-0.7.17
     make
-
 
 %environment
      export PATH=/kmer_gwas/bin:/kmer_gwas/external_programs:/samtools-1.10:/seqtk-1.3:/bwa-mem2-2.0:/bwa-0.7.17:$PATH

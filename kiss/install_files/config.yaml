@@ -5,11 +5,14 @@ DATA:
     OUTPUT: './OUTPUT-KISS/'
 
 WORKFLOW:
-    KMERS_GWAS : true
+    # by default
+    KMERS_MODULE : true
+    PCADAPT : true
+    LFMM : true
     MAPPING: true
 
 PARAMS:
-    KMERS_GWAS:
+    KMERS_MODULE:
         kmer_size : 31
         mac : 2
         p : 0.2
@@ -17,6 +20,17 @@ PARAMS:
         b : 1000000 # nb kmers in each bed file
         SPLIT_LIST_SIZE : 100000
         MIN_LIST_SIZE : 50000
+
+    PCADAPT:
+        K : 2
+
+    LFMM:
+        K : 2
+        # PHENOTYPE_FILE is obligatory, if PHENOTYPE_PCA_ANALYSIS is false, lfmm is launched directly using it as phenotype to LFMM analysis. This file can be a PCA result
+        # PHENOTYPE_FILE is obligatory, if PHENOTYPE_PCA_ANALYSIS is true, a PCA is done before run lfmm
+        PHENOTYPE_FILE: ""
+        PHENOTYPE_PCA_ANALYSIS : true
+
     MAPPING:
         # type bwa-aln or bwa-mem2
         mode : bwa-aln

@@ -292,12 +292,12 @@ class KIsS(object):
         if path_value != "":
             if not Path(path).exists() or not Path(path).is_file():
                 raise FileNotFoundError(
-                    f'CONFIG FILE CHECKING FAIL : in the {section} section, {f"subsection {subsection}" if subsection else ""},{key} file "{path}" {"does not exist" if not Path(path).exists() else "is not a valid file"}')
+                    f'CONFIG FILE CHECKING FAIL : in the {section} section, {f"subsection {subsection}" if subsection else ""}, {key} file "{path}" {"does not exist" if not Path(path).exists() else "is not a valid file"}')
             else:
                 self.set_config_value(section, key, path, subsection)
         elif len(mandatory) > 0:
             raise FileNotFoundError(
-                f'CONFIG FILE CHECKING FAIL : in the "{section}" section, {f"subsection {subsection}" if subsection else ""},{key} file "{path_value}" {"does not exist" if not Path(path_value).exists() else "is not a valid file"} but is mandatory for tool: {" ".join(mandatory)}')
+                f'CONFIG FILE CHECKING FAIL : in the "{section}" section, {f"subsection {subsection} " if subsection else ""}, {key} file "{path_value}" {"does not exist" if not Path(path_value).exists() else "is not a valid file"} but is mandatory for tool: {" ".join(mandatory)}')
 
 
 
@@ -306,13 +306,12 @@ class KIsS(object):
     def __check_config_dic(self):
         """Configuration file checking"""
 
-        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_GWAS", "MAPPING"), True)
+        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "PCADAPT", "LFMM", "MAPPING"), True)
 
         # check mandatory directory
         self.__check_dir(section="DATA", key="OUTPUT")
         self.__check_dir(section="DATA", key="FASTQ")
-        self.__check_file(section="DATA", key="REF")
-        self.__check_file(section="DATA", key="SAMPLES")
+
 
         def get_mapping_mode(self, list):
             if self in list:
@@ -341,7 +340,7 @@ class KIsS(object):
             return self.samples
 
         # pick fastq and extension
-        self.fastq_files_list, fastq_files_list_ext = get_files_ext(self.get_config_value('DATA', 'FASTQ'), ALLOW_FASTQ_EXT)
+        self.fastq_files_list, fastq_files_list_ext = get_files_ext(self.get_config_value(section='DATA', key='FASTQ'), ALLOW_FASTQ_EXT)
         if not self.fastq_files_list:
             raise ValueError(
                 f"CONFIG FILE CHECKING FAIL : you need to append at least on fastq with extension on {ALLOW_FASTQ_EXT}")
@@ -357,10 +356,10 @@ class KIsS(object):
 
         self.forward, self.reverse = self.__split_illumina()
 
-        self.mapping_mode = get_mapping_mode(self.config['PARAMS']['MAPPING']['mode'], ALLOW_MAPPING_MODE)
+        self.mapping_mode = get_mapping_mode(self.config['PARAMS']['MAPPING']['MODE'], ALLOW_MAPPING_MODE)
 
         # get dico with samples names as key and population as value.
-        self.samples = get_dico_samples_and_pop(self, self.get_config_value('DATA', 'SAMPLES'))
+        self.samples = get_dico_samples_and_pop(self, self.get_config_value(section='PARAMS', subsection='PCADAPT', key='SAMPLES'))
 
         # get samples name from reads files
         for elem in self.fastq_files_list:
@@ -375,10 +374,33 @@ class KIsS(object):
             raise ValueError(f"CONFIG FILE CHECKING ERROR : FASTQ names and SAMPLES names are differents. Please check your samples file !")
             # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
 
-        # kmers_gwas has to be activate, mapping is optional
-        if not bool(self.config['WORKFLOW']['KMERS_GWAS']) and bool(self.config['WORKFLOW']['MAPPING']):
+        # kmers_module is oblugatory and has to be activate,
+        if not bool(self.config['WORKFLOW']['KMERS_MODULE']):
             raise ValueError(
-                f"CONFIG FILE CHECKING ERROR : MAPPING is irrelevant if you have not activated KMERS_GWAS !! \n")
+                f"CONFIG FILE CHECKING ERROR : KMERS_MODULE is the minimal step you need to activate in the configuration file !! \n")
+
+        # if mapping is true pcadapt or lfmm has to be activated
+        if not self.config['WORKFLOW']['PCADAPT'] and not self.config['WORKFLOW']['LFMM'] and self.config['WORKFLOW']['MAPPING']:
+            raise ValueError(
+                f"CONFIG FILE CHECKING ERROR : MAPPING is irrelevant if you have not activated PCADAPT or LFMM !! \n")
+
+
+        # check if reference is given by user if mapping is activate
+        if self.config['WORKFLOW']['MAPPING']:
+            self.__check_file(section="PARAMS", subsection="MAPPING", key="REF", mandatory=['MAPPING'])
+
+        # check if phenotype file is correct if LFMM is activated
+        if self.config['WORKFLOW']['LFMM']:
+            self.__check_file(section="PARAMS", subsection='LFMM', key="PHENOTYPE_FILE", mandatory=['LFMM'])
+            #raise ValueError(
+            #    f"CONFIG FILE CHECKING ERROR : a phenotype file must to be done to KIsS in the PARAMS/LFMM/PHENOTYPE_FILE section !! \n")
+
+        # check if samples file is correct if PCADAPT is activated
+        if self.config['WORKFLOW']['PCADAPT']:
+            self.__check_file(section="PARAMS", subsection="PCADAPT", key="SAMPLES", mandatory=['PCADAPT'])
+            #raise ValueError(
+            #    f"CONFIG FILE CHECKING ERROR : a samples file must to be done to KIsS in the PARAMS/PCADAPT/SAMPLES section !! \n")
+
 
     def __check_tools_config(self, tool, mandatory=[]):
         """Check if path is a file if not empty

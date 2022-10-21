@@ -27,15 +27,16 @@ tools_config = kiss.tools_config
 cluster_config = kiss.cluster_config
 
 # print for debug:
-#logger.debug(pp(kiss)) @seb?
+#logger.debug(pp(kiss))
+# @seb?
 #exit()
 
 
 # Getting paths on usefully variables
 output_dir = config['DATA']['OUTPUT']
 fastq_dir = config['DATA']['FASTQ']
-reference_file = config['DATA']['REF']
-samples_file = config['DATA']['SAMPLES']
+reference_file = config['PARAMS']['MAPPING']['REF']
+samples_file = config['PARAMS']['PCADAPT']['SAMPLES']
 basename_reference = Path(reference_file).stem
 
 FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{kiss.fastq_files_ext}")
@@ -75,17 +76,26 @@ def get_threads(rule, default):
 
 def output_final(wildcards):
     dico_final = {
-        "pca_kmers": f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_pvalues.csv",
+        "kmer_module": f"{output_dir}3.TABLE2BED/"
     }
-    #if config['WORKFLOW']['KMERS_GWAS']:
-    #    dico_final.update({
-    #        "pca_kmers": f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt.csv",
-    #    })
-    if config['WORKFLOW']['MAPPING']:
+    if config['WORKFLOW']['PCADAPT']:
         dico_final.update({
-            #"mapping_files" : f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_merged.txt",
-            "outliers_and_mapping" : f"{output_dir}11.OUTLIERS_POSITION/outliers_with_position.csv",
+            "pca_kmers": f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_pvalues.csv",
+        })
+        if config['WORKFLOW']['MAPPING']:
+            dico_final.update({
+                "pca_outliers_and_mapping" : f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/outliers_with_position.csv",
+            })
+
+    if config['WORKFLOW']['LFMM']:
+        dico_final.update({
+            "lfmm_kmers": f"{output_dir}7.MERGED_LFMM/merged_lfmm_pvalues.csv",
          })
+        if config['WORKFLOW']['MAPPING']:
+            dico_final.update({
+                "lfmm_outliers_and_mapping" : f"{output_dir}11.OUTLIERS_LFMM_POSITION/outliers_with_position.csv",
+            })
+
     #print(dico_final)
     return dico_final
 
@@ -106,15 +116,15 @@ rule kmers_gwas_per_sample:
     params:
         rev = f"{fastq_dir}{{sample}}_R2{kiss.fastq_files_ext}",
         name = f"{{sample}}",
-        kmer_size = config['PARAMS']['KMERS_GWAS']['kmer_size'],
-        dir = f"{output_dir}1.KMERS_GWAS/{{sample}}",
+        kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
+        dir = f"{output_dir}1.KMERS_MODULE/{{sample}}",
     output:
-        kmers_file = f"{output_dir}1.KMERS_GWAS/{{sample}}/{{sample}}_kmers_with_strand",
+        kmers_file = f"{output_dir}1.KMERS_MODULE/{{sample}}/{{sample}}_kmers_with_strand",
     log:
-        output = f"{output_dir}1.KMERS_GWAS/{{sample}}/log/{{sample}}_KMERS_GWAS.o",
-        error = f"{output_dir}1.KMERS_GWAS/{{sample}}/log/{{sample}}_KMERS_GWAS.e",
+        output = f"{output_dir}1.KMERS_MODULE/{{sample}}/log/{{sample}}_KMERS_MODULE.o",
+        error = f"{output_dir}1.KMERS_MODULE/{{sample}}/log/{{sample}}_KMERS_MODULE.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{sample}}_KMERS_GWAS.txt"
+        f"{output_dir}BENCHMARK/{{sample}}_KMERS_MODULE.txt"
     message:
         """
         Launching {rule}
@@ -155,9 +165,9 @@ rule kmers_to_use:
         samples_list = expand({rules.kmers_gwas_per_sample.output.kmers_file}, sample=SAMPLE)
     params:
         dir = f"{output_dir}2.KMERS_TABLE/",
-        kmer_size = config['PARAMS']['KMERS_GWAS']['kmer_size'],
-        mac = config['PARAMS']['KMERS_GWAS']['mac'],
-        p = config['PARAMS']['KMERS_GWAS']['p'],
+        kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
+        mac = config['PARAMS']['KMERS_MODULE']['MAC'],
+        p = config['PARAMS']['KMERS_MODULE']['P'],
         kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt",
     output:
         #pheno = f"{output_dir}2.KMERS_TABLE/phenotype.pheno",
@@ -201,7 +211,7 @@ rule kmers_table:
         kmers_to_use = rules.kmers_to_use.output.kmers_to_use
     params:
         dir = f"{output_dir}2.KMERS_TABLE/",
-        kmer_size = config['PARAMS']['KMERS_GWAS']['kmer_size'],
+        kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt",
         kmers_table_name = f"kmers_table",
     output:
@@ -247,10 +257,10 @@ checkpoint kmers_table_to_bed:
         kmers_table_name = f"{output_dir}2.KMERS_TABLE/kmers_table",
         #pheno = rules.kmers_to_use.output.pheno,
         pheno = samples_file,
-        kmer_size = config['PARAMS']['KMERS_GWAS']['kmer_size'],
-        mac = config['PARAMS']['KMERS_GWAS']['mac'],
-        maf = config['PARAMS']['KMERS_GWAS']['maf'],
-        nb_kmers_in_bed = config['PARAMS']['KMERS_GWAS']['b'],
+        kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
+        mac = config['PARAMS']['KMERS_MODULE']['MAC'],
+        maf = config['PARAMS']['KMERS_MODULE']['MAF'],
+        nb_kmers_in_bed = config['PARAMS']['KMERS_MODULE']['B'],
         bed_name = f"output_file",
     output:
         bed = directory(f"{output_dir}3.TABLE2BED/"),
@@ -330,8 +340,8 @@ rule index_ref:
         ref = reference_file
     params:
         ref_dir = f"{output_dir}8.MAPPING/REF",
-        index_options = config['PARAMS']['MAPPING']['index_options'],
-        index_type = f"bwa-mem2 " if config['PARAMS']['MAPPING']['mode'] == "bwa-mem2" else "bwa",
+        index_options = config['PARAMS']['MAPPING']['INDEX_OPTIONS'],
+        index_type = f"bwa-mem2 " if config['PARAMS']['MAPPING']['MODE'] == "bwa-mem2" else "bwa",
     output:
         new_ref = f"{output_dir}8.MAPPING/REF/{basename_reference}.fasta",
         #index_ref = f"{output_dir}8.MAPPING/REF/{basename_reference}.fasta.pac",
@@ -379,8 +389,8 @@ rule mapping_kmers:
         dir = f"{output_dir}8.MAPPING/",
         sai = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}.sai",
         bam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}.bam",
-        options = config['PARAMS']['MAPPING']['options'],
-        mode = config['PARAMS']['MAPPING']['mode'],
+        options = config['PARAMS']['MAPPING']['OPTIONS'],
+        mode = config['PARAMS']['MAPPING']['MODE'],
     output:
         sortedbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_sorted.bam",
     log:
@@ -509,8 +519,7 @@ rule kmer_position_from_bam:
         rm {params.tmpposition}
         sort -n -k2,2 {output.position} > {params.tmpposition}
         mv {params.tmpposition} {output.position}
-        ) 1> {log.error} 2> {log.output}
-        
+        ) 1> {log.error} 2> {log.output}   
         """
 
 ###################################### BED WC
@@ -573,9 +582,9 @@ checkpoint split_bed:
         fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq.gz",
         #fastq = rules.extract_kmers_from_bed.output.fastq,
     params:
-        nb_kmers_in_bed = config['PARAMS']['KMERS_GWAS']['SPLIT_LIST_SIZE'],
+        nb_kmers_in_bed = config['PARAMS']['KMERS_MODULE']['SPLIT_LIST_SIZE'],
         name = f"{{bed}}",
-        min_lenght =  config['PARAMS']['KMERS_GWAS']['MIN_LIST_SIZE'],
+        min_lenght =  config['PARAMS']['KMERS_MODULE']['MIN_LIST_SIZE'],
     output:
         dir = directory(f"{output_dir}5.RANGES/{{bed}}")
     log:
@@ -615,6 +624,7 @@ rule pcadapt:
     input:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt"
     params:
+        k = config['PARAMS']['PCADAPT']['K'],
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
         bim = f"{output_dir}3.TABLE2BED/{{bed}}.bim",
         fam = f"{output_dir}3.TABLE2BED/{{bed}}.fam",
@@ -636,6 +646,7 @@ rule pcadapt:
             kmer_list_file : {input.kmer_list_file}
         params:
             bed : {params.bed}
+            k :  {params.k}
         output:
             outliers: {output.outliers}
         log:
@@ -648,7 +659,7 @@ rule pcadapt:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        Rscript {KISS_SCRIPTS}/pcadapt.R -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
+        Rscript {KISS_SCRIPTS}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
         sed -i '1d' {output.outliers}
         sed -i '1d' {output.pvalues}
         """
@@ -710,23 +721,23 @@ rule merge_pcadapt:
         ) 1>{log.output} 2>{log.error}
         """
 
-rule outliers_position:
+rule outliers_pcadapt_position:
     """
     merging outliers and mapping
     """
-    threads: get_threads('outliers_position', 1)
+    threads: get_threads('outliers_pcadapt_position', 1)
     input:
         outliers = rules.merge_pcadapt.output.outliers_combined,
         positions = rules.merge_kmer_position.output.combined
     params:
-        dir = f"{output_dir}11.OUTLIERS_POSITION/"
+        dir = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION"
     output:
-        outliers_and_mapping = f"{output_dir}11.OUTLIERS_POSITION/outliers_with_position.csv",
+        outliers_and_mapping = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/outliers_with_position.csv",
     log:
-        output = f"{output_dir}11.OUTLIERS_POSITION/log/OUTLIERS_POSITION.o",
-        error = f"{output_dir}11.OUTLIERS_POSITION/log/OUTLIERS_POSITION.e",
+        output = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/log/OUTLIERS_POSITION.o",
+        error = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/log/OUTLIERS_POSITION.e",
     benchmark:
-        f"{output_dir}BENCHMARK/OUTLIERS_POSITION.txt",
+        f"{output_dir}BENCHMARK/OUTLIERS_PCADAPT_POSITION.txt",
     message:
         """
         Launching {rule}
@@ -746,6 +757,185 @@ rule outliers_position:
         """
         python3 {KISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
         """
+
+## =============================== LFMM
+#
+            # (self.config['PARAMS']['LFMM']['PHENOTYPE_FILE'])
+
+rule get_pca_from_phenotype:
+    """
+    doing a pca analysis using phenotype file with variables done by user
+    """
+    threads: get_threads('get_pca_from_phenotype', 6)
+    input:
+        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'],
+    output:
+        pca_variance = f"{output_dir}6.LFMM/variance.csv",
+    log:
+        output = f"{output_dir}6.LFMM/log/PCA2PHENOTYPE_LFMM.o",
+        error = f"{output_dir}6.LFMM/log/PCA2PHENOTYPE_LFMM.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/PCA2PHENOTYPE_LFMM.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            phenotype: {input.phenotype}
+        output:
+            pca_variance: {output.pca_variance}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    envmodules:
+        tools_config["ENVMODULE"]["R"]
+    shell:
+        """
+        # it could be clima or other variables 
+        pca4phenotype.py -i {input.phenotype} -o {output.pca_variance} 1>{log.output} 2>{log.error}
+        """
+
+
+rule lfmm:
+    """
+    lfmm using a segment
+    """
+    threads: get_threads('pcadapt', 1)
+    input:
+        kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
+        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'] if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output,
+    params:
+        k = config['PARAMS']['PCADAPT']['K'],
+        bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
+        bim = f"{output_dir}3.TABLE2BED/{{bed}}.bim",
+        fam = f"{output_dir}3.TABLE2BED/{{bed}}.fam",
+        #samples = samples_file,
+        segment_file = f"{{bed}}_{{segment}}"
+    output:
+        outliers = f"{output_dir}6.LFMM/{{bed}}_{{segment}}.lfmm_outliers.csv",
+        pvalues = f"{output_dir}6.LFMM/{{bed}}_{{segment}}.lfmm_pvalues.csv",
+    log:
+        output = f"{output_dir}6.LFMM/log/{{bed}}_{{segment}}_LFMM.o",
+        error = f"{output_dir}6.LFMM/log/{{bed}}_{{segment}}_LFMM.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/{{bed}}_{{segment}}_LFMM.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            kmer_list_file : {input.kmer_list_file}
+        params:
+            bed : {params.bed}
+            phenotype : {input.phenotype}
+            k: {params.k}
+        output:
+            outliers: {output.outliers}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    envmodules:
+        tools_config["ENVMODULE"]["R"]
+    shell:
+        """
+        Rscript {KISS_SCRIPTS}/lffm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {input.phenotype} 1>{log.output} 2>{log.error}
+        """
+
+
+def aggregate_segments_to_lfmm(wildcards):
+    outputs_bed = glob.glob(f"{checkpoints.kmers_table_to_bed.get().output}/*.bed")
+    outputs_bed = [output.split('/')[-1].split('.bed')[0] for output in outputs_bed]
+    split_files = []
+    for bed in outputs_bed:
+        outputs_segment = glob.glob(f"{checkpoints.split_bed.get(bed=bed).output}/*.txt")
+        outputs_segment = [output.split('/')[-1].split('.txt')[0] for output in outputs_segment]
+        for segment in outputs_segment:
+            #split_files.append(f'{output_dir}5.RANGES/{bed}/{segment}.txt')
+            split_files.append(f'{output_dir}6.LFMM/{bed}_{segment}_lfmm_pvalues.csv')
+    return split_files
+
+
+rule merge_lfmm:
+    """
+    merging under selection kmers detected by pcadapt
+    """
+    threads: get_threads('merge_lfmm', 1)
+    input:
+        pcas = aggregate_segments_to_lfmm,
+    params:
+        dir = f"{output_dir}6.LFMM/"
+    output:
+        pvalues_combined = f"{output_dir}7.MERGED_LFMM/merged_lfmm_pvalues.csv",
+    log:
+        output = f"{output_dir}7.MERGED_LFMM/log/MERGED_PCADAPT.o",
+        error = f"{output_dir}7.MERGED_LFMM/log/MERGED_PCADAPT.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/MERGED_LFMM.txt",
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        output:
+            pvalues_combined: {output.pvalues_combined}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        echo {output.pvalues_combined} 
+        ) 1>{log.output} 2>{log.error}
+        """
+
+
+
+rule outliers_lfmm_position:
+    """
+    merging outliers and mapping
+    """
+    threads: get_threads('outliers_lfmm_position', 1)
+    input:
+        outliers = rules.merge_lfmm.output.pvalues_combined,
+        positions = rules.merge_kmer_position.output.combined
+    params:
+        dir = f"{output_dir}11.OUTLIERS_LFMM_POSITION"
+    output:
+        outliers_and_mapping = f"{output_dir}11.OUTLIERS_LFMM_POSITION/outliers_with_position.csv",
+    log:
+        output = f"{output_dir}11.OUTLIERS_LFMM_POSITION/log/OUTLIERS_POSITION.o",
+        error = f"{output_dir}11.OUTLIERS_LFMM_POSITION/log/OUTLIERS_POSITION.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/OUTLIERS_LFMM_POSITION.txt",
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            outliers : {input.outliers}
+            positions : {input.positions}
+        output:
+            outliers_and_mapping : {output.outliers_and_mapping}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        python3 {KISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
+        """
+
+
 
 
 onsuccess:
