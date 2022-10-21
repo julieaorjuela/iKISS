@@ -392,14 +392,17 @@ class KIsS(object):
         # check if phenotype file is correct if LFMM is activated
         if self.config['WORKFLOW']['LFMM']:
             self.__check_file(section="PARAMS", subsection='LFMM', key="PHENOTYPE_FILE", mandatory=['LFMM'])
-            #raise ValueError(
-            #    f"CONFIG FILE CHECKING ERROR : a phenotype file must to be done to KIsS in the PARAMS/LFMM/PHENOTYPE_FILE section !! \n")
+            if not int(self.config['PARAMS']['PCADAPT']['K']):
+                # TODO: je n'arrive pas a recuperer le bon error du raise
+                raise TypeError(
+                    f"CONFIG FILE CHECKING ERROR :  PARAMS/LFMM/K is not a integer !! \n")
 
         # check if samples file is correct if PCADAPT is activated
         if self.config['WORKFLOW']['PCADAPT']:
             self.__check_file(section="PARAMS", subsection="PCADAPT", key="SAMPLES", mandatory=['PCADAPT'])
-            if not self.config['PARAMS']['PCADAPT']['K'].is_integer():
-                raise ValueError(
+            if not int(self.config['PARAMS']['PCADAPT']['K']):
+                # TODO: je n'arrive pas a recuperer le bon error du raise
+                raise TypeError (
                     f"CONFIG FILE CHECKING ERROR :  PARAMS/PCADAPT/K is not a integer !! \n")
 
 

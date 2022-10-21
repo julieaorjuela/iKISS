@@ -32,9 +32,9 @@ option_list <- list(
   make_option(c("-s", "--samplesFile"),
               type = "character",
               default = NULL,
-              help = "samples file")
+              help = "samples file"),
   make_option(c("-x", "--pcaAxes"),
-              type = "integrer",
+              type = "character",
               default = 2,
               help = "axes in PCA, 2 by default")
 )
@@ -51,7 +51,7 @@ fam <- myArgs$famFile
 out <- myArgs$outFilePath
 samples_file <- myArgs$samplesFile
 kmer_list <- myArgs$kmerList
-nb_axes_pca <- myArgs$pcaAxes
+nb_axes_pca <- strtoi(myArgs$pcaAxes, base=0L)
 
 # controling parametters
 if(is.null(out)) out <- paste0(gsub("(^.*)\\..*$", "\\1", bedFile), "_pca.csv")

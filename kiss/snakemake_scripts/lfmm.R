@@ -33,6 +33,10 @@ option_list <- list(
               type = "character",
               default = NULL,
               help = "samples file")
+  make_option(c("-x", "--pcaAxes"),
+              type = "integrer",
+              default = 2,
+              help = "axes in PCA, 2 by default")
 )
 
 ##### RETRIEVEING PARAMS from optparse #####
@@ -48,7 +52,7 @@ out <- myArgs$outFilePath
 samples_file <- myArgs$samplesFile
 kmer_list <- myArgs$kmerList
 phenotype_file <- myArgs$kmerLis
-
+nb_axes_pca <- strtoi(myArgs$pcaAxes, base=0L)
 
 # controling parametters
 if(is.null(out)) out <- paste0(gsub("(^.*)\\..*$", "\\1", bedFile), "_lfmm.csv")
@@ -95,7 +99,7 @@ genotype_reduit = genotype[which(rownames(genotype) %in% phenotype[,1]),]
 #The result can be used to perform an association study:
 
 # TODO: sortir le k dans les params du config
-mod.lfmm <- lfmm_ridge(Y = genotype_reduit, X = phenotype[,2], K = 2)
+mod.lfmm <- lfmm_ridge(Y = genotype_reduit, X = phenotype[,2], K = nb_axes_pca)
 #mod.lfmm
 
 pv <- lfmm_test(Y = genotype_reduit, X = phenotype[,2], lfmm = mod.lfmm, calibrate = "gif")
