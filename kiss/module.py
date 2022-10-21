@@ -398,8 +398,9 @@ class KIsS(object):
         # check if samples file is correct if PCADAPT is activated
         if self.config['WORKFLOW']['PCADAPT']:
             self.__check_file(section="PARAMS", subsection="PCADAPT", key="SAMPLES", mandatory=['PCADAPT'])
-            #raise ValueError(
-            #    f"CONFIG FILE CHECKING ERROR : a samples file must to be done to KIsS in the PARAMS/PCADAPT/SAMPLES section !! \n")
+            if not self.config['PARAMS']['PCADAPT']['K'].is_integer():
+                raise ValueError(
+                    f"CONFIG FILE CHECKING ERROR :  PARAMS/PCADAPT/K is not a integer !! \n")
 
 
     def __check_tools_config(self, tool, mandatory=[]):
