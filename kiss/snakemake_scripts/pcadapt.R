@@ -65,7 +65,7 @@ library("BEDMatrix")
 library("pcadapt")
 library("seqRFLP")
 library("stringr")
-library(qvalue)
+library("qvalue")
 
 # finding suffix of _BH0.05.pcadapt_outliers.csv file
 short_segment_name = sub(pattern = "(.*)_BH0.05.pcadapt_outliers.csv", replacement = "\\1", basename(out))

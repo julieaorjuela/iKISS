@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # coding: utf-8
-from pandas_plink import read_plink1_bin
+#from pandas_plink import read_plink1_bin
 import argparse
 from pathlib import Path, PurePosixPath
 import subprocess
