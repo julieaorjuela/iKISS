@@ -806,17 +806,16 @@ rule lfmm:
     threads: get_threads('lfmm', 4)
     input:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
-        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'] if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output,
     params:
         k = config['PARAMS']['PCADAPT']['K'],
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
         bim = f"{output_dir}3.TABLE2BED/{{bed}}.bim",
         fam = f"{output_dir}3.TABLE2BED/{{bed}}.fam",
-        #samples = samples_file,
-        segment_file = f"{{bed}}_{{segment}}"
+        segment_file = f"{{bed}}_{{segment}}",
+        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'] if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output,
     output:
-        outliers = f"{output_dir}6.LFMM/{{bed}}_{{segment}}.lfmm_outliers.csv",
-        pvalues = f"{output_dir}6.LFMM/{{bed}}_{{segment}}.lfmm_pvalues.csv",
+        outliers = f"{output_dir}6.LFMM/{{bed}}_{{segment}}_lfmm_outliers.csv",
+        #pvalues = f"{output_dir}6.LFMM/{{bed}}_{{segment}}_lfmm_pvalues.csv",
     log:
         output = f"{output_dir}6.LFMM/log/{{bed}}_{{segment}}_LFMM.o",
         error = f"{output_dir}6.LFMM/log/{{bed}}_{{segment}}_LFMM.e",
@@ -830,7 +829,8 @@ rule lfmm:
             kmer_list_file : {input.kmer_list_file}
         params:
             bed : {params.bed}
-            phenotype : {input.phenotype}
+            phenotype : {params.phenotype}
+            samples : {params.samples}
             k: {params.k}
         output:
             outliers: {output.outliers}
@@ -844,7 +844,8 @@ rule lfmm:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        Rscript {KISS_SCRIPTS}/lffm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {input.phenotype} 1>{log.output} 2>{log.error}
+        ## Rscript KIsS/kiss/snakemake_scripts/lfmm.R -e OUTPUT-KISS/3.TABLE2BED/output_file.0.bed -i OUTPUT-KISS/3.TABLE2BED/output_file.0.bim -a OUTPUT-KISS/3.TABLE2BED/output_file.0.fam  -p DATATEST/DATATEST/pheno.txt -x 2 -o TEST_outliers.csv -k OUTPUT-KISS/5.RANGES/output_file.0/1.txt
+        Rscript {KISS_SCRIPTS}/lfmm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {params.phenotype} 1>{log.output} 2>{log.error}
         """
 
 
@@ -857,7 +858,7 @@ def aggregate_segments_to_lfmm(wildcards):
         outputs_segment = [output.split('/')[-1].split('.txt')[0] for output in outputs_segment]
         for segment in outputs_segment:
             #split_files.append(f'{output_dir}5.RANGES/{bed}/{segment}.txt')
-            split_files.append(f'{output_dir}6.LFMM/{bed}_{segment}_lfmm_pvalues.csv')
+            split_files.append(f'{output_dir}6.LFMM/{bed}_{segment}_lfmm_outliers.csv')
     return split_files
 
 
