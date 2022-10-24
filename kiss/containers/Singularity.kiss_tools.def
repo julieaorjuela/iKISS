@@ -9,7 +9,9 @@ apt-get update
 apt update && apt install -y git curl unzip wget less locate build-essential openssh-server python3-all-dev python3-pip python3-venv
 apt-get -y install libz-dev libbz2-dev libncurses5-dev autoconf autotools-dev curl gnuplot liblzma-dev libcrypto++-dev
 
-python3 -m pip install xarray dataclasses Chunk numpy pandas pandas-plink argparse random2 pathlib
+python3 -m pip install xarray dataclasses Chunk numpy pandas argparse random2 pathlib
+
+#pandas-plink
 
 ## Install dependance of R software
     apt -y update
@@ -38,7 +40,7 @@ python3 -m pip install xarray dataclasses Chunk numpy pandas pandas-plink argpar
     Rscript -e "install.packages('BiocManager')"
     Rscript -e "library(BiocManager); install('remotes')"
     Rscript -e "library(BiocManager); install('Gviz')"
-    Rscript -e "library(BiocManager); install('Biostrings')"
+    #Rscript -e "library(BiocManager); install('Biostrings')"
     Rscript -e "library(BiocManager); install('qvalue')"
     R -e "install.packages('ggplot2')"
     R -e "install.packages('optparse')"
@@ -49,6 +51,8 @@ python3 -m pip install xarray dataclasses Chunk numpy pandas pandas-plink argpar
     R -e "install.packages('seqRFLP')"
     R -e "install.packages('stringr')"
     R -e "install.packages('lfmm')
+    R -e "install.packages('rlist')
+
 
 # Kmer GWAS v 2.0
     mkdir kmer_gwas
