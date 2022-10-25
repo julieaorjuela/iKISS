@@ -400,9 +400,8 @@ class KIsS(object):
         # check if samples file is correct if PCADAPT is activated
         if self.config['WORKFLOW']['PCADAPT']:
             self.__check_file(section="PARAMS", subsection="PCADAPT", key="SAMPLES", mandatory=['PCADAPT'])
-            if not int(self.config['PARAMS']['PCADAPT']['K']):
-                # TODO: je n'arrive pas a recuperer le bon error du raise
-                raise TypeError (
+            if type(self.config['PARAMS']['PCADAPT']['K']) is not int:
+                raise TypeValue (
                     f"CONFIG FILE CHECKING ERROR :  PARAMS/PCADAPT/K is not a integer !! \n")
 
 
