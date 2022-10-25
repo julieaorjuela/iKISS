@@ -1,42 +1,43 @@
 DATA:
     FASTQ: './DATATEST/fastq'
-    REF: './DATATEST/ref/reference.fasta'
-    SAMPLES: './DATATEST/samples.txt'
     OUTPUT: './OUTPUT-KISS/'
 
 WORKFLOW:
     # by default
     KMERS_MODULE : true
     PCADAPT : true
-    LFMM : true
-    MAPPING: true
+    LFMM : false
+    MAPPING: false
 
 PARAMS:
     KMERS_MODULE:
-        kmer_size : 31
-        mac : 2
-        p : 0.2
-        maf : 0.05
-        b : 1000000 # nb kmers in each bed file
+        KMER_SIZE : 31
+        MAC : 2
+        P : 0.2
+        MAF : 0.05
+        B : 1000000 # nb kmers in each bed file
         SPLIT_LIST_SIZE : 100000
         MIN_LIST_SIZE : 50000
 
     PCADAPT:
         K : 2
+        SAMPLES: "/home/orjuela/Documents/2022/KIsS/KISS_LFMM_INTEGRATION/DATATEST/DATATEST/samples.txt"
 
     LFMM:
         K : 2
         # PHENOTYPE_FILE is obligatory, if PHENOTYPE_PCA_ANALYSIS is false, lfmm is launched directly using it as phenotype to LFMM analysis. This file can be a PCA result
-        # PHENOTYPE_FILE is obligatory, if PHENOTYPE_PCA_ANALYSIS is true, a PCA is done before run lfmm
-        PHENOTYPE_FILE: ""
-        PHENOTYPE_PCA_ANALYSIS : true
+        #PHENOTYPE_FILE: ''
+        PHENOTYPE_FILE: "/home/orjuela/Documents/2022/KIsS/KISS_LFMM_INTEGRATION/DATATEST/DATATEST/pheno.txt"
+        # if PHENOTYPE_PCA_ANALYSIS is true, a PCA is done before run lfmm using the PHENOTYPE_FILE
+        PHENOTYPE_PCA_ANALYSIS : false
 
     MAPPING:
+        REF: '/home/orjuela/Documents/2022/KIsS/KISS_LFMM_INTEGRATION/DATATEST/DATATEST/ref/reference.fasta'
         # type bwa-aln or bwa-mem2
-        mode : bwa-aln
+        MODE : bwa-aln
         # If bwa-aln "-a bwtsw" or "" . If bwa-mem2 leaf empty
-        index_options: "-a bwtsw"
+        INDEX_OPTIONS: "-a bwtsw"
         #index_options: " "
         # if bwa-mem2 default parameters -A 1 -B 4; if bwa-aln -n [0.04] 2 diff by 30 pb
-        options : "-n 0.04"
+        OPTIONS : "-n 0.04"
         #options : "-A 1 -B 4"
