@@ -11,19 +11,24 @@ ln -fs /usr/share/zoneinfo/Europe/Paris /etc/localtime
 apt-get update
 apt-get upgrade && apt install -y git curl unzip wget less locate build-essential openssh-server python3-all-dev python3-pip python3-venv
 apt-get -y install libz-dev libbz2-dev libncurses5-dev autoconf autotools-dev curl gnuplot liblzma-dev libcrypto++-dev
+apt install -y software-properties-common
+
+#add-apt-repository ppa:ubuntu-toolchain-r/test
+echo "deb http://dk.archive.ubuntu.com/ubuntu/ xenial main" >> /etc/apt/sources.list
+echo "deb http://dk.archive.ubuntu.com/ubuntu/ xenial universe" >> /etc/apt/sources.list
+apt-get update
+apt-get -y install gcc-4.9
+apt-get upgrade libstdc++6
+apt-get -y dist-upgrade
 
 python3 -m pip install xarray dataclasses Chunk numpy pandas argparse random2 pathlib
 
 ## Install dependance of R software
     apt -y update
     echo 'debconf debconf/frontend select Noninteractive' | debconf-set-selections
-    apt install -y software-properties-common locales
     apt install -y libpng16-16 libblas3 libblas-dev liblapack-dev liblapack3 libreadline8 r-recommended r-doc-html libxml2-dev libcurl4-openssl-dev libssl-dev libmagick++-dev libcurl3-gnutls perl
-    apt install -y dirmngr
-    #apt install -y libv8-3.14-dev
 
 ## Add repository for download latest version of R
-
     apt install --no-install-recommends software-properties-common dirmngr
     wget -qO- https://cloud.r-project.org/bin/linux/ubuntu/marutter_pubkey.asc | tee -a /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc
     add-apt-repository "deb https://cloud.r-project.org/bin/linux/ubuntu $(lsb_release -cs)-cran40/"
@@ -65,6 +70,8 @@ python3 -m pip install xarray dataclasses Chunk numpy pandas argparse random2 pa
     #wget https://github.com/voichek/kmersGWAS/releases/download/v0.2-beta/v0_2_beta.zip
     wget https://github.com/voichek/kmersGWAS/releases/download/v0.3-beta/v0_3_beta.zip
     unzip v0_3_beta.zip
+    chmod -R 755 /kmer_gwas/bin
+    chmod -R 755 /kmer_gwas/external_programs
     cd ..
 
 # SEQTK 1.3
