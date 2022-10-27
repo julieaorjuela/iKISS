@@ -55,7 +55,7 @@ font1 = fm.FontProperties(size=20)
 font2 = fm.FontProperties(size=24)
 fig1 = plt.figure(figsize=(24, 24))
 plt.title('Correlation Pearson des variables', y=1.05, size=18)
-sns.heatmap(df.corr(), linewidths=0.3, vmax=1.0, square=True, cmap='coolwarm', linecolor='white', annot=True)
+fig2 = sns.heatmap(df.corr(), linewidths=0.3, vmax=1.0, square=True, cmap='coolwarm', linecolor='white', annot=True)
 sns.pairplot(data=df)
 plt.style.use('seaborn-darkgrid')
 
@@ -78,8 +78,7 @@ pca.explained_variance_ratio_.shape[0]
 print("cumulated PCA variance ... ")
 print(pca.explained_variance_ratio_.cumsum()*100)
 
-fig2 = plt.figure(figsize=(24, 24))
-#fig2 = plt.figure(figsize=(8,6))
+fig3 = plt.figure(figsize=(8,6))
 plt.plot(pca.explained_variance_ratio_.cumsum())
 
 n_components = sum(pca.explained_variance_ratio_.cumsum() < .95 ) + 1
@@ -93,7 +92,7 @@ inertie['Dimension'] = range(0, pca.explained_variance_ratio_.shape[0])
 ndim = 8
 
 #fig3 = plt.figure(figsize=(6, 4), dpi=120)
-fig3 = plt.figure(figsize=(24, 24))
+fig4 = plt.figure(figsize=(24, 24))
 
 sns.set_style("whitegrid")
 g = sns.barplot(x="Dimension", y='Inertie',
@@ -123,8 +122,7 @@ dfPCA['group'] = df['group'].values
 print(dfPCA.head())
 
 # plot de la correlation de pearson des variables de l'acp
-#fig4 = plt.figure(figsize=(8,8))
-fig4 = plt.figure(figsize=(24, 24))
+fig5 = plt.figure(figsize=(8,8))
 sns.set(font_scale=2.5)
 plt.title('Correlation Pearson des variables', y=1.05, size=18)
 sns.heatmap(dfPCA.corr(),linewidths=0.3,vmax=1.0, fmt='.3f',
@@ -137,7 +135,7 @@ sns.set(font_scale=2)
 font1 = fm.FontProperties(size=16)
 font2 = fm.FontProperties(size=32)
 
-fig5 = plt.figure(figsize=(24, 24))
+fig6 = plt.figure(figsize=(24, 24))
 ax = sns.lmplot(x='Dim1',y='Dim2', hue='group', data=dfPCA,
                 fit_reg=False, height=12, aspect=2 )
 plt.title('PCA from phenotype file in KIsS ', fontproperties=font2)
@@ -156,9 +154,8 @@ label_point(dfPCA.Dim1, dfPCA.Dim2, dfPCA.accession_id, plt.gca())
 
 
 ### Pearson pour les variables dans les nouvelles dimensions de l'ACP
-fig6 = plt.figure(figsize=(24, 24))
-#fig6 = plt.figure(figsize=(52, 52))
-#sns.set(font_scale=2.5)
+fig7 = plt.figure(figsize=(52, 52))
+sns.set(font_scale=2.5)
 plt.title("L'influence des variables dans les nouvelles dimensions", y=1.05, size=24)
 sns.heatmap(pd.DataFrame(modelPCA.components_, columns=X.columns),
             fmt='.2f', linewidths=0.3, vmax=1.0,
