@@ -625,6 +625,8 @@ rule pcadapt:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt"
     params:
         k = config['PARAMS']['PCADAPT']['K'],
+        correction = config['PARAMS']['PCADAPT']['CORRECTION'],
+        alpha = config['PARAMS']['PCADAPT']['ALPHA'],
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
         bim = f"{output_dir}3.TABLE2BED/{{bed}}.bim",
         fam = f"{output_dir}3.TABLE2BED/{{bed}}.fam",
@@ -760,7 +762,6 @@ rule outliers_pcadapt_position:
 
 ## =============================== LFMM
 #
-            # (self.config['PARAMS']['LFMM']['PHENOTYPE_FILE'])
 
 rule get_pca_from_phenotype:
     """
@@ -770,7 +771,9 @@ rule get_pca_from_phenotype:
     input:
         phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'],
     output:
-        pca_variance = f"{output_dir}6.LFMM/variance.csv",
+        pca_variance = f"{output_dir}6.LFMM/PCA_from_phenotype.csv",
+    params:
+        jupyter = f"{output_dir}6.LFMM/PCA_from_phenotype.ipynb",
     log:
         output = f"{output_dir}6.LFMM/log/PCA_FROM_PHENOTYPE_LFMM.o",
         error = f"{output_dir}6.LFMM/log/PCA_FROM_PHENOTYPE_LFMM.e",
@@ -793,9 +796,9 @@ rule get_pca_from_phenotype:
     envmodules:
         tools_config["ENVMODULE"]["KMERS_GWAS"]
     shell:
-        """
-        # it could be clima or other variables 
-        python3 {KISS_SCRIPTS}/pca_from_phenotype.py -i {input.phenotype} -o {output.pca_variance} 1>{log.output} 2>{log.error}
+        """ 
+        python3 {KISS_SCRIPTS}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} 1>{log.output} 2>{log.error}
+        jupyter nbconvert --execute --inplace {params.jupyter} --ExecutePreprocessor.timeout=6000
         """
 
 
@@ -806,13 +809,16 @@ rule lfmm:
     threads: get_threads('lfmm', 4)
     input:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
+        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'] if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance,
     params:
-        k = config['PARAMS']['PCADAPT']['K'],
+        k = config['PARAMS']['LFMM']['K'],
+        correction = config['PARAMS']['LFMM']['CORRECTION'],
+        alpha = config['PARAMS']['LFMM']['ALPHA'],
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
         bim = f"{output_dir}3.TABLE2BED/{{bed}}.bim",
         fam = f"{output_dir}3.TABLE2BED/{{bed}}.fam",
         segment_file = f"{{bed}}_{{segment}}",
-        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'] if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output,
+
     output:
         outliers = f"{output_dir}6.LFMM/{{bed}}_{{segment}}_lfmm_outliers.csv",
         #pvalues = f"{output_dir}6.LFMM/{{bed}}_{{segment}}_lfmm_pvalues.csv",
@@ -827,11 +833,12 @@ rule lfmm:
         threads: {threads}
         input:
             kmer_list_file : {input.kmer_list_file}
+            phenotype : {input.phenotype}
         params:
             bed : {params.bed}
-            phenotype : {params.phenotype}
-            samples : {params.samples}
             k: {params.k}
+            alpha : {params.alpha}
+            correction : {params.correction}
         output:
             outliers: {output.outliers}
         log:
@@ -844,8 +851,7 @@ rule lfmm:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        ## Rscript KIsS/kiss/snakemake_scripts/lfmm.R -e OUTPUT-KISS/3.TABLE2BED/output_file.0.bed -i OUTPUT-KISS/3.TABLE2BED/output_file.0.bim -a OUTPUT-KISS/3.TABLE2BED/output_file.0.fam  -p DATATEST/DATATEST/pheno.txt -x 2 -o TEST_outliers.csv -k OUTPUT-KISS/5.RANGES/output_file.0/1.txt
-        Rscript {KISS_SCRIPTS}/lfmm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {params.phenotype} 1>{log.output} 2>{log.error}
+        Rscript {KISS_SCRIPTS}/lfmm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {input.phenotype} -f {params.alpha} -c {params.correction} 1>{log.output} 2>{log.error}
         """
 
 
@@ -872,7 +878,7 @@ rule merge_lfmm:
     params:
         dir = f"{output_dir}6.LFMM/"
     output:
-        pvalues_combined = f"{output_dir}7.MERGED_LFMM/merged_lfmm_pvalues.csv",
+        outliers_combined = f"{output_dir}7.MERGED_LFMM/merged_lfmm_pvalues.csv",
     log:
         output = f"{output_dir}7.MERGED_LFMM/log/MERGED_PCADAPT.o",
         error = f"{output_dir}7.MERGED_LFMM/log/MERGED_PCADAPT.e",
@@ -883,7 +889,7 @@ rule merge_lfmm:
         Launching {rule}
         threads: {threads}
         output:
-            pvalues_combined: {output.pvalues_combined}
+            outliers_combined: {output.outliers_combined}
         log:
             output: {log.output}
             error: {log.error}
@@ -893,7 +899,7 @@ rule merge_lfmm:
     shell:
         """
         (cd {params.dir}
-        echo {output.pvalues_combined} 
+        cat *_lfmm_outliers.csv > {output.outliers_combined}  
         ) 1>{log.output} 2>{log.error}
         """
 
@@ -905,7 +911,7 @@ rule outliers_lfmm_position:
     """
     threads: get_threads('outliers_lfmm_position', 1)
     input:
-        outliers = rules.merge_lfmm.output.pvalues_combined,
+        outliers = rules.merge_lfmm.output.outliers_combined,
         positions = rules.merge_kmer_position.output.combined
     params:
         dir = f"{output_dir}11.OUTLIERS_LFMM_POSITION"
@@ -935,8 +941,6 @@ rule outliers_lfmm_position:
         """
         python3 {KISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
         """
-
-
 
 
 onsuccess:
