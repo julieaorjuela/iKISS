@@ -17,9 +17,11 @@ pheno = Path(pheno).resolve()
 name_pheno = PurePosixPath(pheno).stem
 dir_pheno = PurePosixPath(pheno).parent
 
-outfile = args.output_file
-ext='.ipynb'
-outfile = f"{Path(outfile).resolve()}{ext}"
+jupyter = args.output_file
+jupyter = f"{Path(jupyter).resolve()}"
+name_jupyter = PurePosixPath(jupyter).stem
+dir_jupyter = PurePosixPath(jupyter).parent
+csv = f"{dir_jupyter}/{name_jupyter}.csv"
 
 texte = f"""\
 # PCA from phenotype 
@@ -50,7 +52,7 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 texte = f"""\
 Phenotype file loading by pandas """
 code = f"""\
-df = pd.read_csv(pheno, delimiter='\t', header=0)
+df = pd.read_csv(pheno, delimiter='\\t', header=0)
 df.head() """
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
@@ -170,7 +172,7 @@ inertie = pd.DataFrame(pca.explained_variance_ratio_, columns=['Inertie'])
 inertie['label'] = np.round(pca.explained_variance_ratio_.cumsum() * 100, 2)
 inertie['Dimension'] = range(0, pca.explained_variance_ratio_.shape[0])
 ndim = 8
-fig4 = plt.figure(figsize=(24, 24)) 
+fig4 = plt.figure(figsize=(6,4),dpi=120)
 
 sns.set_style("whitegrid")
 g = sns.barplot(x="Dimension", y='Inertie',
@@ -200,6 +202,14 @@ dfPCA = pd.DataFrame(data=modelPCA.transform(x), columns=[f'Dim{{str(x+1)}}' for
 dfPCA['accession_id'] = df['accession_id'].values
 dfPCA['group'] = df['group'].values
 dfPCA.head()"""
+nb['cells'].append(nbf.v4.new_markdown_cell(texte))
+nb['cells'].append(nbf.v4.new_code_cell(code))
+
+
+texte = f"""\
+Saving csv file with PCA dimensions obtained by sample (id and group columns are added)"""
+code = f"""\
+dfPCA.to_csv("{csv}", index=False, sep = '\\t', header=True)"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
@@ -254,20 +264,29 @@ sns.heatmap(pd.DataFrame(modelPCA.components_, columns=X.columns),
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
+
 texte = f"""\
 # Biplot """
 
 code = f"""\
-# get PC scores
-df = X
-df_st =  StandardScaler().fit_transform(df)  
-pd.DataFrame(df_st, columns=df.columns).head(2)
+loadings = pca.components_
+num_pc = pca.n_features_
+pc_list = ["PC"+str(i) for i in list(range(1, num_pc+1))]
+loadings_df = pd.DataFrame.from_dict(dict(zip(pc_list, loadings)))
+#loadings_df['variable'] = df.columns.values
+#loadings_df = loadings_df.set_index('variable')
+loadings_df"""
+nb['cells'].append(nbf.v4.new_markdown_cell(texte))
+nb['cells'].append(nbf.v4.new_code_cell(code))
 
-pca_out = PCA().fit(df_st)
 
-# get 2D biplot
+texte = f"""\
+### plotting variable forces in PCA"""
+
+code = f"""\
+plt.rcParams.update({{'font.size': 12}})
 from bioinfokit.visuz import cluster
-cluster.biplot(cscore=X_new, 
+fig8 = cluster.biplot(cscore=x, 
                loadings=loadings, 
                labels=df.columns.values, 
                var1=round(pca.explained_variance_ratio_[0]*100, 2),
@@ -281,5 +300,5 @@ cluster.biplot(cscore=X_new,
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
-with open(outfile, 'w') as f:
+with open(jupyter, 'w') as f:
     nbf.write(nb, f)

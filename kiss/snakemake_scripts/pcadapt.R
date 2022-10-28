@@ -117,11 +117,11 @@ acp <- read.pcadapt(s, type = "lfmm")
 #print(str(acp))
 #colnames(acp)
 
-# TODO : sortir le nb de axes dans les params du fichier config
 pcadapt = pcadapt(input = acp, K = nb_axes_pca)
 # summary PCA
 # print ("====================> pcadapt SUMMARY")
 # summary(pcadapt)
+attributes(pcadapt)
 
 ########################## PLOTS ##############################
 # Screen plot
@@ -145,7 +145,7 @@ plot(pcadapt, option = "stat.distribution")
 ########################## LOADINGS ##############################
 pcadapt_cw <- pcadapt(acp, K = nb_axes_pca, method = "componentwise")
 
-plot(pcadapt_cw, option = "stat.distribution", K = 2)
+plot(pcadapt_cw, option = "stat.distribution", K = nb_axes_pca)
 dev.off()
 
 # showing loadings, recovery pvalues matrix
@@ -171,24 +171,24 @@ outliersBH0.05 = which(padj < alpha)
 ### Association between PCs and outliers
 ## get.pc returns a data frame such that each row contains the index of the genetic
 ## marker and the principal component the most correlated with it. => thanks @tram
-snp_pc = get.pc(pcadapt, outliersBH0.05)
+kmer_pc = get.pc(pcadapt, outliersBH0.05)
 #print ("====================> BUGGGGG")
-#print(head(snp_pc))
-#print(length(snp_pc$SNP))
-#print(head(snp_pc$SNP))
+#print(head(kmer_pc))
+#print(length(kmer_pc$SNP))
+#print(head(kmer_pc$SNP))
 
-#adding kmer name into snp_pc before merge
+#adding kmer name into kmer_pc before merge
 #print ("====================> KMERS LIST")
 #print (colnames(acp)[2])
 klist = list()
-for (i in 1:length(snp_pc$SNP))
-  klist <- append(klist, colnames(acp)[snp_pc$SNP[i]])
-  #print (colnames(acp)[snp_pc$SNP[i]])
+for (i in 1:length(kmer_pc$SNP))
+  klist <- append(klist, colnames(acp)[kmer_pc$SNP[i]])
+  #print (colnames(acp)[kmer_pc$SNP[i]])
 #print(klist)
 #print(length(klist))
 
-snp_pc$klist <- klist
-#print(head(snp_pc))
+kmer_pc$klist <- klist
+#print(head(kmer_pc))
 
 ####### recovey pvalues matrix !!!
 # getting a output name to rescue pvalues and scores
@@ -212,14 +212,14 @@ names(df) = c("bedname", "segment_nb", "kmer_number","sequence","pvalue.X1","pva
 #print ("====================> LAST DF OUTLIERS")
 #print (head(df))
 
-# changing names to col of snp_pc
-#names(snp_pc) = c("kmer_index","PC")
+# changing names to col of kmer_pc
+#names(kmer_pc) = c("kmer_index","PC")
 #print ("====================> LAST DF PC")
-names(snp_pc) = c("kmer_number","PC", "sequence" )
-#print (head(snp_pc))
+names(kmer_pc) = c("kmer_number","PC", "sequence" )
+#print (head(kmer_pc))
 
 # merging by sequence
-mergedf <- merge(df, snp_pc , by="sequence")
+mergedf <- merge(df, kmer_pc , by="sequence")
 #print ("====================> LAST DF mergedf")
 names(mergedf) = c("sequence", "bedname", "segment_nb", "kmer_number","pvalue.X1","pvalue.X2", "kmer_number_index_get.pc", "PC")
 #print (head(mergedf))
