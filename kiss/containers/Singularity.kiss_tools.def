@@ -1,5 +1,5 @@
 Bootstrap: docker
-From: ubuntu:20.04
+From: ubuntu:22.04
 
 %labels
 maintainer julie orjuela
@@ -14,10 +14,11 @@ apt-get -y install libz-dev libbz2-dev libncurses5-dev autoconf autotools-dev cu
 apt install -y software-properties-common
 
 #add-apt-repository ppa:ubuntu-toolchain-r/test
-echo "deb http://dk.archive.ubuntu.com/ubuntu/ xenial main" >> /etc/apt/sources.list
-echo "deb http://dk.archive.ubuntu.com/ubuntu/ xenial universe" >> /etc/apt/sources.list
+#echo "deb http://dk.archive.ubuntu.com/ubuntu/ xenial main" >> /etc/apt/sources.list
+#echo "deb http://dk.archive.ubuntu.com/ubuntu/ xenial universe" >> /etc/apt/sources.list
+
 apt-get update
-apt-get -y install gcc-4.9
+apt-get -y install gcc
 apt-get upgrade libstdc++6
 apt-get -y dist-upgrade
 
@@ -96,10 +97,11 @@ python3 -m pip install xarray dataclasses Chunk numpy pandas argparse random2 pa
     mv bwa-mem2-2.0pre2_x64-linux bwa-mem2-2.0
 
 # BWA version v0.7.17
-    wget https://github.com/lh3/bwa/releases/download/v0.7.17/bwa-0.7.17.tar.bz2
-    tar jxf bwa-0.7.17.tar.bz2
-    cd bwa-0.7.17
-    make
+#    wget https://github.com/lh3/bwa/releases/download/v0.7.17/bwa-0.7.17.tar.bz2
+#    tar jxf bwa-0.7.17.tar.bz2
+#    cd bwa-0.7.17
+#    make
+
 
 %environment
      export PATH=/kmer_gwas/bin:/kmer_gwas/external_programs:/samtools-1.10:/seqtk-1.3:/bwa-mem2-2.0:/bwa-0.7.17:$PATH
