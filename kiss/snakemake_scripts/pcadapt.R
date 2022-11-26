@@ -36,7 +36,15 @@ option_list <- list(
   make_option(c("-x", "--pcaAxes"),
               type = "character",
               default = 2,
-              help = "axes in PCA, 2 by default")
+              help = "axes in PCA, 2 by default"),
+  make_option(c("-c", "--correction"),
+              type = "character",
+              default = "FDR",
+              help = "correction method to extrac kmers outliers"),
+  make_option(c("-f", "--alpha"),
+              type = "double",
+              default = 0.1,
+              help = "alpha cutoff for outlier detection")
 )
 
 ##### RETRIEVEING PARAMS from optparse #####
@@ -52,6 +60,8 @@ out <- myArgs$outFilePath
 samples_file <- myArgs$samplesFile
 kmer_list <- myArgs$kmerList
 nb_axes_pca <- strtoi(myArgs$pcaAxes, base=0L)
+alpha <- myArgs$alpha
+correction <- myArgs$correction
 
 # controling parametters
 if(is.null(out)) out <- paste0(gsub("(^.*)\\..*$", "\\1", bedFile), "_pca.csv")
@@ -63,7 +73,7 @@ if (is.null(samples_file)) stop("give samples file to PCAdapt. Run program with 
 # loading R packages
 library("BEDMatrix")
 library("pcadapt")
-library("seqRFLP")
+#library("seqRFLP")
 library("stringr")
 library("qvalue")
 
@@ -157,21 +167,34 @@ length(pcadapt_cw$pass)
 # attibutes de l'objet pcadapt
 #print (str(pcadapt))
 
-#### Benjamini-Hochberg Procedure lower than 5%: OUI
-padj = p.adjust(pcadapt$pvalues,method="BH")
+pvalues=pcadapt$pvalues
 
-#print ("====================> PADJ")
-#print (head(padj))
-alpha = 0.05
-outliersBH0.05 = which(padj < alpha)
-#print ("====================> OUTLIERSBH0.5")
-#print (head(outliersBH0.05))
-#length(outliersBH0.05)
+## Choosing a cutoff for outlier detection
+if (correction == 'BONFERONNI')
+  {
+  ## E.3. Bonferroni correction
+  padj <- p.adjust(pvalues, method="bonferroni")
+  alpha <- alpha
+  outliers <- which(padj < alpha)
+  }
+if (correction == 'BH') {
+  ## E.2. Benjamini-Hochberg Procedure
+  padj <- p.adjust(pvalues, method="BH")
+  #print (head(padj))
+  alpha <- alpha
+  outliers <- which(padj < alpha)
+}
+if (correction == 'FDR') {
+  ## E.1. q-values
+  qval <- qvalue(pvalues)$qvalues
+  alpha <- alpha
+  outliers <- which(qval < alpha)
+}
 
 ### Association between PCs and outliers
 ## get.pc returns a data frame such that each row contains the index of the genetic
 ## marker and the principal component the most correlated with it. => thanks @tram
-kmer_pc = get.pc(pcadapt, outliersBH0.05)
+kmer_pc = get.pc(pcadapt, outliers)
 #print ("====================> BUGGGGG")
 #print(head(kmer_pc))
 #print(length(kmer_pc$SNP))
@@ -224,6 +247,9 @@ mergedf <- merge(df, kmer_pc , by="sequence")
 names(mergedf) = c("sequence", "bedname", "segment_nb", "kmer_number","pvalue.X1","pvalue.X2", "kmer_number_index_get.pc", "PC")
 #print (head(mergedf))
 #print (colnames(mergedf))
+
+# remove some columns
+#selected_df = selected_df.drop(['Unnamed: 0'], axis=1)
 
 ### Writing kmer name, sequence and pvalue file from all kmers in segment
 write.table(df, filepvalues, quote = FALSE, sep="\t")

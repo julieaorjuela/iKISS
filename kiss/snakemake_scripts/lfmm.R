@@ -92,9 +92,9 @@ phenotype = read.delim(phenotype_file, sep = '\t', header = TRUE)
 phenotype = na.omit(phenotype)
 #print(phenotype)
 
-print (alpha)
+print(alpha)
 print(nb_axes_pca)
-print (correction)
+print(correction)
 
 ############# genotype ##############
 # les genotypes correspond à la table de presence/absence des kmers
@@ -121,7 +121,6 @@ pvalues <- asso.lffm$calibrated.pvalue
 #attributes(mod.lfmm)
 #print(head(mod.lfmm$B)) # kmers sequences are here
 
-
 ## Choosing a cutoff for outlier detection
 if (correction == 'BONFERONNI')
   {
@@ -132,25 +131,34 @@ if (correction == 'BONFERONNI')
   }
 if (correction == 'BH') {
   ## E.2. Benjamini-Hochberg Procedure
-  padj = p.adjust(pvalues, method="BH")
+  padj <- p.adjust(pvalues, method="BH")
   #print (head(padj))
-  alpha = alpha
-  outliers = which(padj < alpha)
+  alpha <- alpha
+  outliers <- which(padj < alpha)
 }
 if (correction == 'FDR') {
   ## E.1. q-values
   qval <- qvalue(pvalues)$qvalues
   alpha <- alpha
   outliers <- which(qval < alpha)
+  ### Error in smooth.spline(lambda, pi0, df = smooth.df) :
+  ### missing or infinite values in inputs are not allowed
+  ### Calls: qvalue -> pi0est -> smooth.spline
 }
 
+print("================outliers==============")
+print(head(outliers))
+## RELATED TO scan(kmer_list) => its not same kmer_number of .bim
+#[1]  16  74  90  99 110 195
+
+print("===============asso lffm==================")
 # recovery kmers sequence by using index
-#head(mod.lfmm$B)
+head(mod.lfmm$B)
 outliers_kmers = asso.lffm$B[outliers,]
 print(head(outliers_kmers))
 
-print("le nb de kmers outliers :")
-print (length(outliers_kmers))
+print("=========le nb de kmers outliers ==================")
+print(length(outliers_kmers))
 #typeof(outliers_kmers)
 #attributes(outliers_kmers)
 
@@ -171,8 +179,10 @@ segment_nb = ss[[1]][3]
 filename_vector = rep(c(short_bed_name),times=(length(outliers)))
 segment_vector = rep(c(segment_nb),times=(length(outliers)))
 
-# doing a dataframe containing the sequence of kmer, number and file origin as well as pvalues info, use to output
-df = data.frame(filename_vector, segment_vector, outliers, outliers_kmers )
+# doing a dataframe containing the sequence of kmer and file origin as well as pvalues info, use to output
+#df = data.frame(filename_vector, segment_vector, outliers, outliers_kmers )
+df = data.frame(filename_vector, segment_vector, outliers_kmers )
+names(df) <- NULL
 print(head(df))
 
 write.table(df, out, quote = FALSE, sep="\t")
