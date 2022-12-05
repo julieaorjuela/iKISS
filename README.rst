@@ -77,10 +77,14 @@ Running test with a datatest from KIsS_utilities in a repertory TEST
 
 Launching suggested command line done by KIsS, in CLUSTER mode : 
 
+Please run command line 'kiss create_cluster_config' before the first run and modify theads, ram, node and computer ressources. 
+KIsS do a copy of cluster_config.yaml file into your home "/home/$USER/.config/kiss/cluster_config.yaml"
+
+   
 .. code-block:: bash
 
    kiss run_cluster --help
-   kiss run_cluster --config TEST/data_test_config.yaml
+   kiss create_cluster_config
 
 If singularity was selected in installation of KIsS, it could be needed to give argument --singularity-args \"--bind $HOME\" to Snakemake, by using :
 
@@ -90,7 +94,6 @@ If singularity was selected in installation of KIsS, it could be needed to give 
    kiss run_cluster -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
    # @IFB
    kiss run_cluster -c TEST/data_test_config.yaml --singularity-args \" --bind /shared:/shared \"
-
 
 
 **Important Note** : In i-Trop cluster, run KIsS using ONLY a node, data has to be in "/scratch" of chosen node. Use `nodelist : nodeX` parametter inside of cluster_config.yaml file.
