@@ -195,7 +195,7 @@ def test_install(data_dir):
     data_dir = Path(data_dir)
     data_config_path = data_dir.joinpath("data_test_config.yaml")
     data_dir.mkdir(parents=True, exist_ok=True)
-    txt =  KISS_CONFIG_PATH.open("r").read().replace("./DATADIR",f"{data_dir}").replace("./kiss_OUTPUT/",f"{data_dir}/kiss_OUTPUT/")
+    txt =  KISS_CONFIG_PATH.open("r").read().replace("./DATADIR",f"{data_dir}/DATATEST/").replace("./kiss_OUTPUT/",f"{data_dir}/kiss_OUTPUT/")
     data_config_path.open("w").write(txt)
 
     # download data
