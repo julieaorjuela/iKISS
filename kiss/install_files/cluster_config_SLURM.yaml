@@ -57,6 +57,28 @@ merge_pcadapt:
     mem-per-cpu : 5G
     partition : "supermem"
 
+outliers_pcadapt_position:
+    cpus-per-task : 2
+    mem-per-cpu : 5G
+    partition : "supermem"
+
+lfmm:
+    cpus-per-task : 8
+    mem-per-cpu : 10G
+    partition : "supermem"
+
+merge_lfmm:
+    cpus-per-task : 2
+    mem-per-cpu : 5G
+    partition : "supermem"
+
+outliers_lfmm_position:
+    outliers_pcadapt_position:
+    cpus-per-task : 2
+    mem-per-cpu : 5G
+    partition : "supermem"
+
+
 rule_graph:
     output : 'slurm_logs/stdout/{rule}/rule_graph.o'
     error : 'slurm_logs/error/{rule}/rule_graph.e'
