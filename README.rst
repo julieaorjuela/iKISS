@@ -17,7 +17,7 @@ About KIsS
 
 **KIsS (Kmer Inference sSelection)** is a snakemake pipeline able to decompose reads into kmers and extract kmers under selection. 
 
-KIsS uses KmersGWAS https://github.com/voichek/kmersGWAS and pcadapt https://cran.r-project.org/web/packages/pcadapt/readme/README.html to select genomics regions under selection.
+KIsS uses KmersGWAS https://github.com/voichek/kmersGWAS, pcadapt https://cran.r-project.org/web/packages/pcadapt/readme/README.html and lfmm https://bcm-uga.github.io/lfmm/articles/lfmm to select genomics regions under selection.
 
 Install dependances and clone KIsS 
 =============================================
@@ -143,10 +143,18 @@ Parameter KIsS steps using the section `WORKFLOW` and parametter it with the `PA
 
 In WORKFLOW section:
 
-      `KMERS_GWAS` step has to be activated by default. 
+   * `KMERS_GWAS` step has to be activated by default. 
 
-      `PCADAPT`, `LFMM` and `MAPPING` are optional. Active or deactive these steps using true or false.
+   * `PCADAPT`, `LFMM` and `MAPPING` are optional. Active or deactive these steps using true or false.
 
+
+**KMERS_GWAS** convert reads in kmers, filter them and create a format ready to use in population genomics!
+
+**PCADAPT** detects genetic markers (kmers here ^^) involved in biological adaptation and provides outlier detection based on Principal Component Analysis (PCA).
+
+**LFMM** is used by KIsS for testing correlations between kmers and environmental data.
+
+**MAPPING** can optionally be used to align kmers to a genomic reference (if it is available ! ).  
 
 .. code-block:: yaml
 
@@ -157,11 +165,16 @@ In WORKFLOW section:
       MAPPING: true
 
 
-
 1.2 PARAMS section
 --------------------
 
-In the PARAMS section, tools parameters can be modified.
+In the PARAMS section, tools parameters can be modified and adapted.
+
+
+KMERS_MODULE
+------------
+
+**KMERS_GWAS** module decompose reads into kmers and create a binary table of presence/absence of kmers. This table can be filter to use only most informative kmers into the populations. PLINK format outfiles are obtained in this module.
 
 .. code-block:: yaml
 
@@ -176,7 +189,21 @@ In the PARAMS section, tools parameters can be modified.
          MIN_LIST_SIZE : 50000
 
 
+* KMER_SIZE is the lenght of kmers (should be between 15-31)
 
+* MAC is the minor allele count (min allowed appearance of a kmer) 
+
+* P is the minimum percent of appearance in each strand form
+
+* MAF is the minimum allele frequency
+
+* B is the number of kmers in each bed file, SPLIT_LIST_SIZE is the nb of kmers by bed file. MIN_LIST_SIZE indicates the minimal number of kmers allowed in the smaller bed file after splitting.
+
+
+PCADAPT
+-------
+
+**PCADAPT** detects kmers involved in biological adaptation and provides outlier detection based on Principal Component Analysis (PCA)
 
 .. code-block:: yaml
 
@@ -188,13 +215,12 @@ In the PARAMS section, tools parameters can be modified.
          ALPHA : 0.05
 
 
-in the PCADAPT youu need to generate a `samples.txt` file (SAMPLES). 
+for PCADAPT, you need to generate a `samples.txt` file and give it to the **SAMPLES** key.
+This file contains two columns (tab delimitations) : `accession_id` and `phenotype_value`. 
 
-Samples file, given by user in SAMPLES key, contains two columns (tab delimitations) : `accession_id` and `phenotype_value`. 
+   *accession_id* contains exactly same name of samples in FASTQ. 
 
-- *accession_id* contains exactly same name of samples in READS. 
-
-- *phenotype_value* is a int and it contains group of sample (wild=1, cultivated=2 for example)
+   *phenotype_value* (int) contains sample group (wild=1, cultivated=2 for example)
 
 .. code-block:: bash
 
@@ -208,19 +234,35 @@ Samples file, given by user in SAMPLES key, contains two columns (tab delimitati
    Clone8	1
 
 
+
+LFMM
+-----
+
+**LFMM** is used by KIsS for testing correlations between kmers and environmental data.
+
 .. code-block:: yaml
 
    PARAMS:
       LFMM:
          K : 2
-         # PHENOTYPE_FILE is obligatory, if PHENOTYPE_PCA_ANALYSIS is false, lfmm is launched directly using it as phenotype to LFMM analysis. This file can be a PCA result
-         #PHENOTYPE_FILE: ''
          PHENOTYPE_FILE: "/home/orjuela/Documents/2022/KIsS/KISS_LFMM_INTEGRATION/DATATEST/DATATEST/pheno.txt"
-         # if PHENOTYPE_PCA_ANALYSIS is true, a PCA is done before run lfmm using the PHENOTYPE_FILE
          PHENOTYPE_PCA_ANALYSIS : false
-         # BONFERONNI, BH, FDR
          CORRECTION: 'BH'
          ALPHA : 0.05
+
+* K 
+
+* An **PHENOTYPE_FILE** is obligatory, if **PHENOTYPE_PCA_ANALYSIS** is false : LFMM is launched directly using it as phenotype to LFMM analysis. This file can be a PCA result.
+
+* if PHENOTYPE_PCA_ANALYSIS is true, a PCA is automatically done before run LFMM using the **PHENOTYPE_FILE**
+
+* CORRECTION of kmers outliers are obtained using BONFERONNI, BH, FDR model.
+
+* ALPHA 
+
+
+
+         #PHENOTYPE_FILE: ''
 
 
 .. code-block:: yaml
