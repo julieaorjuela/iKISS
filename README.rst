@@ -19,7 +19,7 @@ About KIsS
 
 KIsS uses KmersGWAS https://github.com/voichek/kmersGWAS, pcadapt https://cran.r-project.org/web/packages/pcadapt/readme/README.html and lfmm https://bcm-uga.github.io/lfmm/articles/lfmm to select genomics regions under selection.
 
-Install dependances and clone KIsS 
+1. Install dependances and clone KIsS 
 =============================================
 
 Check dependances for KIsS : python and singularity
@@ -41,8 +41,8 @@ In futur, KIsS will be available as a PyPI package, for now you have to install 
    python3 -m pip install -e .
 
 
-Installing KIsS in cluster mode
-=============================================
+1.1 Installing KIsS in cluster mode
+-----------------------------------
 
 Install KIsS in cluster mode using **singularity** container from kiss_utilities https://itrop.ird.fr/kiss_utilities/
 
@@ -52,8 +52,8 @@ Install KIsS in cluster mode using **singularity** container from kiss_utilities
    kiss install_cluster --scheduler slurm --env singularity
    
 
-Installing KIsS in local mode 
-=============================================
+1.2 Installing KIsS in local mode 
+-----------------------------------
 
 .. code-block:: bash
 
@@ -61,7 +61,7 @@ Installing KIsS in local mode
    kiss install_local
 
 
-Running a datatest
+2. Running a datatest
 =============================================
 
 Running test with a datatest from KIsS_utilities in a repertory TEST
@@ -72,8 +72,8 @@ Running test with a datatest from KIsS_utilities in a repertory TEST
    kiss test_install -d TEST
 
 
-In CLUSTER mode
------------------
+2.1 In CLUSTER mode
+-------------------
 
 Launching suggested command line done by KIsS, in CLUSTER mode : 
 
@@ -96,7 +96,7 @@ If singularity was selected in installation of KIsS, it could be needed to give 
 **Important Note** : In i-Trop cluster, run KIsS using ONLY a node, data has to be in "/scratch" of chosen node. Use `nodelist : nodeX` parametter inside of cluster_config.yaml file.
 
 
-In LOCAL mode
+2.2 In LOCAL mode
 -----------------
 
 launching suggested command line done by KIsS, in LOCAL mode: 
@@ -113,11 +113,11 @@ In local mode, its possible to allocate threads to some rules using `--set-threa
     kiss run_local -t 8 -c TEST/data_test_config.yaml --set-threads kmers_gwas_per_sample=4 mapping_kmers=2 filter_bam=2 kmer_position_from_bam=4 pcadapt=2 extract_kmers_from_bed=2
 
 
-Running your data
+3. Running your data
 ========================
 
 
-1. Adapt config.yaml
+3.1. Adapt config.yaml
 ------------------------
 
 Before to run KIsS, adapt `config.yaml` by using : 
@@ -136,7 +136,7 @@ Adapt `config.yaml` file with path to fastq files (FASTQ) and outfile (OUTPUT) i
       OUTPUT: './OUTPUT-KISS/'
 
 
-1.1 WORKFLOW section
+3.1.1 WORKFLOW section
 --------------------
 
 Parameter KIsS steps using the section `WORKFLOW` and parametter it with the `PARAMS` sections. 
@@ -165,13 +165,13 @@ In WORKFLOW section:
       MAPPING: true
 
 
-1.2 PARAMS section
+3.1.2 PARAMS section
 --------------------
 
 In the PARAMS section, tools parameters can be modified and adapted.
 
 
-1.2.1 KMERS_MODULE
+=>1 KMERS_MODULE
 -------------------
 
 KMERS_GWAS module decompose reads into kmers and create a binary table of presence/absence of kmers. This table can be filter to use only most informative kmers into the populations. PLINK format outfiles are obtained in this module.
@@ -204,7 +204,7 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
 **MIN_LIST_SIZE** indicates the minimal number of kmers allowed in the smaller bed file after splitting
 
 
-1.2.2 PCADAPT
+=>2 PCADAPT
 --------------
 
 PCADAPT detects kmers involved in biological adaptation and provides outlier detection based on Principal Component Analysis (PCA)
@@ -240,7 +240,7 @@ This file contains two columns (tab delimitations) : accession_id and phenotype_
 
 
 
-1.2.3 LFMM
+=>3 LFMM
 ----------
 
 LFMM is used by KIsS for testing correlations between kmers and environmental data.
@@ -271,7 +271,7 @@ Kmers outliers are obtained using a **CORRECTION** of BONFERONNI, BH or FDR mode
 Modify the **ALPHA** cutoff for outlier detection
 
 
-1.2.4 MAPPING
+=>4 MAPPING
 -------------
 
 MAPPING section in PARAMS can optionally be used to align kmers to a genomic reference. It could give a idea of selected regions in a genome. 
@@ -304,7 +304,7 @@ Set options according of chosen mapper in the **OPTIONS** key.
 
 
 
-2. Adapt cluster_config.yaml
+3.2. Adapt cluster_config.yaml
 -------------------------------
 
 
@@ -354,14 +354,14 @@ Here you can quickly find KIsS snakemake rules list :
 * rules with a `*` can be parallelised.
 
 
-3. Running KIsS
+4. Running KIsS
 -------------------
 
 Run KIsS by `kiss run_local` or `kiss run_cluster` as explained in "Running a datatest" section.
 
 
 
-4. KIsS output
+5. KIsS output
 -------------------
 
 This is a overwiew of KIsS output directory:
