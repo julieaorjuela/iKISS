@@ -171,7 +171,7 @@ In WORKFLOW section:
 In the PARAMS section, tools parameters can be modified and adapted.
 
 
-=> 1 KMERS_MODULE
+=> 1. KMERS_MODULE
 -------------------
 
 KMERS_GWAS module decompose reads into kmers and create a binary table of presence/absence of kmers. This table can be filter to use only most informative kmers into the populations. PLINK format outfiles are obtained in this module.
@@ -204,7 +204,7 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
 **MIN_LIST_SIZE** indicates the minimal number of kmers allowed in the smaller bed file after splitting
 
 
-=> 2 PCADAPT
+=> 2. PCADAPT
 --------------
 
 PCADAPT detects kmers involved in biological adaptation and provides outlier detection based on Principal Component Analysis (PCA)
@@ -243,7 +243,7 @@ PCADAPT detects kmers involved in biological adaptation and provides outlier det
 **ALPHA**: modify the alpha cutoff for outlier detection
 
 
-=> 3 LFMM
+=> 3. LFMM
 ----------
 
 LFMM is used by KIsS for testing correlations between kmers and environmental data.
@@ -276,7 +276,7 @@ A PCA can reveal some 'structure' in the genotypic data and it could help you to
 **ALPHA**: modify the alpha cutoff for outlier detection
 
 
-=> 4 MAPPING
+=> 4. MAPPING
 -------------
 
 MAPPING section in PARAMS can optionally be used to align kmers to a genomic reference. It could give a idea of selected regions in a genome. 
