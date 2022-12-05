@@ -374,7 +374,7 @@ class KIsS(object):
             raise ValueError(f"CONFIG FILE CHECKING ERROR : FASTQ names and SAMPLES names are differents. Please check your samples file !")
             # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
 
-        # kmers_module is oblugatory and has to be activate,
+        # kmers_module is obligatory and has to be activate,
         if not bool(self.config['WORKFLOW']['KMERS_MODULE']):
             raise ValueError(
                 f"CONFIG FILE CHECKING ERROR : KMERS_MODULE is the minimal step you need to activate in the configuration file !! \n")
