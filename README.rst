@@ -455,7 +455,7 @@ Note : we recomended to remove 1.KMER_GWAS repertory after analysis.
 
 
 Authors
--------
+========
 
 Julie Orjuela (IRD)
 
