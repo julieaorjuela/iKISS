@@ -171,10 +171,10 @@ In WORKFLOW section:
 In the PARAMS section, tools parameters can be modified and adapted.
 
 
-KMERS_MODULE
-------------
+1.2.1 KMERS_MODULE
+-------------------
 
-**KMERS_GWAS** module decompose reads into kmers and create a binary table of presence/absence of kmers. This table can be filter to use only most informative kmers into the populations. PLINK format outfiles are obtained in this module.
+KMERS_GWAS module decompose reads into kmers and create a binary table of presence/absence of kmers. This table can be filter to use only most informative kmers into the populations. PLINK format outfiles are obtained in this module.
 
 .. code-block:: yaml
 
@@ -189,38 +189,43 @@ KMERS_MODULE
          MIN_LIST_SIZE : 50000
 
 
-* KMER_SIZE is the lenght of kmers (should be between 15-31)
+**KMER_SIZE** is the lenght of kmers (should be between 15-31)
 
-* MAC is the minor allele count (min allowed appearance of a kmer) 
+**MAC** is the minor allele count (min allowed appearance of a kmer) 
 
-* P is the minimum percent of appearance in each strand form
+**P** is the minimum percent of appearance in each strand form
 
-* MAF is the minimum allele frequency
+**MAF** is the minimum allele frequency
 
-* B is the number of kmers in each bed file, SPLIT_LIST_SIZE is the nb of kmers by bed file. MIN_LIST_SIZE indicates the minimal number of kmers allowed in the smaller bed file after splitting.
+**B** is the number of kmers in each bed file
+
+**SPLIT_LIST_SIZE** is the nb of kmers by bed file
+
+**MIN_LIST_SIZE** indicates the minimal number of kmers allowed in the smaller bed file after splitting
 
 
-PCADAPT
--------
+1.2.2 PCADAPT
+--------------
 
-**PCADAPT** detects kmers involved in biological adaptation and provides outlier detection based on Principal Component Analysis (PCA)
+PCADAPT detects kmers involved in biological adaptation and provides outlier detection based on Principal Component Analysis (PCA)
 
 .. code-block:: yaml
 
    PARAMS:        
       PCADAPT:
          K : 2
-         SAMPLES: "/home/orjuela/Documents/2022/KIsS/KISS_LFMM_INTEGRATION/DATATEST/DATATEST/samples.txt"
+         SAMPLES: "samples.txt"
          CORRECTION: 'FDR'
          ALPHA : 0.05
 
 
-for PCADAPT, you need to generate a `samples.txt` file and give it to the **SAMPLES** key.
-This file contains two columns (tab delimitations) : `accession_id` and `phenotype_value`. 
+For PCADAPT, you need to generate a *samples.txt* file and give it to the **SAMPLES** key.
 
-   *accession_id* contains exactly same name of samples in FASTQ. 
+This file contains two columns (tab delimitations) : accession_id and phenotype_value. 
 
-   *phenotype_value* (int) contains sample group (wild=1, cultivated=2 for example)
+   **accession_id** : contains exactly same name of samples in FASTQ. 
+
+   **phenotype_value** (int): contains sample group (wild=1, cultivated=2 for example)
 
 .. code-block:: bash
 
@@ -235,57 +240,71 @@ This file contains two columns (tab delimitations) : `accession_id` and `phenoty
 
 
 
-LFMM
------
+1.2.3 LFMM
+----------
 
-**LFMM** is used by KIsS for testing correlations between kmers and environmental data.
+LFMM is used by KIsS for testing correlations between kmers and environmental data.
 
 .. code-block:: yaml
 
    PARAMS:
       LFMM:
          K : 2
-         PHENOTYPE_FILE: "/home/orjuela/Documents/2022/KIsS/KISS_LFMM_INTEGRATION/DATATEST/DATATEST/pheno.txt"
+         PHENOTYPE_FILE: "pheno.txt"
          PHENOTYPE_PCA_ANALYSIS : false
          CORRECTION: 'BH'
          ALPHA : 0.05
 
-* K 
 
-* An **PHENOTYPE_FILE** is obligatory, if **PHENOTYPE_PCA_ANALYSIS** is false : LFMM is launched directly using it as phenotype to LFMM analysis. This file can be a PCA result.
+* K are the latent factors used in LFMM association analyses 
 
-* if PHENOTYPE_PCA_ANALYSIS is true, a PCA is automatically done before run LFMM using the **PHENOTYPE_FILE**
+* An **PHENOTYPE_FILE** is obligatory in LFMM analysis.
 
-* CORRECTION of kmers outliers are obtained using BONFERONNI, BH, FDR model.
+* A PCA can reveal some 'structure' in the genotypic data and it could help you to fix K parametter. 
 
-* ALPHA 
+   If PHENOTYPE_PCA_ANALYSIS is true, KIsS automatically run PCA using the file given by user in the PHENOTYPE_FILE key. This PHENOTYPE_FILE can be a PCA result for example.
+
+   If PHENOTYPE_PCA_ANALYSIS is false, KIsS use directly the PHENOTYPE_FILE as 'phenotype' to LFMM analysis. Kmers are used as 'genotype' data. 
+
+* CORRECTION : kmers outliers are obtained using BONFERONNI, BH or FDR model.
+
+* ALPHA: is the alpha cutoff for outlier detection
 
 
+1.2.4 MAPPING
+-------------
 
-         #PHENOTYPE_FILE: ''
-
+MAPPING section in PARAMS can optionally be used to align kmers to a genomic reference. It could give a idea of selected regions in a genome. 
 
 .. code-block:: yaml
 
    PARAMS:
       MAPPING:
-         REF: '/home/orjuela/Documents/2022/KIsS/KISS_LFMM_INTEGRATION/DATATEST/DATATEST/ref/reference.fasta'
-         # type bwa-aln or bwa-mem2
+         REF: 'reference.fasta'
          MODE : bwa-aln
-         # If bwa-aln use "-a bwtsw" or "". If bwa-mem2 leaf empty
          INDEX_OPTIONS: ""
-         # if bwa-mem2 default parameters -A 1 -B 4; if bwa-aln -n [0.04] 2 diff by 30 pb
          OPTIONS : "-n 0.04"
 
 
-* Use a reference file (REF) in the `MAPPING/REF` section. 
+* Use a reference file in the **REF** section. 
 
-* Parametter `MODE` using  `bwa-aln` or `bwa-mem2` and set up  `INDEX_OPTIONS` according to the mapper you have chosen.
+* Parametter **MODE** using  *bwa-aln* or *bwa-mem2* 
 
-* Change options for mapper chosen in the `OPTIONS` key.
+* Set up the **INDEX_OPTIONS** according to the MODE you have chosen.
+
+   If *bwa-mem2* leaf empty
+   
+   If *bwa-aln* "-a bwtsw" or "" 
+
+* Set options according of chosen mapper in the `OPTIONS` key. 
+
+   If *bwa-mem2* default parameters -A 1 -B 4;
+   
+   If *bwa-aln* -n 0.04
 
 
-2. adapt cluster_config.yaml
+
+2. Adapt cluster_config.yaml
 -------------------------------
 
 
@@ -314,6 +333,7 @@ Inside `cluster_config.yaml`, adapt partition to your favorite cluster and chang
 
 
 RULES  
+-----
 
 Here you can quickly find KIsS snakemake rules list : 
 
