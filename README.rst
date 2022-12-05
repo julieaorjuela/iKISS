@@ -10,7 +10,7 @@
     :depth: 2
 
 
-**Homepage:** https://forge.ird.fr/diade/orjuela_kiss
+**Homepage:** https://forge.ird.fr/diade/KIsS
 
 About KIsS 
 ===============
@@ -139,13 +139,13 @@ Adapt `config.yaml` file with path to fastq files (FASTQ) and outfile (OUTPUT) i
 3.1.1 WORKFLOW section
 --------------------
 
-Parameter KIsS steps using the section `WORKFLOW` and parametter it with the `PARAMS` sections. 
+Parameter KIsS steps using the section WORKFLOW and parametter it with the PARAMS sections. 
 
 In WORKFLOW section:
 
-   * `KMERS_GWAS` step has to be activated by default. 
+   KMERS_GWAS step has to be activated by default. 
 
-   * `PCADAPT`, `LFMM` and `MAPPING` are optional. Active or deactive these steps using true or false.
+   PCADAPT, LFMM and MAPPING are optional. Active or deactive these steps using true or false.
 
 
 **KMERS_GWAS** convert reads in kmers, filter them and create a format ready to use in population genomics!
@@ -171,7 +171,7 @@ In WORKFLOW section:
 In the PARAMS section, tools parameters can be modified and adapted.
 
 
-=>1 KMERS_MODULE
+=> 1 KMERS_MODULE
 -------------------
 
 KMERS_GWAS module decompose reads into kmers and create a binary table of presence/absence of kmers. This table can be filter to use only most informative kmers into the populations. PLINK format outfiles are obtained in this module.
@@ -204,7 +204,7 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
 **MIN_LIST_SIZE** indicates the minimal number of kmers allowed in the smaller bed file after splitting
 
 
-=>2 PCADAPT
+=> 2 PCADAPT
 --------------
 
 PCADAPT detects kmers involved in biological adaptation and provides outlier detection based on Principal Component Analysis (PCA)
@@ -219,9 +219,9 @@ PCADAPT detects kmers involved in biological adaptation and provides outlier det
          ALPHA : 0.05
 
 
-For PCADAPT, you need to generate a *samples.txt* file and give it to the **SAMPLES** key.
+**K** : number K of principal components
 
-This file contains two columns (tab delimitations) : accession_id and phenotype_value. 
+**SAMPLES** : you need to generate a *samples.txt* file.  This file contains two columns (tab delimitations) : accession_id and phenotype_value. It will be used by PCADAPT.
 
    **accession_id** : contains exactly same name of samples in FASTQ. 
 
@@ -238,9 +238,12 @@ This file contains two columns (tab delimitations) : accession_id and phenotype_
    Clone4	1
    Clone8	1
 
+**CORRECTION**: kmers outliers are obtained using a correction of BONFERONNI, BH or FDR model.
+
+**ALPHA**: modify the alpha cutoff for outlier detection
 
 
-=>3 LFMM
+=> 3 LFMM
 ----------
 
 LFMM is used by KIsS for testing correlations between kmers and environmental data.
@@ -258,20 +261,22 @@ LFMM is used by KIsS for testing correlations between kmers and environmental da
 
 **K** are the latent factors used in LFMM association analyses 
 
-An **PHENOTYPE_FILE** is obligatory in LFMM analysis.
+**PHENOTYPE_FILE**: an phenotype file is obligatory in LFMM analysis. You can give to KIsS PCA results, climate variables, etc.
 
 A PCA can reveal some 'structure' in the genotypic data and it could help you to fix K parametter. 
 
-   If **PHENOTYPE_PCA_ANALYSIS** is true, KIsS automatically run PCA using the file given by user in the PHENOTYPE_FILE key. This PHENOTYPE_FILE can be a PCA result for example.
+**PHENOTYPE_PCA_ANALYSIS** 
 
-   If **PHENOTYPE_PCA_ANALYSIS** is false, KIsS use directly the PHENOTYPE_FILE as 'phenotype' to LFMM analysis. Kmers are used as 'genotype' data. 
+   * If **PHENOTYPE_PCA_ANALYSIS** is true, KIsS automatically run PCA using the file given by user in the PHENOTYPE_FILE key. This PHENOTYPE_FILE can be a PCA result for example.
 
-Kmers outliers are obtained using a **CORRECTION** of BONFERONNI, BH or FDR model.
+   * If **PHENOTYPE_PCA_ANALYSIS** is false, KIsS use directly the PHENOTYPE_FILE as 'phenotype' to LFMM analysis. Kmers are used as 'genotype' data. 
 
-Modify the **ALPHA** cutoff for outlier detection
+**CORRECTION**: kmers outliers are obtained using a correction of BONFERONNI, BH or FDR model.
+
+**ALPHA**: modify the alpha cutoff for outlier detection
 
 
-=>4 MAPPING
+=> 4 MAPPING
 -------------
 
 MAPPING section in PARAMS can optionally be used to align kmers to a genomic reference. It could give a idea of selected regions in a genome. 
@@ -301,7 +306,6 @@ Set options according of chosen mapper in the **OPTIONS** key.
    If *bwa-mem2* default parameters -A 1 -B 4;
    
    If *bwa-aln* -n 0.04
-
 
 
 3.2. Adapt cluster_config.yaml
@@ -340,151 +344,123 @@ Here you can quickly find KIsS snakemake rules list :
 .. code-block:: bash
 
    rule kmers_gwas_per_sample *
-   rule kmers_to_use 
+   rule kmers_to_use
    rule kmers_table
    rule extract_kmers_from_bed
    rule index_ref
-   rule mapping_kmers *
+   rule mapping_kmers
    rule filter_bam *
    rule kmer_position_from_bam *
-   rule merge_kmer_position 
-   rule pcadapt *
+   rule merge_kmer_position
+   rule pcadapt * 
    rule merge_pcadapt
+   rule outliers_pcadapt_position
+   rule get_pca_from_phenotype
+   rule lfmm * 
+   rule merge_lfmm
+   rule outliers_lfmm_position
+
 
 * rules with a `*` can be parallelised.
 
 
 4. Running KIsS
--------------------
+================
 
 Run KIsS by `kiss run_local` or `kiss run_cluster` as explained in "Running a datatest" section.
 
 
 
 5. KIsS output
--------------------
+================
 
 This is a overwiew of KIsS output directory:
 
 .. code-block:: bash
 
-   
-   OUTPUT-KISS/
-   ├── 1.KMERS_GWAS
-   │   ├── Clone12
-   │   │   ├── Clone12_files.txt
-   │   │   ├── Clone12_kmc3_all.kmc_pre
-   │   │   ├── Clone12_kmc3_all.kmc_suf
-   │   │   ├── Clone12_kmc3_canon.kmc_pre
-   │   │   ├── Clone12_kmc3_canon.kmc_suf
-   │   │   ├── Clone12_kmers_with_strand
-   │   │   └── log
-   │   │       ├── Clone12_KMERS_GWAS.e
-   │   │       └── Clone12_KMERS_GWAS.o
-   │   ├── Clone14
-   │   └── Clone8
-   ├── 2.KMERS_TABLE
-   │   ├── kmers_list_paths.txt
-   │   ├── kmers_table.names
-   │   ├── kmers_table.table
-   │   ├── kmers_to_use
-   │   ├── kmers_to_use.no_pass_kmers
-   │   ├── kmers_to_use.shareness
-   │   ├── kmers_to_use.stats.both
-   │   ├── kmers_to_use.stats.only_canonical
-   │   ├── kmers_to_use.stats.only_non_canonical
-   │   ├── log
-   │   │   ├── KMERS_TABLE.e
-   │   │   ├── KMERS_TABLE.o
-   │   │   ├── KMERS_TO_USE.e
-   │   │   └── KMERS_TO_USE.o
-   │   └── phenotype.pheno
-   ├── 3.TABLE2BED
-   │   ├── log
-   │   │   ├── TABLE2BED.e
-   │   │   └── TABLE2BED.o
-   │   ├── output_file.0.bed
-   │   ├── output_file.0.bim
-   │   └── output_file.0.fam
-   ├── 4.EXTRACT_FASTQ
-   │   ├── log
-   │   │   ├── output_file.0_EXTRACT_FASTQ.e
-   │   │   └── output_file.0_EXTRACT_FASTQ.o
-   │   └── output_file.0.fastq
-   ├── 5.RANGES
-   │   ├── log
-   │   │   ├── output_file.0_RANGES.e
-   │   │   └── output_file.0_RANGES.o
-   │   └── output_file.0
-   │       ├── 1.txt
-   │       ├── 2.txt
-   │       ├── 3.txt
-   │       └── 4.txt
-   ├── 6.PCADAPT
-   │   ├── log
-   │   │   ├── output_file.0_1_PCADAPT.e
-   ...
-   │   ├── output_file.0_1_outlier.BH0.05.pcadapt.csv
-   │   ├── output_file.0_1_outlier.BH0.05.pcadapt.pvalues
-   │   ├── output_file.0_1_outlier.BH0.05.pcadapt.rplot
-   │   ├── output_file.0_2_outlier.BH0.05.pcadapt.csv
-   │   ├── output_file.0_2_outlier.BH0.05.pcadapt.pvalues
-   │   ├── output_file.0_2_outlier.BH0.05.pcadapt.rplot
-   │   ├── output_file.0_3_outlier.BH0.05.pcadapt.csv
-   │   ├── output_file.0_3_outlier.BH0.05.pcadapt.pvalues
-   │   ├── output_file.0_3_outlier.BH0.05.pcadapt.rplot
-   │   ├── output_file.0_4_outlier.BH0.05.pcadapt.csv
-   │   ├── output_file.0_4_outlier.BH0.05.pcadapt.pvalues
-   │   └── output_file.0_4_outlier.BH0.05.pcadapt.rplot
-   ├── 7.MERGED_PCADAPT
-   │   ├── log
-   │   │   ├── MERGED_PCADAPT.e
-   │   │   └── MERGED_PCADAPT.o
-   │   └── merged_pcadapt.csv
-   ├── 8.MAPPING
-   │   ├── log
-   │   │   ├── output_file.0_vs_reference_F4MQ10.e
-   │   │   ├── output_file.0_vs_reference_F4MQ10.o
-   │   │   ├── output_file.0_vs_reference_MAPPING.e
-   │   │   ├── output_file.0_vs_reference_MAPPING.o
-   │   │   ├── reference_INDEXING.e
-   │   │   └── reference_INDEXING.o
-   │   ├── output_file.0_vs_reference.bam
-   │   ├── output_file.0_vs_reference_F4.bam
-   │   ├── output_file.0_vs_reference_F4MQ10.bam
-   │   ├── output_file.0_vs_reference_sorted.bam
-   │   ├── output_file.0_vs_reference_sorted.bam.bai
-   │   ├── output_file.0_vs_reference_sorted.bam.idxstats
-   │   ├── output_file.0_vs_reference_sorted.bam.stats
-   │   └── REF
-   │       ├── reference.fasta
-   │       ├── reference.fasta.0123
-   │       ├── reference.fasta.amb
-   │       ├── reference.fasta.ann
-   │       ├── reference.fasta.bwt.2bit.64
-   │       ├── reference.fasta.bwt.8bit.32
-   │       └── reference.fasta.pac
-   ├── 9.KMERPOSITION
-   │   ├── kmer_position_merged.txt
-   │   ├── log
-   │   │   ├── KMERPOSITION_MERGING.e
-   │   │   ├── KMERPOSITION_MERGING.o
-   │   │   ├── output_file.0_vs_reference_KMERPOSITION.e
-   │   │   └── output_file.0_vs_reference_KMERPOSITION.o
-   │   ├── output_file.0_vs_reference_KMERPOSITION.txt
-   │   └── output_file.0_vs_reference_TMPKMERPOSITION.txt
-   ├── BENCHMARK
-   └── config_corrected.yaml
+      OUTPUT-KISS/
+      ├── 1.KMERS_MODULE
+      │   ├── Clone1
+      │   │   ├── Clone1_files.txt
+      │   │   ├── Clone1_kmc3_all.kmc_pre
+      │   │   ├── Clone1_kmc3_all.kmc_suf
+      │   │   ├── Clone1_kmc3_canon.kmc_pre
+      │   │   ├── Clone1_kmc3_canon.kmc_suf
+      │   │   ├── Clone1_kmers_with_strand
+      │   ├── Clone2
+      │   └── CloneX
+      ├── 2.KMERS_TABLE
+      │   ├── kmers_table.names
+      │   ├── kmers_table.table
+      │   ├── kmers_to_use
+      │   ├── kmers_to_use.no_pass_kmers
+      │   ├── kmers_to_use.shareness
+      │   ├── kmers_to_use.stats.both
+      │   ├── kmers_to_use.stats.only_canonical
+      │   ├── kmers_to_use.stats.only_non_canonical
+      ├── 3.TABLE2BED
+      │   ├── output_file.0.bed
+      │   ├── output_file.0.bim
+      │   └── output_file.0.fam
+      ├── 4.EXTRACT_FASTQ
+      │   └── output_file.0.fastq.gz
+      ├── 5.RANGES
+      │   └── output_file.0
+      │       ├── 1.txt
+      │       ├── 2.txt
+      │       ├── 3.txt
+      │       ├── 4.txt
+      │       └── 5.txt
+      ├── 6.LFMM
+      │   ├── output_file.0_1_lfmm_outliers.csv
+      │   ├── output_file.0_1_lfmm.rplot.pdf
+      │   ├── output_file.0_2_lfmm_outliers.csv
+      │   ├── output_file.0_2_lfmm.rplot.pdf
+      │   ├── output_file.0_3_lfmm_outliers.csv
+      │   ├── output_file.0_3_lfmm.rplot.pdf
+      │   ├── output_file.0_4_lfmm_outliers.csv
+      │   ├── output_file.0_4_lfmm.rplot.pdf
+      │   ├── output_file.0_5_lfmm_outliers.csv
+      │   └── output_file.0_5_lfmm.rplot.pdf
+      ├── 6.PCADAPT
+      │   ├── output_file.0_1_BH0.05.pcadapt_outliers.csv
+      │   ├── output_file.0_1_BH0.05.pcadapt_pvalues.csv
+      │   ├── output_file.0_1_BH0.05.pcadapt.rplot.pdf
+      │   ├── output_file.0_1_BH0.05.pcadapt_scores.csv 
+      │   ├ ...   
+      ├── 7.MERGED_LFMM
+      │   └── merged_lfmm_pvalues.csv
+      ├── 7.MERGED_PCADAPT
+      │   ├── merged_pcadapt_outliers.csv
+      │   └── merged_pcadapt_pvalues.csv
+      ├── 8.MAPPING
+      │   ├── output_file.0_vs_reference.bam
+      │   ├── output_file.0_vs_reference_F4MQ10.bam
+      │   ├── output_file.0_vs_reference_sorted.bam
+      │   ├── output_file.0_vs_reference_sorted.bam.stats
+      │   └── REF
+      ├── 9.KMERPOSITION
+      │   └── output_file.0_vs_reference_KMERPOSITION.txt
+      ├── 10.MERGE_KMERPOSITION
+      │   ├── kmer_position_merged.txt
+      ├── 11.OUTLIERS_LFMM_POSITION
+      │   └── outliers_with_position.csv
+      ├── 11.OUTLIERS_PCADAPT_POSITION
+      │   └── outliers_with_position.csv
+      ├── BENCHMARK
+      └── config_corrected.yaml
 
 
 Note : we recomended to remove 1.KMER_GWAS repertory after analysis.
 
 
 Authors
-_______
+-------
 
-* Julie Orjuela (IRD)
-* Yves Vigouroux (IRD)
+Julie Orjuela (IRD)
+
+Yves Vigouroux (IRD)
+
 
 License
 =======
@@ -504,3 +480,5 @@ API and a lot of code was recycled from culebrONT project of SouthGreen platform
 .. |readthedocs| image:: https://pbs.twimg.com/media/E5oBxcRXoAEBSp1.png
    :target: https://culebront-pipeline.readthedocs.io/en/latest/
    :width: 400px
+
+
