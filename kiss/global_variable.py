@@ -1,9 +1,8 @@
 import sys
 from pathlib import Path
 
-#TODO : links
-DOCS = "https://kiss.readthedocs.io/en/latest/"
-url = "https://github.com/SouthGreenPlatform/kiss"
+DOCS = "https://forge.ird.fr/diade/KIsS/-/blob/master/README.rst"
+url = "https://forge.ird.fr/diade/KIsS"
 
 # Hack for build docs with unspecified path install
 args = str(sys.argv)
