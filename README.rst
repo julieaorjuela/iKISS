@@ -122,31 +122,79 @@ Running your data
 
 Before to run KIsS, adapt `config.yaml` by using : 
 
-
 .. code-block:: bash
 
    kiss create_config
 
 
-Adapt `config.yaml` file with path to fastq files (FASTQ) and reference file (REF) in the `DATA` section. 
-
-You need to generate a samples.txt (SAMPLES). 
+Adapt `config.yaml` file with path to fastq files (FASTQ) and outfile (OUTPUT) in the `DATA` section. 
 
 .. code-block:: yaml
 
    DATA:
       FASTQ: './DATATEST/fastq'
-      REF: './DATATEST/ref/reference.fasta'
-      SAMPLES: './DATATEST/samples.txt'
       OUTPUT: './OUTPUT-KISS/'
 
+
+1.1 WORKFLOW section
+--------------------
+
+Parameter KIsS steps using the section `WORKFLOW` and parametter it with the `PARAMS` sections. 
+
+In WORKFLOW section:
+
+      `KMERS_GWAS` step has to be activated by default. 
+
+      `PCADAPT`, `LFMM` and `MAPPING` are optional. Active or deactive these steps using true or false.
+
+
+.. code-block:: yaml
+
+   WORKFLOW:
+      KMERS_MODULE : true
+      PCADAPT : true
+      LFMM : true
+      MAPPING: true
+
+
+
+1.2 PARAMS section
+--------------------
+
+In the PARAMS section, tools parameters can be modified.
+
+.. code-block:: yaml
+
+   PARAMS:
+      KMERS_MODULE:
+         KMER_SIZE : 31
+         MAC : 2
+         P : 0.2
+         MAF : 0.05
+         B : 1000000 # nb kmers in each bed file
+         SPLIT_LIST_SIZE : 100000
+         MIN_LIST_SIZE : 50000
+
+
+
+
+.. code-block:: yaml
+
+   PARAMS:        
+      PCADAPT:
+         K : 2
+         SAMPLES: "/home/orjuela/Documents/2022/KIsS/KISS_LFMM_INTEGRATION/DATATEST/DATATEST/samples.txt"
+         CORRECTION: 'FDR'
+         ALPHA : 0.05
+
+
+in the PCADAPT youu need to generate a `samples.txt` file (SAMPLES). 
 
 Samples file, given by user in SAMPLES key, contains two columns (tab delimitations) : `accession_id` and `phenotype_value`. 
 
 - *accession_id* contains exactly same name of samples in READS. 
 
 - *phenotype_value* is a int and it contains group of sample (wild=1, cultivated=2 for example)
-
 
 .. code-block:: bash
 
@@ -160,31 +208,39 @@ Samples file, given by user in SAMPLES key, contains two columns (tab delimitati
    Clone8	1
 
 
-Parameter KIsS using the section WORKFLOW and PARAMS sections. 
+.. code-block:: yaml
 
-- In WORKFLOW section, `KMERS_GWAS` step is activated by default but MAPPING is optional (bwa_mem2). 
-
-- In the PARAMS section, tools parameters can be modified.
+   PARAMS:
+      LFMM:
+         K : 2
+         # PHENOTYPE_FILE is obligatory, if PHENOTYPE_PCA_ANALYSIS is false, lfmm is launched directly using it as phenotype to LFMM analysis. This file can be a PCA result
+         #PHENOTYPE_FILE: ''
+         PHENOTYPE_FILE: "/home/orjuela/Documents/2022/KIsS/KISS_LFMM_INTEGRATION/DATATEST/DATATEST/pheno.txt"
+         # if PHENOTYPE_PCA_ANALYSIS is true, a PCA is done before run lfmm using the PHENOTYPE_FILE
+         PHENOTYPE_PCA_ANALYSIS : false
+         # BONFERONNI, BH, FDR
+         CORRECTION: 'BH'
+         ALPHA : 0.05
 
 
 .. code-block:: yaml
 
-   WORKFLOW:
-      KMERS_GWAS : true
-      MAPPING: true
-
    PARAMS:
-      KMERS_GWAS:
-         kmer_size : 31
-         mac : 2
-         p : 0.2
-         maf : 0.05
-         b : 1000000 # nb kmers in each bed file
-         SPLIT_LIST_SIZE : 100000
-         MIN_LIST_SIZE : 50000
       MAPPING:
-         # bwa-mem2 default parameters
-         options : "-A 1 -B 4 "
+         REF: '/home/orjuela/Documents/2022/KIsS/KISS_LFMM_INTEGRATION/DATATEST/DATATEST/ref/reference.fasta'
+         # type bwa-aln or bwa-mem2
+         MODE : bwa-aln
+         # If bwa-aln use "-a bwtsw" or "". If bwa-mem2 leaf empty
+         INDEX_OPTIONS: ""
+         # if bwa-mem2 default parameters -A 1 -B 4; if bwa-aln -n [0.04] 2 diff by 30 pb
+         OPTIONS : "-n 0.04"
+
+
+* Use a reference file (REF) in the `MAPPING/REF` section. 
+
+* Parametter `MODE` using  `bwa-aln` or `bwa-mem2` and set up  `INDEX_OPTIONS` according to the mapper you have chosen.
+
+* Change options for mapper chosen in the `OPTIONS` key.
 
 
 2. adapt cluster_config.yaml
