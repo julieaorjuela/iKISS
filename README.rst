@@ -256,19 +256,19 @@ LFMM is used by KIsS for testing correlations between kmers and environmental da
          ALPHA : 0.05
 
 
-* K are the latent factors used in LFMM association analyses 
+**K** are the latent factors used in LFMM association analyses 
 
-* An **PHENOTYPE_FILE** is obligatory in LFMM analysis.
+An **PHENOTYPE_FILE** is obligatory in LFMM analysis.
 
-* A PCA can reveal some 'structure' in the genotypic data and it could help you to fix K parametter. 
+A PCA can reveal some 'structure' in the genotypic data and it could help you to fix K parametter. 
 
-   If PHENOTYPE_PCA_ANALYSIS is true, KIsS automatically run PCA using the file given by user in the PHENOTYPE_FILE key. This PHENOTYPE_FILE can be a PCA result for example.
+   If **PHENOTYPE_PCA_ANALYSIS** is true, KIsS automatically run PCA using the file given by user in the PHENOTYPE_FILE key. This PHENOTYPE_FILE can be a PCA result for example.
 
-   If PHENOTYPE_PCA_ANALYSIS is false, KIsS use directly the PHENOTYPE_FILE as 'phenotype' to LFMM analysis. Kmers are used as 'genotype' data. 
+   If **PHENOTYPE_PCA_ANALYSIS** is false, KIsS use directly the PHENOTYPE_FILE as 'phenotype' to LFMM analysis. Kmers are used as 'genotype' data. 
 
-* CORRECTION : kmers outliers are obtained using BONFERONNI, BH or FDR model.
+Kmers outliers are obtained using a **CORRECTION** of BONFERONNI, BH or FDR model.
 
-* ALPHA: is the alpha cutoff for outlier detection
+Modify the **ALPHA** cutoff for outlier detection
 
 
 1.2.4 MAPPING
@@ -286,17 +286,17 @@ MAPPING section in PARAMS can optionally be used to align kmers to a genomic ref
          OPTIONS : "-n 0.04"
 
 
-* Use a reference file in the **REF** section. 
+Use a reference file in the **REF** section. 
 
-* Parametter **MODE** using  *bwa-aln* or *bwa-mem2* 
+Parametter **MODE** using  *bwa-aln* or *bwa-mem2* 
 
-* Set up the **INDEX_OPTIONS** according to the MODE you have chosen.
+Set up the **INDEX_OPTIONS** according to the MODE you have chosen.
 
    If *bwa-mem2* leaf empty
    
    If *bwa-aln* "-a bwtsw" or "" 
 
-* Set options according of chosen mapper in the `OPTIONS` key. 
+Set options according of chosen mapper in the **OPTIONS** key. 
 
    If *bwa-mem2* default parameters -A 1 -B 4;
    
