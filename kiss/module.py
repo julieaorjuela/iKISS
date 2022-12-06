@@ -357,7 +357,7 @@ class KIsS(object):
             with open(path, "r") as phenotype_open:
                 for line in phenotype_open:
                     if not 'accession_id' in line:
-                        key, value = line.strip().split('\t')
+                        key, *value = line.strip().split('\t')
                         self.phenotype[key] = value
             print(self.phenotype)
             return self.phenotype
