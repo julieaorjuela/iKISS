@@ -357,9 +357,9 @@ class KIsS(object):
                     if not 'accession_id' in line:
                         key, group, *value = line.strip().split('\t')
                         self.phenotype[key] = group
-            print("PHENO")
+            #print("PHENO")
             #print(self.phenotype)
-            #return self.phenotype
+            return self.phenotype
 
 
         # pick fastq and extension
