@@ -73,7 +73,6 @@ merge_lfmm:
     partition : "supermem"
 
 outliers_lfmm_position:
-    outliers_pcadapt_position:
     cpus-per-task : 2
     mem-per-cpu : 5G
     partition : "supermem"
