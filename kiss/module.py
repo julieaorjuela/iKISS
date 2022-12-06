@@ -383,8 +383,8 @@ class KIsS(object):
         self.mapping_mode = get_mapping_mode(self.config['PARAMS']['MAPPING']['MODE'], ALLOW_MAPPING_MODE)
 
         # get dico with samples names as key and population as value.
-        self.samples = get_dico_samples_and_pop(self, self.get_config_value(section='PARAMS', subsection='PCADAPT', key='SAMPLES'))
         self.phenotype = get_dico_phenotype_and_pop(self, self.get_config_value(section='PARAMS', subsection='LFMM', key='PHENOTYPE_FILE'))
+        self.samples = get_dico_samples_and_pop(self, self.get_config_value(section='PARAMS', subsection='PCADAPT', key='SAMPLES'))
 
         # get samples name from reads files
         for elem in self.fastq_files_list:
