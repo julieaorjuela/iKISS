@@ -369,12 +369,10 @@ class KIsS(object):
         for elem in self.fastq_files_list:
             if '_R1' in elem :
                 fastq_name = Path(elem).stem.split('_R1')[0]
-                self.fastq_names_list
-                append(fastq_name)
+                self.fastq_names_list.append(fastq_name)
             if '_1' in elem or '_1' in elem:
                 fastq_name = Path(elem).stem.split('_1')[0]
-                self.fastq_names_list
-                append(fastq_name)
+                self.fastq_names_list.append(fastq_name)
 
 
         # comparing names from reads and names from samples.txt given by user
