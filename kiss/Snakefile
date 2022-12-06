@@ -76,7 +76,7 @@ def get_threads(rule, default):
 
 def output_final(wildcards):
     dico_final = {
-        #"kmer_module": f"{output_dir}3.TABLE2BED/"
+        "kmer_module": f"{output_dir}3.TABLE2BED/"
     }
     if config['WORKFLOW']['PCADAPT']:
         dico_final.update({
