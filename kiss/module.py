@@ -192,6 +192,7 @@ class KIsS(object):
         self.fastq_gzip = None
         self.ref = None
         self.samples = {}
+        self.phenotype = {}
         self.mapping_mode = 'bwa-aln'
 
         self.forward = ""
@@ -343,6 +344,25 @@ class KIsS(object):
             #print(self.samples)
             return self.samples
 
+
+        def get_dico_phenotype_and_pop(self, path):
+            # check of header
+            infile = open(path, 'r')
+            if not 'accession_id\tgroup' in infile.readline():
+                raise ValueError(
+                    f"PHENOTYPE_FILE CHECKING FAIL : Please add accession_id\tgroup in PHENOTYPE_FILE tabulated header !")
+            infile.close()
+
+            # populating self.samples
+            with open(path, "r") as phenotype_open:
+                for line in phenotype_open:
+                    if not 'accession_id' in line:
+                        key, value = line.strip().split('\t')
+                        self.phenotype[key] = value
+            print(self.phenotype)
+            return self.phenotype
+
+
         # pick fastq and extension
         self.fastq_files_list, fastq_files_list_ext = get_files_ext(self.get_config_value(section='DATA', key='FASTQ'), ALLOW_FASTQ_EXT)
         if not self.fastq_files_list:
@@ -364,6 +384,7 @@ class KIsS(object):
 
         # get dico with samples names as key and population as value.
         self.samples = get_dico_samples_and_pop(self, self.get_config_value(section='PARAMS', subsection='PCADAPT', key='SAMPLES'))
+        self.phenotype = get_dico_phenotype_and_pop(self, self.get_config_value(section='PARAMS', subsection='LFMM', key='PHENOTYPE_FILE'))
 
         # get samples name from reads files
         for elem in self.fastq_files_list:
@@ -379,11 +400,24 @@ class KIsS(object):
         if sorted(self.fastq_names_list) != sorted(list(self.samples.keys())) :
             #print(sorted(self.fastq_names_list))
             #print(sorted(list(self.samples.keys())))
+            print ("samples in FASTQ but not in SAMPLES")
             print(set(sorted(self.fastq_names_list)) - set(sorted(list(self.samples.keys()))))
-            print ("====")
+            print ("samples in SAMPLES but not in FASTQ")
             print(set(sorted(list(self.samples.keys()))) - set(sorted(self.fastq_names_list)))
             raise ValueError(f"CONFIG FILE CHECKING ERROR : FASTQ names and SAMPLES names are differents. Please check your samples file !")
             # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
+
+        # comparing names from reads and names from samples.txt given by user
+        if sorted(self.fastq_names_list) != sorted(list(self.phenotype.keys())) :
+            #print(sorted(self.fastq_names_list))
+            #print(sorted(list(self.samples.keys())))
+            print ("samples in FASTQ but not in PHENOTYPE")
+            print(set(sorted(self.fastq_names_list)) - set(sorted(list(self.phenotype.keys()))))
+            print ("samples in SAMPLES but not in PHENOTYPE")
+            print(set(sorted(list(self.phenotype.keys()))) - set(sorted(self.fastq_names_list)))
+            raise ValueError(f"CONFIG FILE CHECKING ERROR : FASTQ names and PHENOTYPE names are differents. Please check your phenotype file !")
+            # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
+
 
         # kmers_module is obligatory and has to be activate,
         if not bool(self.config['WORKFLOW']['KMERS_MODULE']):
