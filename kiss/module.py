@@ -377,8 +377,11 @@ class KIsS(object):
 
         # comparing names from reads and names from samples.txt given by user
         if sorted(self.fastq_names_list) != sorted(list(self.samples.keys())) :
-            print(sorted(self.fastq_names_list))
-            print(sorted(list(self.samples.keys())))
+            #print(sorted(self.fastq_names_list))
+            #print(sorted(list(self.samples.keys())))
+            print(set(sorted(self.fastq_names_list)) - set(sorted(list(self.samples.keys()))))
+            print ("====")
+            print(set(sorted(list(self.samples.keys()))) - set(sorted(self.fastq_names_list)))
             raise ValueError(f"CONFIG FILE CHECKING ERROR : FASTQ names and SAMPLES names are differents. Please check your samples file !")
             # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
 
