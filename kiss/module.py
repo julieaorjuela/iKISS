@@ -340,8 +340,8 @@ class KIsS(object):
                     if not 'accession_id' in line:
                         key, value = line.strip().split('\t')
                         self.samples[key] = value
-
-            #print(self.samples)
+            print ("SAMPLES")
+            print(self.samples)
             return self.samples
 
 
@@ -357,9 +357,10 @@ class KIsS(object):
             with open(path, "r") as phenotype_open:
                 for line in phenotype_open:
                     if not 'accession_id' in line:
-                        key, *value = line.strip().split('\t')
-                        self.phenotype[key] = value
-            #print(self.phenotype)
+                        key, group, *value = line.strip().split('\t')
+                        self.phenotype[key] = group
+            print("PHENO")
+            print(self.phenotype)
             return self.phenotype
 
 
