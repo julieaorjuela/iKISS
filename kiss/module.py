@@ -333,15 +333,14 @@ class KIsS(object):
                 raise ValueError(
                     f"SAMPLES FILE CHECKING FAIL : Please add accession_id\tphenotype_value in SAMPLES tabulated header !")
             infile.close()
-
             # populating self.samples
             with open(path, "r") as samples_open:
                 for line in samples_open:
                     if not 'accession_id' in line:
                         key, value = line.strip().split('\t')
                         self.samples[key] = value
-            print ("SAMPLES")
-            print(self.samples)
+            #print ("SAMPLES")
+            #print(self.samples)
             return self.samples
 
 
@@ -352,7 +351,6 @@ class KIsS(object):
                 raise ValueError(
                     f"PHENOTYPE_FILE CHECKING FAIL : Please add accession_id\tgroup in PHENOTYPE_FILE tabulated header !")
             infile.close()
-
             # populating self.samples
             with open(path, "r") as phenotype_open:
                 for line in phenotype_open:
@@ -360,8 +358,8 @@ class KIsS(object):
                         key, group, *value = line.strip().split('\t')
                         self.phenotype[key] = group
             print("PHENO")
-            print(self.phenotype)
-            return self.phenotype
+            #print(self.phenotype)
+            #return self.phenotype
 
 
         # pick fastq and extension
@@ -384,8 +382,8 @@ class KIsS(object):
         self.mapping_mode = get_mapping_mode(self.config['PARAMS']['MAPPING']['MODE'], ALLOW_MAPPING_MODE)
 
         # get dico with samples names as key and population as value.
-        self.phenotype = get_dico_phenotype_and_pop(self, self.get_config_value(section='PARAMS', subsection='LFMM', key='PHENOTYPE_FILE'))
         self.samples = get_dico_samples_and_pop(self, self.get_config_value(section='PARAMS', subsection='PCADAPT', key='SAMPLES'))
+        self.phenotype = get_dico_phenotype_and_pop(self, self.get_config_value(section='PARAMS', subsection='LFMM', key='PHENOTYPE_FILE'))
 
         # get samples name from reads files
         for elem in self.fastq_files_list:
@@ -408,7 +406,7 @@ class KIsS(object):
             raise ValueError(f"CONFIG FILE CHECKING ERROR : FASTQ names and SAMPLES names are differents. Please check your samples file !")
             # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
 
-        # comparing names from reads and names from samples.txt given by user
+        # comparing names from reads and names from phenotype.txt given by user
         if sorted(self.fastq_names_list) != sorted(list(self.phenotype.keys())) :
             #print(sorted(self.fastq_names_list))
             #print(sorted(list(self.samples.keys())))
