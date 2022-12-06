@@ -218,9 +218,9 @@ class KIsS(object):
         forward = []
         reverse = []
         for fastq in self.fastq_files_list:
-            if '_R1' in fastq:
+            if '_R1' in fastq or '_1' in fastq:
                 forward.append(fastq)
-            elif '_R2' in fastq:
+            elif '_R2' in fastq or '_2' in fastq:
                 reverse.append(fastq)
         return forward, reverse
 
@@ -363,9 +363,10 @@ class KIsS(object):
 
         # get samples name from reads files
         for elem in self.fastq_files_list:
-            if '_R1' in elem:
-                fastq_name = Path(elem).stem.split('_R1')[0]
-                self.fastq_names_list.append(fastq_name)
+            if '_R1' in elem or '_1' in elem:
+                fastq_name = Path(elem).stem.split('_R1').split('_1')[0]
+                self.fastq_names_list
+                append(fastq_name)
 
         # comparing names from reads and names from samples.txt given by user
         if sorted(self.fastq_names_list) != sorted(list(self.samples.keys())) :
