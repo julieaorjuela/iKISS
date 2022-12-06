@@ -359,7 +359,7 @@ class KIsS(object):
                     if not 'accession_id' in line:
                         key, *value = line.strip().split('\t')
                         self.phenotype[key] = value
-            print(self.phenotype)
+            #print(self.phenotype)
             return self.phenotype
 
 
