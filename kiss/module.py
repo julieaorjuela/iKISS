@@ -355,8 +355,8 @@ class KIsS(object):
             with open(path, "r") as phenotype_open:
                 for line in phenotype_open:
                     if not 'accession_id' in line:
-                        key, group, *value = line.strip().split('\t')
-                        self.phenotype[key] = group
+                        key, *value = line.strip().split('\t')
+                        self.phenotype[key] = value
             #print("PHENO")
             #print(self.phenotype)
             return self.phenotype
@@ -409,7 +409,7 @@ class KIsS(object):
         # comparing names from reads and names from phenotype.txt given by user
         if sorted(self.fastq_names_list) != sorted(list(self.phenotype.keys())) :
             #print(sorted(self.fastq_names_list))
-            #print(sorted(list(self.samples.keys())))
+            #print(sorted(list(self.phenotype.keys())))
             print ("samples in FASTQ but not in PHENOTYPE")
             print(set(sorted(self.fastq_names_list)) - set(sorted(list(self.phenotype.keys()))))
             print ("samples in SAMPLES but not in PHENOTYPE")
