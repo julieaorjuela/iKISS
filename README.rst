@@ -138,6 +138,10 @@ Adapt `config.yaml` file with path to fastq files (FASTQ) and outfile (OUTPUT) i
       FASTQ: './DATATEST/fastq'
       OUTPUT: './OUTPUT-KISS/'
 
+:warning if yours reads are ilumina paired, you need rename reads SAMPLE_R1.fastq.gz and SAMPLE_R2.fastq.gz. For single reads use SAMPLE_R1.fastq.gz
+
+KIsS uses compressed ans decompressed fastq files.
+
 
 3.1.1 WORKFLOW section
 --------------------
