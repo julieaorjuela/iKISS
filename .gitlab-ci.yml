@@ -4,7 +4,8 @@ stages: # Ici on déclare toutes nos étapes
   - test
   - deploy
 before_script:
-  - apk add --no-cache git python3 python3-pip
+  - apk add --no-cache git python3 
+  - apk add --update py3-pip
   - git clone https://forge.ird.fr/diade/KIsS.git
   - cd KIsS
   - python3 -m pip install -e .
