@@ -4,6 +4,7 @@ stages: # Ici on déclare toutes nos étapes
   - test
   - deploy
 before_script:
+  - apt install git
   - git clone https://forge.ird.fr/diade/KIsS.git
   - cd KIsS
   - python3 -m pip install -e .
