@@ -1,0 +1,34 @@
+stages: # Ici on déclare toutes nos étapes
+  - install
+  - test
+  - deploy
+before_script:
+  - apt install git apt-utils python3-pyqt5
+  - git clone https://forge.ird.fr/diade/KIsS.git
+  - cd KIsS
+  - python3 -m pip install -e .
+  - kiss install_local
+#job title
+kissengeule:installation:
+  #stages of this step
+  stage: install
+  #commandes dans ce job
+  #image: sravel/culebront_base:0.0.4
+  script:
+    - whereis kiss
+  rules:
+    - if: $CI_COMMIT_TAG
+
+#artifact: on veut le garder toujours
+#dependance : recupere un stage precedente
+
+kissengeule:test:
+  stage: test
+  #image: sravel/culebront_base:0.0.4
+  script:
+    - kiss test_install -d TEST
+    - kiss run_local -t 8 -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
+  rules:
+    - if: $CI_COMMIT_TAG =~ /.*-rc.*/i
+    - if: $CI_COMMIT_TAG =~ /^v.*$/i
+    - if: $CI_COMMIT_BRANCH =~ /^feature.*$/i
