@@ -944,8 +944,8 @@ rule outliers_lfmm_position:
         """
 
 
-# onsuccess:
-#     print("\n KIsS is finished without error")
-#
-# onerror:
-#     shell(f"An error occurred in KIsS, please check this {log}")
+onsuccess:
+    print("\n KIsS is finished without error")
+
+onerror:
+    shell(f"An error occurred in KIsS, please check this {log}")
