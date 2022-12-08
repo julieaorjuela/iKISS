@@ -1,11 +1,10 @@
-image: docker:stable
+image: sravel/culebront_base:0.0.4
 stages: # Ici on déclare toutes nos étapes
   - install
   - test
   - deploy
 before_script:
-  - apk add --no-cache git python3 
-  - apk add --update py3-pip
+  - apt install git python3 python3-pip
   - git clone https://forge.ird.fr/diade/KIsS.git
   - cd KIsS
   - python3 -m pip install -e .
