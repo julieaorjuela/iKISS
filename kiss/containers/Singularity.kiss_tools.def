@@ -22,7 +22,7 @@ apt-get -y install gcc
 apt-get upgrade libstdc++6
 apt-get -y dist-upgrade
 
-python3 -m pip install xarray dataclasses Chunk numpy pandas argparse random2 pathlib
+python3 -m pip install xarray dataclasses Chunk numpy pandas argparse random2 pathlib nbformat
 
 ## Install dependance of R software
     apt -y update
