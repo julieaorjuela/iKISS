@@ -7,6 +7,7 @@ from kiss.global_variable import *
 from kiss.module import KIsS
 import glob
 import pprint as pp
+import sys
 
 # GLOBAL VARIABLES
 # recovery basedir where KIsS is installed
@@ -949,4 +950,4 @@ onsuccess:
     
 onerror:
     shell(f"An error occurred in KIsS, please check this {log}")
-    exit
+    sys.exit(1)
