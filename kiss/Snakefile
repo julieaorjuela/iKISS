@@ -944,10 +944,3 @@ rule outliers_lfmm_position:
         python3 {KISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
         """
 
-
-onsuccess:
-    shell(f"\n KIsS is finished without error")
-    
-onerror:
-    shell(f"An error occurred in KIsS, please check this {log}")
-    sys.exit(1)

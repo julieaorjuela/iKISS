@@ -1,7 +1,10 @@
 import click
 from shutil import copyfile
 from kiss.global_variable import *
+from kiss.usefull_function import *
+import os
 import re
+import subprocess
 
 # NOTE : run.py module was copied and adapt to KisS from the CulebrONT pipeline project https://culebront-pipeline.readthedocs.io/en/latest/
 
