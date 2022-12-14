@@ -9,7 +9,7 @@ export DEBIAN_FRONTEND=noninteractive
 ln -fs /usr/share/zoneinfo/Europe/Paris /etc/localtime
 
 apt-get update
-apt-get upgrade && apt install -y git curl unzip wget less locate build-essential openssh-server python3-all-dev python3-pip python3-venv
+apt-get upgrade && apt install -y git curl unzip wget less locate build-essential openssh-server python3-all-dev python3-pip python3-venv jupyter-nbconvert
 apt-get -y install libz-dev libbz2-dev libncurses5-dev autoconf autotools-dev curl gnuplot liblzma-dev libcrypto++-dev
 apt install -y software-properties-common
 
@@ -22,7 +22,7 @@ apt-get -y install gcc
 apt-get upgrade libstdc++6
 apt-get -y dist-upgrade
 
-python3 -m pip install xarray dataclasses Chunk numpy pandas argparse random2 pathlib nbformat
+python3 -m pip install xarray dataclasses Chunk numpy pandas argparse random2 pathlib nbformat ipykernel seaborn matplotlib scikit-learn bioinfokit
 
 ## Install dependance of R software
     apt -y update
