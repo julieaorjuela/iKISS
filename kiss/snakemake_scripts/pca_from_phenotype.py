@@ -52,7 +52,7 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 texte = f"""\
 Phenotype file loading by pandas """
 code = f"""\
-df = pd.read_csv(pheno, delimiter='\\t', header=0)
+df = pd.read_csv(pheno, delimiter='\\t', header=0, decimal=",")
 df.head() """
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
