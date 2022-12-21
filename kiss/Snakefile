@@ -878,8 +878,8 @@ rule merge_lfmm:
     output:
         outliers_combined = f"{output_dir}7.MERGED_LFMM/merged_lfmm_pvalues.csv",
     log:
-        output = f"{output_dir}7.MERGED_LFMM/log/MERGED_PCADAPT.o",
-        error = f"{output_dir}7.MERGED_LFMM/log/MERGED_PCADAPT.e",
+        output = f"{output_dir}7.MERGED_LFMM/log/MERGED_LFMM.o",
+        error = f"{output_dir}7.MERGED_LFMM/log/MERGED_LFMM.e",
     benchmark:
         f"{output_dir}BENCHMARK/MERGED_LFMM.txt",
     message:
