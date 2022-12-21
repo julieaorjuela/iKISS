@@ -95,7 +95,7 @@ def run_cluster(config, clusterconfig, pdf, snakemake_other):
     click.secho(f'    Profile file: {profile}', fg='yellow')
     click.secho(f'    Config file: {config}', fg='yellow')
 
-    if USER_CLUSTER_CONFIG.exists():
+    if KISS_USER_CLUSTER_CONFIG.exists():
         clusterconfig = KISS_USER_CLUSTER_CONFIG
     else:
         click.secho(
