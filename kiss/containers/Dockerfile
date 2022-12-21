@@ -11,7 +11,7 @@ USER root
 RUN apt update
 RUN DEBIAN_FRONTEND=noninteractive apt -y install keyboard-configuration git vim curl wget less locate openssh-server python3-all-dev python3-pip python3-venv graphviz build-essential libssl-dev uuid-dev libgpgme11-dev libseccomp-dev pkg-config rsync gzip libcairo2-dev libxt-dev zlib1g-dev cmake cryptsetup
 RUN ln -fs /usr/share/zoneinfo/Europe/Paris /etc/localtime
-RUN apt install -y tzdata squashfs-tools zip util-linux
+RUN apt install -y tzdata squashfs-tools zip util-linux libbz2-dev liblzma-dev
 RUN dpkg-reconfigure --frontend noninteractive tzdata
 
 # Install for Python

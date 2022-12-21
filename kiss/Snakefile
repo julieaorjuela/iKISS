@@ -897,7 +897,7 @@ rule merge_lfmm:
     shell:
         """        
         (cd {params.dir}
-        echo -e 'sequence\tbedname\tsegment_nb\tkmer_number\tpvalue' > tmp.csv
+        echo -e 'sequence\tbedname\tsegment_nb\tpvalue' > tmp.csv
         cat *_lfmm_outliers.csv >> tmp.csv
         mv tmp.csv {output.outliers_combined}  
         ) 1>{log.output} 2>{log.error}
