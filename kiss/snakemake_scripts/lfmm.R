@@ -111,13 +111,16 @@ genotype_reduit = genotype[which(rownames(genotype) %in% phenotype[,1]),]
 ############# LFMM ##############
 #The ridge_lfmm function returns an object that contains the latent variable score matrix U,
 #the latent variable loading matrix U, and B the effect sizes for all SNPs.
-#The result can be used to perform an association study:
+#The result can
+# be used to perform an association study:
 
 mod.lfmm <- lfmm_ridge(Y = genotype_reduit, X = phenotype[,2], K = nb_axes_pca)
 asso.lffm <- lfmm_test(Y = genotype_reduit, X = phenotype[,2], lfmm = mod.lfmm, calibrate = "gif")
 
 pvalues <- asso.lffm$calibrated.pvalue
-#scores <- asso.lffm$score
+#print ("=============== pvalues=============")
+###print (head(pvalues))
+###scores <- asso.lffm$score
 #attributes(mod.lfmm)
 #print(head(mod.lfmm$B)) # kmers sequences are here
 
@@ -146,22 +149,27 @@ if (correction == 'FDR') {
   ### Calls: qvalue -> pi0est -> smooth.spline
 }
 
-print("================outliers==============")
-print(head(outliers))
+###print("================outliers==============")
+###print(head(outliers))
 ## RELATED TO scan(kmer_list) => its not same kmer_number of .bim
 #[1]  16  74  90  99 110 195
 
-print("===============asso lffm==================")
+###print("===============MOD lffm==================")
 # recovery kmers sequence by using index
-head(mod.lfmm$B)
-outliers_kmers = asso.lffm$B[outliers,]
-print(head(outliers_kmers))
+###print(head(mod.lfmm$B))
+
+###print("===============asso lffm==================")
+###outliers_kmers = asso.lffm$B[outliers,]
+###print(head(outliers_kmers))
+
+###print("===============pvalues outliers==================")
+outliers_kmers = pvalues[outliers,]
+###print(head(outliers_kmers))
 
 print("=========le nb de kmers outliers ==================")
 print(length(outliers_kmers))
 #typeof(outliers_kmers)
 #attributes(outliers_kmers)
-
 
 ############# preparation ##############"
 #### preparing bed name, segment id and names of outfiles files
@@ -181,8 +189,10 @@ segment_vector = rep(c(segment_nb),times=(length(outliers)))
 
 # doing a dataframe containing the sequence of kmer and file origin as well as pvalues info, use to output
 #df = data.frame(filename_vector, segment_vector, outliers, outliers_kmers )
-df = data.frame(filename_vector, segment_vector, outliers_kmers )
+df = data.frame(filename_vector, segment_vector, outliers_kmers)
 names(df) <- NULL
+
+print("=========DF to csv ==================")
 print(head(df))
 
 write.table(df, out, quote = FALSE, sep="\t")
