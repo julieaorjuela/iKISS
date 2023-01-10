@@ -311,7 +311,7 @@ class KIsS(object):
     def __check_config_dic(self):
         """Configuration file checking"""
 
-        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "PCADAPT", "LFMM", "MAPPING"), True)
+        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "PCADAPT", "LFMM", "MAPPING", "ASSEMBLY"), True)
 
         # check mandatory directory
         self.__check_dir(section="DATA", key="OUTPUT")

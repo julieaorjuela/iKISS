@@ -87,6 +87,10 @@ def output_final(wildcards):
             dico_final.update({
                 "pca_outliers_and_mapping" : f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/outliers_with_position.csv",
             })
+        if config['WORKFLOW']['ASSEMBLY']:
+            dico_final.update({
+                "pcadapt_outliers_assembly": f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/outliers_pcadapt_mergetags.fasta",
+            })
     if config['WORKFLOW']['LFMM']:
         dico_final.update({
             "lfmm_kmers": f"{output_dir}7.MERGED_LFMM/merged_lfmm_pvalues.csv",
@@ -94,6 +98,10 @@ def output_final(wildcards):
         if config['WORKFLOW']['MAPPING']:
             dico_final.update({
                 "lfmm_outliers_and_mapping" : f"{output_dir}11.OUTLIERS_LFMM_POSITION/outliers_with_position.csv",
+            })
+        if config['WORKFLOW']['ASSEMBLY']:
+            dico_final.update({
+                "lfmm_outliers_assembly": f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/outliers_lfmm_mergetags.fasta",
             })
     return dico_final
 
@@ -119,7 +127,7 @@ rule kmers_gwas_per_sample:
     output:
         kmers_file = f"{output_dir}1.KMERS_MODULE/{{sample}}/{{sample}}_kmers_with_strand",
     log:
-        output = f"{output_dir}1.KMERS_MODULE/{{sample}}/log/{{sample}}_KMERS_MODULE.o",
+        output = f"{output_dir}LOGS/1.KMERS_MODULE/{{sample}}/log/{{sample}}_KMERS_MODULE.o",
         error = f"{output_dir}1.KMERS_MODULE/{{sample}}/log/{{sample}}_KMERS_MODULE.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{sample}}_KMERS_MODULE.txt"
@@ -944,3 +952,84 @@ rule outliers_lfmm_position:
         python3 {KISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
         """
 
+
+rule mergetags_lfmm:
+    """
+    assembly significant kmers obtained by lfmm  by mergeTags
+    https://github.com/Transipedia/dekupl-mergeTags
+    """
+    threads: get_threads('mergetags_lfmm', 1)
+    input:
+        merged_pvalues = rules.merge_lfmm.output.outliers_combined,
+    params:
+        dir = f"{output_dir}12.ASSEMBLY_MERGETAGS_LFMM",
+        kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
+        min_overlap = config['PARAMS']['ASSEMBLY']['OVERLAP_SIZE'],
+        tmp4mergetags = temp(f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/tmp4mergetags.csv"),
+    output:
+        assembled_outliers = f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/outliers_lfmm_mergetags.fasta",
+    log:
+        output = f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/log/OUTLIERS_MERGETAGS.o",
+        error = f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/log/OUTLIERS_MERGETAGS.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/OUTLIERS_LFMM_MERGETAGS.txt",
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            merged_pvalues : {input.merged_pvalues}
+        output:
+            assembled_outliers : {output.assembled_outliers}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (awk '{{print $1"\t"$4"\t"$4"\t"$4"\t"$3}}' {input.merged_pvalues} > {params.tmp4mergetags}
+        mergeTags -k 31 -m 15 -n  {params.tmp4mergetags} 1> {output.assembled_outliers}) 1> {log.error} 2> {log.output}
+        """
+
+
+rule mergetags_pcadapt:
+    """
+    assembly significant kmers obtained by pcadapt by mergeTags
+    https://github.com/Transipedia/dekupl-mergeTags
+    """
+    threads: get_threads('mergetags_pcadapt', 1)
+    input:
+        merged_pvalues = rules.merge_lfmm.output.outliers_combined,
+    params:
+        dir = f"{output_dir}12.ASSEMBLY_MERGETAGS_PCADAPT",
+        kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
+        min_overlap = config['PARAMS']['ASSEMBLY']['OVERLAP_SIZE'],
+        tmp4mergetags = temp(f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/tmp4mergetags.csv"),
+    output:
+        assembled_outliers = f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/outliers_pcadapt_mergetags.fasta",
+    log:
+        output = f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/log/OUTLIERS_PCADAPT_MERGETAGS.o",
+        error = f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/log/OUTLIERS_PCADAPT_MERGETAGS.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/OUTLIERS_PCADAPT_MERGETAGS.txt",
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            merged_pvalues : {input.merged_pvalues}
+        output:
+            assembled_outliers : {output.assembled_outliers}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (awk '{{print $1"\t"$4"\t"$4"\t"$4"\t"$3}}' {input.merged_pvalues} > {params.tmp4mergetags}
+        mergeTags -k 31 -m 15 -n  {params.tmp4mergetags} 1> {output.assembled_outliers}) 1> {log.error} 2> {log.output}
+        """

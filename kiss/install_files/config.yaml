@@ -8,6 +8,7 @@ WORKFLOW:
     PCADAPT : true
     LFMM : true
     MAPPING: true
+    ASSEMBLY : true
 
 PARAMS:
     KMERS_MODULE:
@@ -48,3 +49,6 @@ PARAMS:
         # if bwa-mem2 default parameters -A 1 -B 4; if bwa-aln -n [0.04] 2 diff by 30 pb
         OPTIONS : "-n 0.04"
         #OPTIONS : "-A 1 -B 4"
+
+    ASSEMBLY:
+        OVERLAP_SIZE : 15
