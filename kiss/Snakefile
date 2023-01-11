@@ -670,6 +670,8 @@ rule pcadapt:
         Rscript {KISS_SCRIPTS}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
         sed -i '1d' {output.outliers}
         sed -i '1d' {output.pvalues}
+        sed -i s'/_0//' {output.outliers}
+        sed -i s'/_0//' {output.pvalues}
         """
 
 
@@ -767,7 +769,6 @@ rule outliers_pcadapt_position:
         """
 
 ## =============================== LFMM
-#
 
 rule get_pca_from_phenotype:
     """
@@ -910,8 +911,6 @@ rule merge_lfmm:
         mv tmp.csv {output.outliers_combined}  
         ) 1>{log.output} 2>{log.error}
         """
-#echo -e 'bedname\tsegment_nb\tkmer_number\tsequence\tpvalue.X1\tpvalue.X2' > tmp.csv
-##cat *_lfmm_outliers.csv > {output.outliers_combined}
 
 
 
@@ -965,9 +964,11 @@ rule mergetags_lfmm:
         dir = f"{output_dir}12.ASSEMBLY_MERGETAGS_LFMM",
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         min_overlap = config['PARAMS']['ASSEMBLY']['OVERLAP_SIZE'],
+        contig_size = config['PARAMS']['ASSEMBLY']['FILTER_CONTIG_SIZE'],
         tmp4mergetags = temp(f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/tmp4mergetags.csv"),
     output:
         assembled_outliers = f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/outliers_lfmm_mergetags.fasta",
+        assembled_csv= f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/outliers_lfmm_mergetags.csv",
     log:
         output = f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/log/OUTLIERS_MERGETAGS.o",
         error = f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/log/OUTLIERS_MERGETAGS.e",
@@ -989,10 +990,11 @@ rule mergetags_lfmm:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        (awk '{{print $1"\t"$4"\t"$4"\t"$4"\t"$3}}' {input.merged_pvalues} > {params.tmp4mergetags}
-        mergeTags -k 31 -m 15 -n  {params.tmp4mergetags} 1> {output.assembled_outliers}) 1> {log.error} 2> {log.output}
+        (awk '{{print $1\"\\t"$4\"\\t"$4\"\\t\"$4\"\\t\"$3}}' {input.merged_pvalues} > {params.tmp4mergetags}
+        mergeTags -k 31 -m 15 -n  {params.tmp4mergetags} > {output.assembled_csv}
+        awk '{{ if (NR>1 && $1>={params.contig_size}) print \">mergeTags_\"$1\"_\"$3\"\\n\"$2}}' {output.assembled_csv} > {output.assembled_outliers}
+        ) 1> {log.error} 2> {log.output}
         """
-
 
 rule mergetags_pcadapt:
     """
@@ -1001,14 +1003,16 @@ rule mergetags_pcadapt:
     """
     threads: get_threads('mergetags_pcadapt', 1)
     input:
-        merged_pvalues = rules.merge_lfmm.output.outliers_combined,
+        merged_pvalues = rules.merge_pcadapt.output.outliers_combined,
     params:
         dir = f"{output_dir}12.ASSEMBLY_MERGETAGS_PCADAPT",
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         min_overlap = config['PARAMS']['ASSEMBLY']['OVERLAP_SIZE'],
+        contig_size = config['PARAMS']['ASSEMBLY']['FILTER_CONTIG_SIZE'],
         tmp4mergetags = temp(f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/tmp4mergetags.csv"),
     output:
         assembled_outliers = f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/outliers_pcadapt_mergetags.fasta",
+        assembled_csv= f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/outliers_pcadapt_mergetags.csv",
     log:
         output = f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/log/OUTLIERS_PCADAPT_MERGETAGS.o",
         error = f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/log/OUTLIERS_PCADAPT_MERGETAGS.e",
@@ -1030,6 +1034,8 @@ rule mergetags_pcadapt:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        (awk '{{print $1"\t"$4"\t"$4"\t"$4"\t"$3}}' {input.merged_pvalues} > {params.tmp4mergetags}
-        mergeTags -k 31 -m 15 -n  {params.tmp4mergetags} 1> {output.assembled_outliers}) 1> {log.error} 2> {log.output}
+        (awk '{{print $2\"\\t"$6\"\\t"$6\"\\t\"$6\"\\t\"$5}}' {input.merged_pvalues} > {params.tmp4mergetags}
+        mergeTags -k 31 -m 15 -n  {params.tmp4mergetags} > {output.assembled_csv}
+        awk '{{ if (NR>1 && $1>={params.contig_size}) print \">mergeTags_\"$1\"_\"$3\"\\n\"$2}}' {output.assembled_csv} > {output.assembled_outliers}
+        ) 1> {log.error} 2> {log.output}
         """
