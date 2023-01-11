@@ -127,8 +127,8 @@ rule kmers_gwas_per_sample:
     output:
         kmers_file = f"{output_dir}1.KMERS_MODULE/{{sample}}/{{sample}}_kmers_with_strand",
     log:
-        output = f"{output_dir}LOGS/1.KMERS_MODULE/{{sample}}/log/{{sample}}_KMERS_MODULE.o",
-        error = f"{output_dir}1.KMERS_MODULE/{{sample}}/log/{{sample}}_KMERS_MODULE.e",
+        output = f"{output_dir}LOGS/1.KMERS_MODULE/{{sample}}/{{sample}}_KMERS_MODULE.o",
+        error = f"{output_dir}LOGS/1.KMERS_MODULE/{{sample}}/{{sample}}_KMERS_MODULE.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{sample}}_KMERS_MODULE.txt"
     message:
@@ -179,8 +179,8 @@ rule kmers_to_use:
         #pheno = f"{output_dir}2.KMERS_TABLE/phenotype.pheno",
         kmers_to_use = f"{output_dir}2.KMERS_TABLE/kmers_to_use",
     log:
-        output = f"{output_dir}2.KMERS_TABLE/log/KMERS_TO_USE.o",
-        error = f"{output_dir}2.KMERS_TABLE/log/KMERS_TO_USE.e",
+        output = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TO_USE.o",
+        error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TO_USE.e",
     benchmark:
         f"{output_dir}BENCHMARK/KMERS_TO_USE.txt"
     message:
@@ -223,8 +223,8 @@ rule kmers_table:
     output:
         kmers_table = f"{output_dir}2.KMERS_TABLE/kmers_table.table",
     log:
-        output = f"{output_dir}2.KMERS_TABLE/log/KMERS_TABLE.o",
-        error = f"{output_dir}2.KMERS_TABLE/log/KMERS_TABLE.e",
+        output = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TABLE.o",
+        error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TABLE.e",
     benchmark:
         f"{output_dir}BENCHMARK/KMERS_TABLE.txt"
     message:
@@ -271,8 +271,9 @@ checkpoint kmers_table_to_bed:
     output:
         bed = directory(f"{output_dir}3.TABLE2BED/"),
     log:
-        output = f"{output_dir}3.TABLE2BED/log/TABLE2BED.o",
-        error = f"{output_dir}3.TABLE2BED/log/TABLE2BED.e",
+        #error detected by rule if {output_dir}/LOGS/3.TABLE2BED/ instead f"{output_dir}/3.TABLE2BED/log/
+        output = f"{output_dir}/3.TABLE2BED/log/TABLE2BED.o",
+        error = f"{output_dir}/3.TABLE2BED/log/TABLE2BED.e",
     benchmark:
         f"{output_dir}BENCHMARK/TABLE2BED.txt"
     message:
@@ -311,8 +312,8 @@ rule extract_kmers_from_bed:
     output:
         fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq.gz",
     log:
-        output = f"{output_dir}4.EXTRACT_FASTQ/log/{{bed}}_EXTRACT_FASTQ.o",
-        error = f"{output_dir}4.EXTRACT_FASTQ/log/{{bed}}_EXTRACT_FASTQ.e",
+        output = f"{output_dir}LOGS/4.EXTRACT_FASTQ/{{bed}}_EXTRACT_FASTQ.o",
+        error = f"{output_dir}LOGS/4.EXTRACT_FASTQ/{{bed}}_EXTRACT_FASTQ.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_EXTRACT_FASTQ.txt"
     message:
@@ -352,8 +353,8 @@ rule index_ref:
         new_ref = f"{output_dir}8.MAPPING/REF/{basename_reference}.fasta",
         #index_ref = f"{output_dir}8.MAPPING/REF/{basename_reference}.fasta.pac",
     log:
-        output = f"{output_dir}8.MAPPING/log/{basename_reference}_INDEXING.o",
-        error = f"{output_dir}8.MAPPING/log/{basename_reference}_INDEXING.e",
+        output = f"{output_dir}LOGS/8.MAPPING/{basename_reference}_INDEXING.o",
+        error = f"{output_dir}LOGS/8.MAPPING/{basename_reference}_INDEXING.e",
     benchmark:
         f"{output_dir}BENCHMARK/{basename_reference}_INDEXING.txt"
     message:
@@ -400,8 +401,8 @@ rule mapping_kmers:
     output:
         sortedbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_sorted.bam",
     log:
-        output = f"{output_dir}8.MAPPING/log/{{bed}}_vs_{basename_reference}_MAPPING.o",
-        error = f"{output_dir}8.MAPPING/log/{{bed}}_vs_{basename_reference}_MAPPING.e",
+        output = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_MAPPING.o",
+        error = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_MAPPING.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_MAPPING.txt"
     message:
@@ -453,8 +454,8 @@ rule filter_bam:
     output:
         filterbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.bam",
     log:
-        output = f"{output_dir}8.MAPPING/log/{{bed}}_vs_{basename_reference}_F4MQ10.o",
-        error = f"{output_dir}8.MAPPING/log/{{bed}}_vs_{basename_reference}_F4MQ10.e",
+        output = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.o",
+        error = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_F4MQ10.txt"
     message:
@@ -495,8 +496,8 @@ rule kmer_position_from_bam:
     output:
         position = f"{output_dir}9.KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.txt",
     log:
-        output = f"{output_dir}9.KMERPOSITION/log/{{bed}}_vs_{basename_reference}_KMERPOSITION.o",
-        error = f"{output_dir}9.KMERPOSITION/log/{{bed}}_vs_{basename_reference}_KMERPOSITION.e",
+        output = f"{output_dir}LOGS/9.KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.o",
+        error = f"{output_dir}LOGS/9.KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_F4MQ10.txt"
     message:
@@ -548,8 +549,8 @@ rule merge_kmer_position:
     output:
         combined = f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_merged.txt",
     log:
-        output = f"{output_dir}10.MERGE_KMERPOSITION/log/KMERPOSITION_MERGING.o",
-        error = f"{output_dir}10.MERGE_KMERPOSITION/log/KMERPOSITION_MERGING.e",
+        output = f"{output_dir}LOGS/10.MERGE_KMERPOSITION/KMERPOSITION_MERGING.o",
+        error = f"{output_dir}LOGS/10.MERGE_KMERPOSITION/KMERPOSITION_MERGING.e",
     benchmark:
         f"{output_dir}BENCHMARK/KMERPOSITION_MERGING.txt"
     message:
@@ -594,8 +595,8 @@ checkpoint split_bed:
     output:
         dir = directory(f"{output_dir}5.RANGES/{{bed}}")
     log:
-        output = f"{output_dir}5.RANGES/log/{{bed}}_RANGES.o",
-        error = f"{output_dir}5.RANGES/log/{{bed}}_RANGES.e",
+        output = f"{output_dir}LOGS/5.RANGES/{{bed}}_RANGES.o",
+        error = f"{output_dir}LOGS/5.RANGES/{{bed}}_RANGES.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_RANGES.txt"
     message:
@@ -642,8 +643,8 @@ rule pcadapt:
         outliers = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_BH0.05.pcadapt_outliers.csv",
         pvalues = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_BH0.05.pcadapt_pvalues.csv",
     log:
-        output = f"{output_dir}6.PCADAPT/log/{{bed}}_{{segment}}_PCADAPT.o",
-        error = f"{output_dir}6.PCADAPT/log/{{bed}}_{{segment}}_PCADAPT.e",
+        output = f"{output_dir}LOGS/6.PCADAPT/{{bed}}_{{segment}}_PCADAPT.o",
+        error = f"{output_dir}LOGS/6.PCADAPT/{{bed}}_{{segment}}_PCADAPT.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_{{segment}}_PCADAPT.txt"
     message:
@@ -702,8 +703,8 @@ rule merge_pcadapt:
         pvalues_combined = f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_pvalues.csv",
         outliers_combined = f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_outliers.csv",
     log:
-        output = f"{output_dir}7.MERGED_PCADAPT/log/MERGED_PCADAPT.o",
-        error = f"{output_dir}7.MERGED_PCADAPT/log/MERGED_PCADAPT.e",
+        output = f"{output_dir}LOGS/7.MERGED_PCADAPT/MERGED_PCADAPT.o",
+        error = f"{output_dir}LOGS/7.MERGED_PCADAPT/MERGED_PCADAPT.e",
     benchmark:
         f"{output_dir}BENCHMARK/MERGED_PCADAPT.txt",
     message:
@@ -744,8 +745,8 @@ rule outliers_pcadapt_position:
     output:
         outliers_and_mapping = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/outliers_with_position.csv",
     log:
-        output = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/log/OUTLIERS_POSITION.o",
-        error = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/log/OUTLIERS_POSITION.e",
+        output = f"{output_dir}LOGS/11.OUTLIERS_PCADAPT_POSITION/OUTLIERS_POSITION.o",
+        error = f"{output_dir}LOGS/11.OUTLIERS_PCADAPT_POSITION/OUTLIERS_POSITION.e",
     benchmark:
         f"{output_dir}BENCHMARK/OUTLIERS_PCADAPT_POSITION.txt",
     message:
@@ -782,8 +783,8 @@ rule get_pca_from_phenotype:
     params:
         jupyter = f"{output_dir}6.LFMM/PCA_from_phenotype.ipynb",
     log:
-        output = f"{output_dir}6.LFMM/log/PCA_FROM_PHENOTYPE_LFMM.o",
-        error = f"{output_dir}6.LFMM/log/PCA_FROM_PHENOTYPE_LFMM.e",
+        output = f"{output_dir}LOGS/6.LFMM/PCA_FROM_PHENOTYPE_LFMM.o",
+        error = f"{output_dir}LOGS/6.LFMM/PCA_FROM_PHENOTYPE_LFMM.e",
     benchmark:
         f"{output_dir}BENCHMARK/PCA_FROM_PHENOTYPE_LFMM.txt"
     message:
@@ -830,8 +831,8 @@ rule lfmm:
         outliers = f"{output_dir}6.LFMM/{{bed}}_{{segment}}_lfmm_outliers.csv",
         #pvalues = f"{output_dir}6.LFMM/{{bed}}_{{segment}}_lfmm_pvalues.csv",
     log:
-        output = f"{output_dir}6.LFMM/log/{{bed}}_{{segment}}_LFMM.o",
-        error = f"{output_dir}6.LFMM/log/{{bed}}_{{segment}}_LFMM.e",
+        output = f"{output_dir}LOGS/6.LFMM/{{bed}}_{{segment}}_LFMM.o",
+        error = f"{output_dir}LOGS/6.LFMM/{{bed}}_{{segment}}_LFMM.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_{{segment}}_LFMM.txt"
     message:
@@ -887,8 +888,8 @@ rule merge_lfmm:
     output:
         outliers_combined = f"{output_dir}7.MERGED_LFMM/merged_lfmm_pvalues.csv",
     log:
-        output = f"{output_dir}7.MERGED_LFMM/log/MERGED_LFMM.o",
-        error = f"{output_dir}7.MERGED_LFMM/log/MERGED_LFMM.e",
+        output = f"{output_dir}LOGS/7.MERGED_LFMM/MERGED_LFMM.o",
+        error = f"{output_dir}LOGS/7.MERGED_LFMM/MERGED_LFMM.e",
     benchmark:
         f"{output_dir}BENCHMARK/MERGED_LFMM.txt",
     message:
@@ -927,8 +928,8 @@ rule outliers_lfmm_position:
     output:
         outliers_and_mapping = f"{output_dir}11.OUTLIERS_LFMM_POSITION/outliers_with_position.csv",
     log:
-        output = f"{output_dir}11.OUTLIERS_LFMM_POSITION/log/OUTLIERS_POSITION.o",
-        error = f"{output_dir}11.OUTLIERS_LFMM_POSITION/log/OUTLIERS_POSITION.e",
+        output = f"{output_dir}LOGS/11.OUTLIERS_LFMM_POSITION/OUTLIERS_POSITION.o",
+        error = f"{output_dir}LOGS/11.OUTLIERS_LFMM_POSITION/OUTLIERS_POSITION.e",
     benchmark:
         f"{output_dir}BENCHMARK/OUTLIERS_LFMM_POSITION.txt",
     message:
@@ -970,8 +971,8 @@ rule mergetags_lfmm:
         assembled_outliers = f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/outliers_lfmm_mergetags.fasta",
         assembled_csv= f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/outliers_lfmm_mergetags.csv",
     log:
-        output = f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/log/OUTLIERS_MERGETAGS.o",
-        error = f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/log/OUTLIERS_MERGETAGS.e",
+        output = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIER_LFMM/OUTLIERS_MERGETAGS.o",
+        error = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIER_LFMM/OUTLIERS_MERGETAGS.e",
     benchmark:
         f"{output_dir}BENCHMARK/OUTLIERS_LFMM_MERGETAGS.txt",
     message:
@@ -1014,8 +1015,8 @@ rule mergetags_pcadapt:
         assembled_outliers = f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/outliers_pcadapt_mergetags.fasta",
         assembled_csv= f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/outliers_pcadapt_mergetags.csv",
     log:
-        output = f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/log/OUTLIERS_PCADAPT_MERGETAGS.o",
-        error = f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/log/OUTLIERS_PCADAPT_MERGETAGS.e",
+        output = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIER_PCADAPT/OUTLIERS_PCADAPT_MERGETAGS.o",
+        error = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIER_PCADAPT/OUTLIERS_PCADAPT_MERGETAGS.e",
     benchmark:
         f"{output_dir}BENCHMARK/OUTLIERS_PCADAPT_MERGETAGS.txt",
     message:
