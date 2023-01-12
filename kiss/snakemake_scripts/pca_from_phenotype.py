@@ -197,10 +197,11 @@ code = f"""\
 modelPCA = PCA(n_components=n_components)
 modelPCA.fit(x)
 ## transform of x (matrice de zscores)
-dfPCA = pd.DataFrame(data=modelPCA.transform(x), columns=[f'Dim{{str(x+1)}}' for x in range(0, n_components)]) 
+df2 = pd.DataFrame(data=modelPCA.transform(x), columns=[f'Dim{{str(x+1)}}' for x in range(0, n_components)]) 
 # we include colonne accesion_id and groups columns
-dfPCA['accession_id'] = df['accession_id'].values
-dfPCA['group'] = df['group'].values
+df1 = pd.DataFrame(data=df['accession_id'])
+df1['group'] = df['group'].values
+dfPCA = pd.concat([df1, df2], axis = 1) 
 dfPCA.head()"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
