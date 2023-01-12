@@ -22,7 +22,7 @@ KIsS uses KmersGWAS https://github.com/voichek/kmersGWAS, pcadapt https://cran.r
 1. Install dependances and clone KIsS 
 =============================================
 
-Check dependances for KIsS : python and singularity
+Check dependencies for KIsS : python and singularity
 
 Install  singularity and python3 in your local machine OR use module load to add singularity and python3 in your environment if you are working in a cluster :
 
@@ -107,7 +107,7 @@ launching suggested command line done by KIsS, in LOCAL mode:
 .. code-block:: bash
 
    kiss run_local --help
-   kiss run_local -t 8 -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
+   kiss run_local -t 8 -c TEST/data_test_config.yaml --singularity-args "--bind $HOME"
 
 In local mode, its possible to allocate threads to some rules using `--set-threads` snakemake argument such as
 
@@ -146,13 +146,13 @@ KIsS uses compressed ans decompressed fastq files.
 3.1.1 WORKFLOW section
 --------------------
 
-Parameter KIsS steps using the section WORKFLOW and parametter it with the PARAMS sections. 
+Parameter KIsS steps using the section WORKFLOW and parameter it with the PARAMS sections.
 
 In WORKFLOW section:
 
    KMERS_GWAS step has to be activated by default. 
 
-   PCADAPT, LFMM and MAPPING are optional. Active or deactive these steps using true or false.
+   PCADAPT, LFMM and MAPPING are optional. Active or deactivate these steps using true or false.
 
 
 **KMERS_GWAS** convert reads in kmers, filter them and create a format ready to use in population genomics!
@@ -196,7 +196,7 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
          MIN_LIST_SIZE : 50000
 
 
-**KMER_SIZE** is the lenght of kmers (should be between 15-31)
+**KMER_SIZE** is the length of kmers (should be between 15-31)
 
 **MAC** is the minor allele count (min allowed appearance of a kmer) 
 
@@ -270,7 +270,7 @@ LFMM is used by KIsS for testing correlations between kmers and environmental da
 
 **PHENOTYPE_FILE**: an phenotype file is obligatory in LFMM analysis. You can give to KIsS PCA results, climate variables, etc.
 
-A PCA can reveal some 'structure' in the genotypic data and it could help you to fix K parametter. 
+A PCA can reveal some 'structure' in the genotype data and it could help you to fix K parameter.
 
 **PHENOTYPE_PCA_ANALYSIS** 
 
@@ -292,7 +292,7 @@ MAPPING section in PARAMS can optionally be used to align kmers to a genomic ref
 
    PARAMS:
       MAPPING:
-         REF: 'reference.fasta'
+         REF: "reference.fasta"
          MODE : bwa-aln
          INDEX_OPTIONS: ""
          OPTIONS : "-n 0.04"
@@ -313,6 +313,26 @@ Set options according of chosen mapper in the **OPTIONS** key.
    If *bwa-mem2* default parameters -A 1 -B 4;
    
    If *bwa-aln* -n 0.04
+
+=> 5. ASSEMBLY
+-------------
+
+ASSEMBLY section in PARAMS can optionally be used to assembly significant kmers obtained by pcadapt or/and lfmm.
+
+Contigs are assembled by KIsS using  mergeTags from dekupl package https://github.com/Transipedia/dekupl-mergeTags.
+
+Chose minimal overlap size "OVERLAP_SIZE" allowed to assembly kmers.
+
+Feel free to filter contigs by size "FILTER_CONTIG_SIZE".
+
+Assembled contigs could be used by blastn against a database, you can also try to annotate them!
+
+.. code-block:: yaml
+
+   PARAMS:
+      ASSEMBLY:
+         OVERLAP_SIZE : 15
+         FILTER_CONTIG_SIZE : 100
 
 
 3.2. Adapt cluster_config.yaml
@@ -366,6 +386,8 @@ Here you can quickly find KIsS snakemake rules list :
    rule lfmm * 
    rule merge_lfmm
    rule outliers_lfmm_position
+   rule mergetags_lfmm
+   rule mergetags_pcadapt
 
 
 * rules with a `*` can be parallelised.
@@ -454,11 +476,15 @@ This is a overwiew of KIsS output directory:
       │   └── outliers_with_position.csv
       ├── 11.OUTLIERS_PCADAPT_POSITION
       │   └── outliers_with_position.csv
+      ├── 12.ASSEMBLY_OUTLIER_PCADAPT
+      │   └── outliers_pcadapt_mergetags.fasta
+      ├── 12.ASSEMBLY_OUTLIER_LFMM
+      │   └── outliers_lfmm_mergetags.fasta
       ├── BENCHMARK
+      ├── LOGS
       └── config_corrected.yaml
 
-
-Note : we recomended to remove 1.KMER_GWAS repertory after analysis.
+Note : we recommended to remove 1.KMER_GWAS repertory after analysis.
 
 
 Authors
@@ -472,7 +498,7 @@ Yves Vigouroux (IRD)
 License
 =======
 
-Licencied under `CeCill-C <http://www.cecill.info/licences/Licence_CeCILL-C_V1-en.html>`_ and GPLv3.
+Licensed under `CeCill-C <http://www.cecill.info/licences/Licence_CeCILL-C_V1-en.html>`_ and GPLv3.
 
 Intellectual property belongs to IRD and authors.
 

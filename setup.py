@@ -54,7 +54,6 @@ def main():
             'tabulate',
             'ipython',
             'biopython',
-            #'pysam',
             'numpy',
             'argparse',
             'snakemake',

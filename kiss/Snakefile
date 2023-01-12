@@ -272,8 +272,8 @@ checkpoint kmers_table_to_bed:
         bed = directory(f"{output_dir}3.TABLE2BED/"),
     log:
         #error detected by rule if {output_dir}/LOGS/3.TABLE2BED/ instead f"{output_dir}/3.TABLE2BED/log/
-        output = f"{output_dir}/3.TABLE2BED/log/TABLE2BED.o",
-        error = f"{output_dir}/3.TABLE2BED/log/TABLE2BED.e",
+        output = f"{output_dir}3.TABLE2BED/log/TABLE2BED.o",
+        error = f"{output_dir}3.TABLE2BED/log/TABLE2BED.e",
     benchmark:
         f"{output_dir}BENCHMARK/TABLE2BED.txt"
     message:
