@@ -1,5 +1,5 @@
 #image: sravel/culebront_base:0.0.4
-image: julieaorjuela/kiss_test:0.0.1
+image: julieaorjuela/kiss_test:latest
 
 stages:
   - install
