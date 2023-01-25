@@ -4,21 +4,28 @@
 #software="base dockerfile to launch pypi packages test"
 #description="contains minimal dependencies for gitlab dojo test"
 
-FROM ubuntu:bionic
+FROM ubuntu:jammy
 USER root
 
 # INSTALL, Global
 RUN apt update
-RUN DEBIAN_FRONTEND=noninteractive apt -y install keyboard-configuration git vim curl wget less locate openssh-server python3-all-dev python3-pip python3-venv graphviz build-essential libssl-dev uuid-dev libgpgme11-dev libseccomp-dev pkg-config rsync gzip libcairo2-dev libxt-dev zlib1g-dev cmake cryptsetup
-RUN ln -fs /usr/share/zoneinfo/Europe/Paris /etc/localtime
-RUN apt install -y tzdata squashfs-tools zip util-linux libbz2-dev liblzma-dev
-RUN dpkg-reconfigure --frontend noninteractive tzdata
+ENV TZ=Europe/Paris
+RUN apt-get install -y locales locales-all
+ENV LC_ALL en_US.UTF-8
+ENV LANG en_US.UTF-8
+ENV LANGUAGE en_US.UTF-8
+RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
+RUN DEBIAN_FRONTEND=noninteractive apt -y install keyboard-configuration git vim curl wget less locate openssh-server
+RUN apt install -y software-properties-common
+RUN add-apt-repository -y ppa:deadsnakes/ppa
+RUN apt install -y python3-all-dev python3-pip python3-venv
+#RUN curl https://bootstrap.pypa.io/get-pip.py -o get-pip.py
+#RUN python3.9 get-pip.py
 
-# Install for Python
-RUN echo 'export LC_ALL=C.UTF-8' >> /environment
-RUN echo 'export LANG=C.UTF-8' >> /environment
-ENV LC_ALL=C.UTF-8
-ENV LANG=C.UTF-8
+RUN apt install -y graphviz build-essential libssl-dev uuid-dev libgpgme11-dev libseccomp-dev pkg-config rsync gzip libcairo2-dev libxt-dev zlib1g-dev cmake cryptsetup
+RUN apt-get -y install tzdata
+RUN apt install -y squashfs-tools zip util-linux libbz2-dev liblzma-dev
+#RUN dpkg-reconfigure --frontend noninteractive tzdata
 
 # installing Singularity
 RUN wget https://dl.google.com/go/go1.16.4.linux-amd64.tar.gz
