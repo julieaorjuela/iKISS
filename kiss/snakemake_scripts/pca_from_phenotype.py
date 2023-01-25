@@ -1,7 +1,7 @@
 import nbformat as nbf
 import argparse
 from pathlib import Path, PurePosixPath
-import subprocess
+
 
 nb = nbf.v4.new_notebook()
 nb['cells'] = []
