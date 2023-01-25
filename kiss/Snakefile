@@ -1040,3 +1040,37 @@ rule mergetags_pcadapt:
         awk '{{ if (NR>1 && $1>={params.contig_size}) print \">mergeTags_\"$1\"_\"$3\"\\n\"$2}}' {output.assembled_csv} > {output.assembled_outliers}
         ) 1> {log.error} 2> {log.output}
         """
+
+
+rule report_KIsS:
+    """
+    rule to recovery all files to report
+    """
+    threads: get_threads('report_KIsS',1)
+    input:
+        list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.output, sample=SAMPLE )
+    output:
+        report = f"{output_dir}REPORT/KIsS_report.html",
+    log:
+        output=f"{output_dir}LOGS/REPORT/report.o",
+        error=f"{output_dir}LOGS/REPORT/report.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/Report.txt",
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            list_log_kmer_per_sample : {input.merged_pvalues}
+        output:
+            report : {output.assembled_outliers}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        python3 {KISS_SCRIPTS}/report_generator.py --  list_log_kmer_per_sample ) 1> {log.error} 2> {log.output}
+        """
