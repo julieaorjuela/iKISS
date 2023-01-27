@@ -103,12 +103,13 @@ def output_final(wildcards):
             dico_final.update({
                 "lfmm_outliers_assembly": f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/outliers_lfmm_mergetags.fasta",
             })
+        dico_final.update({ "ipynb_report" : f"{output_dir}REPORT/KIsS_report.html"})
     return dico_final
 
 
 rule final:
     input:
-         unpack(output_final)
+        unpack(output_final)
 
 
 ###################### rules
@@ -1048,12 +1049,17 @@ rule report_KIsS:
     """
     threads: get_threads('report_KIsS',1)
     input:
-        list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.output, sample=SAMPLE )
+        list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.error, sample=SAMPLE)
+    params:
+        samples_list = SAMPLE,
+        txt_config = kiss.export_use_yaml,
+        out_dir_report = directory(f"{output_dir}REPORT"),
+        workflow_steps = kiss.tools_activated,
     output:
-        report = f"{output_dir}REPORT/KIsS_report.html",
+        jupyter = f"{output_dir}REPORT/KIsS_report.ipynb"
     log:
-        output=f"{output_dir}LOGS/REPORT/report.o",
-        error=f"{output_dir}LOGS/REPORT/report.e",
+        output = f"{output_dir}LOGS/REPORT/report.o",
+        error = f"{output_dir}LOGS/REPORT/report.e",
     benchmark:
         f"{output_dir}BENCHMARK/Report.txt",
     message:
@@ -1061,16 +1067,38 @@ rule report_KIsS:
         Launching {rule}
         threads: {threads}
         input:
-            list_log_kmer_per_sample : {input.merged_pvalues}
+            list_log_kmer_per_sample : {input.list_log_kmer_per_sample}
         output:
-            report : {output.assembled_outliers}
-        log:
-            output: {log.output}
-            error: {log.error}
+            jupyter : {output.jupyter}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    script:
+        f"{KISS_SCRIPTS}/report.py"
+ 
+
+rule html_KIsS:
+    """
+    rule to build jupyter notebook and generate KIsS report 
+    """
+    threads: get_threads('html_KIsS',1)
+    input:
+        notebook = rules.report_KIsS.output.jupyter
+    output:
+        html = f"{output_dir}REPORT/KIsS_report.html"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            notebook : {input.notebook}
+        output:
+            html : {output.html}
         """
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        python3 {KISS_SCRIPTS}/report_generator.py --  list_log_kmer_per_sample ) 1> {log.error} 2> {log.output}
+        jupyter nbconvert --execute {input.notebook} --no-input --ExecutePreprocessor.timeout=6000 --to=html
         """
+        
