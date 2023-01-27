@@ -18,15 +18,15 @@ kiss:installation:
     - whereis kiss
   #rules:
   #  - if: $CI_COMMIT_TAG
-#artifact: on veut le garder toujours
-#dependance : recupere un stage precedente
 
 kiss:test:
   stage: test
   script:
     - kiss test_install -d TEST
     - kiss run_local -t 8 -c TEST/data_test_config.yaml --singularity-args "--bind $HOME"
-  #rules:
-  #  - if: $CI_COMMIT_TAG =~ /.*-rc.*/i
-  #  - if: $CI_COMMIT_TAG =~ /^v.*$/i
-  #  - if: $CI_COMMIT_BRANCH =~ /^feature.*$/i
+
+artifact:
+  paths:
+    - target/*.war
+rules:
+  if: $CI_COMMIT_TAG =~ /^GO_BABY:.*$/i
