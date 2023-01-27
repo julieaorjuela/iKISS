@@ -9,10 +9,11 @@ from .global_variable import *
 
 # NOTE : __init__.py module was copied and adapt to KisS from the CulebrONT pipeline project https://culebront-pipeline.readthedocs.io/en/latest/
 
+
 CURRENT_PATH = Path(__file__).resolve().parent
 logo = CURRENT_PATH.joinpath('logo_kiss.png').as_posix()
 
-__version__ = "1.0.0b2"
+__version__ = "1.2.0"
 __doc__ = """ KIsS is a pipeline to identify kmers under selection  """
 
 description_tools = f"""
@@ -69,10 +70,3 @@ prepend-path PATH $prefix
 """
 
 
-
-### TODO
-## Faire la documentation (minimal) en readthedocs
-## Installer en mode cluster et lancer les test avec les modules
-## Installer en mode cluster et lancer les test avec le singularity
-## Sur itrop installer en mode local et lancer les test sur un seul node
-## check si mapping false in config
