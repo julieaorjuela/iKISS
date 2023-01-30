@@ -24,7 +24,7 @@ kiss:test:
   script:
     - kiss test_install -d TEST
     - kiss run_local -t 8 -c TEST/data_test_config.yaml --singularity-args "--bind $HOME"
-  artifact:
+  artifacts:
     paths:
       - OUTPUT-KISS/LOGS/
   rules:
