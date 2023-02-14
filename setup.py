@@ -71,6 +71,7 @@ def main():
              #'console_scripts': [f"kiss = kiss.__init__:run_local"]}, # binaire kiss va chercher dans le main
              'console_scripts': [f'kiss = kiss.main:main']},
 
+
         # Pypi information
         platforms=['unix', 'linux'],
         keywords=[
