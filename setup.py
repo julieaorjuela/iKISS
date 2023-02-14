@@ -60,6 +60,8 @@ def main():
             'tqdm',
             'click>=8.0.3',
             'cookiecutter'
+            'networkx',
+            'pygraphviz'
         ],
         extras_require={
             'docs': ['sphinx_copybutton',

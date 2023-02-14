@@ -113,7 +113,7 @@ genotype_reduit = genotype[which(rownames(genotype) %in% phenotype[,1]),]
 #the latent variable loading matrix U, and B the effect sizes for all SNPs.
 #The result can
 # be used to perform an association study:
-
+#print (phenotype[,2])
 mod.lfmm <- lfmm_ridge(Y = genotype_reduit, X = phenotype[,2], K = nb_axes_pca)
 asso.lffm <- lfmm_test(Y = genotype_reduit, X = phenotype[,2], lfmm = mod.lfmm, calibrate = "gif")
 

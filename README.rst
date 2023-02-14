@@ -19,7 +19,7 @@ About KIsS
 
 KIsS uses KmersGWAS https://github.com/voichek/kmersGWAS, pcadapt https://cran.r-project.org/web/packages/pcadapt/readme/README.html and lfmm https://bcm-uga.github.io/lfmm/articles/lfmm to select genomics regions under selection.
 
-1. Install dependances and clone KIsS 
+1. Install dependencies and clone KIsS
 =============================================
 
 Check dependencies for KIsS : python and singularity
@@ -32,7 +32,7 @@ Install  singularity and python3 in your local machine OR use module load to add
    module load system/singularity/3.6.0
 
 
-In futur, KIsS will be available as a PyPI package, for now you have to install KIsS as a developer (-e option) 
+In future, KIsS will be available as a PyPI package, for now you have to install KIsS as a developer (-e option)
 
 .. code-block:: bash
 
