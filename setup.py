@@ -59,7 +59,7 @@ def main():
             'snakemake',
             'tqdm',
             'click>=8.0.3',
-            'cookiecutter'
+            'cookiecutter',
             'networkx',
             'pygraphviz'
         ],
