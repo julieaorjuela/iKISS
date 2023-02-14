@@ -59,9 +59,7 @@ def main():
             'snakemake',
             'tqdm',
             'click>=8.0.3',
-            'cookiecutter',
-            'networkx',
-            'pygraphviz'
+            'cookiecutter'
         ],
         extras_require={
             'docs': ['sphinx_copybutton',
