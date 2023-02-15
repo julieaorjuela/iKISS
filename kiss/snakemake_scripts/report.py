@@ -15,10 +15,10 @@ name_jupyter = PurePosixPath(jupyter).stem
 dir_jupyter = PurePosixPath(jupyter).parent
 csv = f"{dir_jupyter}/{name_jupyter}.csv"
 
-kmer_module_file_list = list(snakemake.input.list_log_kmer_per_sample)
+kmer_module_file_list = list(snakemake.params.list_log_kmer_per_sample)
 #print (kmer_module_file_list)
 
-rep_table2bed = snakemake.input.kmer_table_rep
+rep_table2bed = snakemake.params.kmer_table_rep
 #print(rep_table2bed)
 
 
