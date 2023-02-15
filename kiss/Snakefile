@@ -1042,7 +1042,8 @@ rule mergetags_pcadapt:
         """
 
 
-
+############################ REPORT #######################################################
+# report contains dico_final now
 
 rule report_KIsS:
     """
