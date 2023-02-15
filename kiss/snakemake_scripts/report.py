@@ -219,7 +219,7 @@ txt_config = Path(snakemake.params.txt_config)
 
 ############################# CONFIG ########################
 #texte_yaml = f"""\
-------------------------------------
+#------------------------------------
 ### Configuration file
 
 #Here you can find workflow and parameters used by KIsS
