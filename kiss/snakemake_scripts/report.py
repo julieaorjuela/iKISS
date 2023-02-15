@@ -218,21 +218,21 @@ txt_config = Path(snakemake.params.txt_config)
 
 
 ############################# CONFIG ########################
-texte_yaml = f"""\
+#texte_yaml = f"""\
 ------------------------------------
 ### Configuration file
 
-Here you can find workflow and parametters used by KIsS
-"""
-code_yaml = f"""\
-import yaml
-file = "{txt_config}"
-experiment_details = yaml.safe_load(open(file))
-experiment_details
-"""
+#Here you can find workflow and parameters used by KIsS
+#"""
+#code_yaml = f"""\
+#import yaml
+#file = "{txt_config}"
+#experiment_details = yaml.safe_load(open(file))
+#experiment_details
+#"""
 
-nb['cells'].append(nbf.v4.new_markdown_cell(texte_yaml))
-nb['cells'].append(nbf.v4.new_code_cell(code_yaml))
+#nb['cells'].append(nbf.v4.new_markdown_cell(texte_yaml))
+#nb['cells'].append(nbf.v4.new_code_cell(code_yaml))
 
 with open(jupyter, 'w') as f:
     nbf.write(nb, f)
