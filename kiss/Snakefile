@@ -1055,22 +1055,24 @@ rule report_KIsS:
     params:
         list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.error,sample=SAMPLE),
         kmer_table_rep = f"{output_dir}3.TABLE2BED/",
-        samples_list=SAMPLE,
-        pvalues_pcadapt=rules.merge_pcadapt.output.pvalues_combined if 'PCADAPT' in kiss.tools_activated else "",
-        outliers_pcadapt=rules.merge_pcadapt.output.outliers_combined if 'PCADAPT' in kiss.tools_activated else "",
-        plots_pcadapt=f"{output_dir}6.PCADAPT",
-        outliers_lfmm=rules.merge_lfmm.output.outliers_combined if 'LFMM' in kiss.tools_activated else "",
-        plots_lfmm=f"{output_dir}6.LFMM",
-        txt_config=f"{output_dir}/config_corrected.yaml",
-        out_dir_report=directory(f"{output_dir}REPORT"),
-        workflow_steps=kiss.tools_activated,
-        outliers_lfmm_with_position=f"{output_dir}11.OUTLIERS_LFMM_POSITION",
-        outliers_pcadapt_with_position=f"{output_dir}11.OUTLIERS_PCADAPT_POSITION",
+        samples_list = SAMPLE,
+        pvalues_pcadapt = rules.merge_pcadapt.output.pvalues_combined if 'PCADAPT' in kiss.tools_activated else "",
+        outliers_pcadapt = rules.merge_pcadapt.output.outliers_combined if 'PCADAPT' in kiss.tools_activated else "",
+        outliers_pcadapt_position = rules.outliers_pcadapt_position.log.error if ('PCADAPT' in kiss.tools_activated and 'MAPPING' in kiss.tools_activated)  else "",
+        plots_pcadapt = f"{output_dir}6.PCADAPT",
+        outliers_lfmm = rules.merge_lfmm.output.outliers_combined if 'LFMM' in kiss.tools_activated else "",
+        outliers_lfmm_position= rules.outliers_lfmm_position.log.error if ('LFMM' in kiss.tools_activated and 'MAPPING' in kiss.tools_activated) else "",
+        plots_lfmm = f"{output_dir}6.LFMM",
+        txt_config = f"{output_dir}/config_corrected.yaml",
+        out_dir_report = directory(f"{output_dir}REPORT"),
+        workflow_steps = kiss.tools_activated,
+        outliers_lfmm_with_position = f"{output_dir}11.OUTLIERS_LFMM_POSITION",
+        ref = reference_file,
     output:
-        jupyter=f"{output_dir}REPORT/KIsS_report.ipynb"
+        jupyter = f"{output_dir}REPORT/KIsS_report.ipynb"
     log:
-        output=f"{output_dir}LOGS/REPORT/report.o",
-        error=f"{output_dir}LOGS/REPORT/report.e",
+        output = f"{output_dir}LOGS/REPORT/report.o",
+        error = f"{output_dir}LOGS/REPORT/report.e",
     benchmark:
         f"{output_dir}BENCHMARK/Report.txt",
     message:
@@ -1110,7 +1112,7 @@ rule html_KIsS:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        jupyter nbconvert --execute {input.notebook} --no-input --ExecutePreprocessor.timeout=6000 --to=html --template classic
+        jupyter nbconvert --execute {input.notebook} --no-input --ExecutePreprocessor.timeout=6000 --to=html
         """
 
 

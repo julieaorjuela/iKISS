@@ -24,6 +24,48 @@ rep_table2bed = snakemake.params.kmer_table_rep
 
 ############################# KMERS BY SAMPLE ########################
 
+code = """
+%%html
+<style>
+       h1 {
+            color:#135e96;
+            padding: 20px;
+            text-align: center;
+       }
+       h2 {
+            color:#135e96;
+            border-bottom: 2px solid black;
+            padding: 3px;
+            padding_top: 5px
+       }
+       h3 {
+            color:#135e96;
+            padding_top: 5px
+            padding_bottom: 5px
+       }
+        body, p{
+            margin-right: 25%;
+            margin-left: 25%;
+      }
+        .output_png {
+            display: table-cell;
+            text-align: center;
+            vertical-align: middle;
+        }
+}
+
+</style>
+"""
+
+code2 = """
+from itables import init_notebook_mode
+init_notebook_mode(all_interactive=True)
+"""
+
+nb['cells'].append(nbf.v4.new_code_cell(code))
+nb['cells'].append(nbf.v4.new_code_cell(code2))
+
+
 texte = f"""\
 # KIsS REPORT 💋
 
@@ -35,8 +77,7 @@ By Julie Orjuela (UMR DIADE - IRD)
 
 This is an auto-generated jupyter notebook from KIsS package 🐍.
 
-------------------------------------
-### KMERS IN READS
+## KMERS IN READS
 
  """
 code = f"""\
@@ -82,8 +123,7 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 
 ############################# TABLE ########################
 texte = f"""\
-------------------------------------
-### KMER2TABLE STEP
+## KMER2TABLE STEP
 
 KIsS uses [kmersGWAS](https://github.com/voichek/kmersGWAS) tool to generate a binary table of kmers.  This absence/presence table is splitted in several ones. Here you can see how many kmers are in each bim file.
 """
@@ -112,21 +152,19 @@ df
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
-
 pvalues_pcadapt = snakemake.params.pvalues_pcadapt
 outliers_pcadapt = snakemake.params.outliers_pcadapt
-plots_pcadapt =  snakemake.params.plots_pcadapt
-outliers_lfmm = snakemake.params.outliers_lfmm
-plots_lfmm =  snakemake.params.plots_lfmm
-outliers_pcadapt_with_position = snakemake.params.outliers_pcadapt_with_position
-outliers_lfmm_with_position = snakemake.params.outliers_lfmm_with_position
+plots_pcadapt = snakemake.params.plots_pcadapt
+outliers_pcadapt_position = snakemake.params.outliers_pcadapt_position
 
+outliers_lfmm = snakemake.params.outliers_lfmm
+plots_lfmm = snakemake.params.plots_lfmm
+outliers_lfmm_position = snakemake.params.outliers_lfmm_position
 
 ############################# PCA ########################
 
 texte_pcadapt = f"""\
-------------------------------------
-### PCADAPT ANALYSIS
+## PCADAPT ANALYSIS
 
 KIsS uses [pcadapt](https://cran.r-project.org/web/packages/pcadapt/index.html) tool to detect significant kmers under selection.
 
@@ -141,9 +179,9 @@ import subprocess
 file = []
 nb_lines = []
 source = Path("{outliers_pcadapt}")
-print (source)
+#print (source)
 file_name = source.stem
-print (file_name)
+#print (file_name)
 command = ["wc", "-l", source]
 process = subprocess.Popen(command, stdout=subprocess.PIPE)
 data = process.communicate()
@@ -155,22 +193,56 @@ df
 """
 
 texte_pcadapt_bis = f"""\
-### pcadapt plots 
 
+### pcadapt plots 
 Explore the [6.PCADAPT]({plots_pcadapt}) directory and check Projection onto PC1 and PC2, Manhattan Plot, Q-Q plot and also statistical distribution of pvalues.
+"""
+
+texte_pcadapt_position = f"""\
+
+### outliers and positions 
+Some statistics about direct mapping of kmers versus {snakemake.params.ref}.
+"""
+
+code_pcadapt_position = f"""
+from pathlib import Path, PurePosixPath
+import pandas as pd
+file = Path("{outliers_pcadapt_position}")
+file = Path(file).resolve()
+data = {{}}
+name = 'KMERS_AND_POSITIONS'
+with open (file, 'r') as f:
+    liste = []
+    for line in f:
+        if "selected_df" in line : 
+            selected_kmers = int(line.strip().split(":")[1])
+            liste.append(selected_kmers)
+        if "database_df" in line :
+            db_df = int(line.strip().split(":")[1])
+            liste.append(db_df)
+        if "outliers_with_position" in line : 
+            position = int(line.strip().split(":")[1])
+            liste.append(position)
+    data[name] = liste
+df_kmer_module = pd.DataFrame.from_dict(data, orient='index', columns=['nb_kmers_with_position', 'nb_total_kmers', 'nb_outliers_with_position'])
+df_kmer_module = df_kmer_module[['nb_total_kmers', 'nb_kmers_with_position', 'nb_outliers_with_position']]
+df_kmer_module['percentage_outliers_with_position']= df_kmer_module['nb_outliers_with_position']*100/df_kmer_module['nb_kmers_with_position']
+df_kmer_module
 """
 
 if "PCADAPT" in snakemake.params.workflow_steps:
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt))
     nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt))
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_bis))
+    if "MAPPING" in snakemake.params.workflow_steps:
+        nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_position))
+        nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt_position))
 
 
 ############################# LFMM ########################
-
+# selected,db, with mapping stats . LOGS/11.OUTLIERS_LFMM_POSITION/OUTLIERS_POSITION.e
 texte_lfmm = f"""\
-------------------------------------
-### LFMM ANALYSIS
+## LFMM ANALYSIS
 
 KIsS uses [lfmm](https://cran.r-project.org/web/packages/pcadapt/index.html) tool to detect significant kmers associated with a phenotype.
 
@@ -185,9 +257,9 @@ import subprocess
 file = []
 nb_lines = []
 source = Path("{outliers_lfmm}")
-print (source)
+#print (source)
 file_name = source.stem
-print (file_name)
+#print (file_name)
 command = ["wc", "-l", source]
 process = subprocess.Popen(command, stdout=subprocess.PIPE)
 data = process.communicate()
@@ -203,8 +275,40 @@ texte_lfmm_bis = f"""\
 ### lfmm plots 
 
 Explore the [6.LFMM]({plots_lfmm}) directory and check Manhattan Plot and Q-Q plot.
-
 """
+
+texte_lfmm_position = f"""\
+
+### outliers and positions 
+Some statistics about direct mapping of kmers versus {snakemake.params.ref}.
+"""
+
+code_lfmm_position = f"""
+from pathlib import Path, PurePosixPath
+import pandas as pd
+file = Path("{outliers_lfmm_position}")
+file = Path(file).resolve()
+data = {{}}
+name = 'KMERS_AND_POSITIONS'
+with open (file, 'r') as f:
+    liste = []
+    for line in f:
+        if "selected_df" in line : 
+            selected_kmers = int(line.strip().split(":")[1])
+            liste.append(selected_kmers)
+        if "database_df" in line :
+            db_df = int(line.strip().split(":")[1])
+            liste.append(db_df)
+        if "outliers_with_position" in line : 
+            position = int(line.strip().split(":")[1])
+            liste.append(position)
+    data[name] = liste
+df_kmer_module = pd.DataFrame.from_dict(data, orient='index', columns=['nb_kmers_with_position', 'nb_total_kmers', 'nb_outliers_with_position'])
+df_kmer_module = df_kmer_module[['nb_total_kmers', 'nb_kmers_with_position', 'nb_outliers_with_position']]
+df_kmer_module['percentage_outliers_with_position']= df_kmer_module['nb_outliers_with_position']*100/df_kmer_module['nb_kmers_with_position']
+df_kmer_module
+"""
+
 
 
 
@@ -212,27 +316,28 @@ if "LFMM" in snakemake.params.workflow_steps:
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm))
     nb['cells'].append(nbf.v4.new_code_cell(code_lfmm))
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_bis))
-
+    if "MAPPING" in snakemake.params.workflow_steps:
+        nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_position))
+        nb['cells'].append(nbf.v4.new_code_cell(code_lfmm_position))
 
 txt_config = Path(snakemake.params.txt_config)
 
 
 ############################# CONFIG ########################
-#texte_yaml = f"""\
-#------------------------------------
-### Configuration file
-
-#Here you can find workflow and parameters used by KIsS
-#"""
-#code_yaml = f"""\
-#import yaml
-#file = "{txt_config}"
-#experiment_details = yaml.safe_load(open(file))
-#experiment_details
-#"""
-
-#nb['cells'].append(nbf.v4.new_markdown_cell(texte_yaml))
-#nb['cells'].append(nbf.v4.new_code_cell(code_yaml))
+# texte_yaml = """
+# ## Configuration file
+#
+# Here you can find workflow and parameters used by KIsS
+# """
+# code_yaml = f"""\
+# import yaml
+# file = "{txt_config}"
+# experiment_details = yaml.safe_load(open(file))
+# experiment_details
+# """
+#
+# nb['cells'].append(nbf.v4.new_markdown_cell(texte_yaml))
+# nb['cells'].append(nbf.v4.new_code_cell(code_yaml))
 
 with open(jupyter, 'w') as f:
     nbf.write(nb, f)
