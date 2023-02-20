@@ -50,7 +50,7 @@ print(outliers_with_position)
 outliers_with_position.to_csv(output, index=False, sep='\t')
 
 #df sizes
-print(f"selected_df: {len(selected_df)}\ndatabase_df : {len(database_df)}\noutliers_with_position : {len(outliers_with_position)}\n")
+print(f"selected_df: {len(selected_df)}\ndatabase_df: {len(database_df)}\noutliers_with_position: {len(outliers_with_position)}\n")
 
 ####  specific to rice test
 
