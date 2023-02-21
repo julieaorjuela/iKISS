@@ -12,7 +12,7 @@ import sys
 # GLOBAL VARIABLES
 # recovery basedir where iKISS is installed
 basedir = Path(workflow.snakefile).parent.as_posix()
-KISS_PATH = Path(workflow.snakefile).parent
+IKISS_PATH = Path(workflow.snakefile).parent
 
 logger.info(f"""
     Welcome to iKISS !
@@ -23,7 +23,7 @@ logger.info(f"""
     """)
 
 # pp(workflow.basedir)
-ikiss = iKISS(workflow, config, KISS_TOOLS_PATH.parent)
+ikiss = iKISS(workflow, config, IKISS_TOOLS_PATH.parent)
 tools_config = ikiss.tools_config
 cluster_config = ikiss.cluster_config
 
@@ -333,7 +333,7 @@ rule extract_kmers_from_bed:
     shell:
         """
         (cd {params.dir}
-        python3 {KISS_SCRIPTS}/kmer-bed2fastq.py -b {input.bed} 
+        python3 {IKISS_SCRIPTS}/kmer-bed2fastq.py -b {input.bed} 
         gzip {params.tmp} 
         mv {params.tmp}.gz {output.fastq} ) 1> {log.error} 2> {log.output}
         """
@@ -620,7 +620,7 @@ checkpoint split_bed:
         """
         VAR=`zcat {input.fastq} | wc -l - | cut -d' ' -f1 `;
         FILE_LENGHT=$((${{VAR}}/4));
-        python3 {KISS_SCRIPTS}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
+        python3 {IKISS_SCRIPTS}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
         """
 
 rule pcadapt:
@@ -668,7 +668,7 @@ rule pcadapt:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        Rscript {KISS_SCRIPTS}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
+        Rscript {IKISS_SCRIPTS}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
         sed -i '1d' {output.outliers}
         sed -i '1d' {output.pvalues}
         sed -i s'/_0//' {output.outliers}
@@ -766,7 +766,7 @@ rule outliers_pcadapt_position:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        python3 {KISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
+        python3 {IKISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
         """
 
 ## =============================== LFMM
@@ -805,7 +805,7 @@ rule get_pca_from_phenotype:
         tools_config["ENVMODULE"]["KMERS_GWAS"]
     shell:
         """ 
-        python3 {KISS_SCRIPTS}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} 1>{log.output} 2>{log.error}
+        python3 {IKISS_SCRIPTS}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} 1>{log.output} 2>{log.error}
         jupyter nbconvert --execute --inplace {params.jupyter} --ExecutePreprocessor.timeout=6000
         """
 
@@ -859,7 +859,7 @@ rule lfmm:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        Rscript {KISS_SCRIPTS}/lfmm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {input.phenotype} -f {params.alpha} -c {params.correction} 1>{log.output} 2>{log.error}
+        Rscript {IKISS_SCRIPTS}/lfmm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {input.phenotype} -f {params.alpha} -c {params.correction} 1>{log.output} 2>{log.error}
         """
 
 
@@ -949,7 +949,7 @@ rule outliers_lfmm_position:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        python3 {KISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
+        python3 {IKISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
         """
 
 
@@ -1087,7 +1087,7 @@ rule report_iKISS:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     script:
-        f"{KISS_SCRIPTS}/report.py"
+        f"{IKISS_SCRIPTS}/report.py"
 
 
 rule html_iKISS:

@@ -66,11 +66,11 @@ def check_and_download_singularity():
 def install_cluster(scheduler, env, create_envmodule, modules_dir):
     """Run installation for HPC cluster"""
     # add file for installation mode:
-    mode_file = KISS_MODE
+    mode_file = IKISS_MODE
     # rm previous install (ie @julie cluster then local)
     clean_home()
     # build default profile path
-    default_profile = KISS_PROFILE
+    default_profile = IKISS_PROFILE
     def fail():
         rmtree(default_profile, ignore_errors=True)
         mode_file.unlink(missing_ok=True)
@@ -83,7 +83,7 @@ def install_cluster(scheduler, env, create_envmodule, modules_dir):
             rmtree(default_profile, ignore_errors=True)
         default_profile.mkdir(exist_ok=True)
 
-        default_cluster = KISS_PATH.joinpath("install_files",f"cluster_config_{scheduler.upper()}.yaml").open("r").read()
+        default_cluster = IKISS_PATH.joinpath("install_files",f"cluster_config_{scheduler.upper()}.yaml").open("r").read()
         command = r"""sinfo -s | grep "*" | cut -d"*" -f1 """
         default_partition = subprocess.check_output(command, shell=True).decode("utf8").strip()
         if not default_partition:
@@ -161,11 +161,11 @@ def install_local():
     Run installation for local computer with download the singularity images.
     """
     # add file for installation mode:
-    mode_file = KISS_MODE
+    mode_file = IKISS_MODE
     # rm previous install (ie @julie cluster then local)
     #rmtree(Path("~/.config/ikiss/").expanduser().as_posix())
     # add path to download
-    KISS_PATH.joinpath("containers").mkdir(exist_ok=True, parents=True)
+    IKISS_PATH.joinpath("containers").mkdir(exist_ok=True, parents=True)
     # check if already download if true pop from list
     SINGULARITY_URL_FILES_DOWNLOAD = []
     for indice, imgs_list in enumerate(SINGULARITY_URL_FILES):
@@ -195,7 +195,7 @@ def test_install(data_dir):
     data_dir = Path(data_dir)
     data_config_path = data_dir.joinpath("data_test_config.yaml")
     data_dir.mkdir(parents=True, exist_ok=True)
-    txt =  KISS_CONFIG_PATH.open("r").read().replace("./DATADIR",f"{data_dir}/DATATEST/").replace("./ikiss_OUTPUT/",f"{data_dir}/ikiss_OUTPUT/")
+    txt =  IKISS_CONFIG_PATH.open("r").read().replace("./DATADIR",f"{data_dir}/DATATEST/").replace("./ikiss_OUTPUT/",f"{data_dir}/ikiss_OUTPUT/")
     data_config_path.open("w").write(txt)
 
     # download data

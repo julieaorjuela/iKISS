@@ -33,7 +33,7 @@ MODULE_FILE = f"""#%Module1.0
 ##
 
 ## Required internal variables
-set     prefix       {KISS_PATH.as_posix().strip()}
+set     prefix       {IKISS_PATH.as_posix().strip()}
 set     version      {__version__.strip()}
 
 # check if install directory exist

@@ -19,8 +19,8 @@ from ikiss.usefull_function import get_install_mode
 
 def get_install_mode():
     """detect install mode"""
-    if KISS_MODE.exists():
-        return KISS_MODE.open("r").readline().strip()
+    if IKISS_MODE.exists():
+        return IKISS_MODE.open("r").readline().strip()
     else:
         return "notInstall"
 

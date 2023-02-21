@@ -9,15 +9,15 @@ from ikiss.usefull_function import get_install_mode
 @click.option('--restore', '-r', is_flag=True, required=False, default=False, show_default=True, help='Restore default tools_config.yaml (from install)')
 def edit_tools(restore):
     if restore:
-        if KISS_USER_TOOLS_PATH.exists():
-            KISS_USER_TOOLS_PATH.unlink()
-            click.secho(f"\n    Success remove your own tools_path.yaml on path '{KISS_USER_TOOLS_PATH}'\n    iKISS used '{KISS_TOOLS_PATH}' at default now !!", fg="yellow")
+        if IKISS_USER_TOOLS_PATH.exists():
+            IKISS_USER_TOOLS_PATH.unlink()
+            click.secho(f"\n    Success remove your own tools_path.yaml on path '{IKISS_USER_TOOLS_PATH}'\n    iKISS used '{IKISS_TOOLS_PATH}' at default now !!", fg="yellow")
     else:
-        if not KISS_USER_TOOLS_PATH.exists():
-            KISS_USER_TOOLS_PATH.parent.mkdir(parents=True, exist_ok=True)
-            copyfile(KISS_USER_TOOLS_PATH, KISS_USER_TOOLS_PATH)
-        click.edit(require_save=True, extension='.yaml', filename=KISS_USER_TOOLS_PATH)
-        click.secho(f"\n    Success install your own tools_path.yaml on path '{KISS_USER_TOOLS_PATH}'\n    iKISS used it at default now !!", fg="yellow")
+        if not IKISS_USER_TOOLS_PATH.exists():
+            IKISS_USER_TOOLS_PATH.parent.mkdir(parents=True, exist_ok=True)
+            copyfile(IKISS_USER_TOOLS_PATH, IKISS_USER_TOOLS_PATH)
+        click.edit(require_save=True, extension='.yaml', filename=IKISS_USER_TOOLS_PATH)
+        click.secho(f"\n    Success install your own tools_path.yaml on path '{IKISS_USER_TOOLS_PATH}'\n    iKISS used it at default now !!", fg="yellow")
 
 
 @click.command("create_config", short_help='create config.yaml for run', no_args_is_help=True)
@@ -27,7 +27,7 @@ def edit_tools(restore):
 def create_config(configyaml):
     configyaml = Path(configyaml)
     configyaml.parent.mkdir(parents=True, exist_ok=True)
-    copyfile(KISS_CONFIG_PATH.as_posix(), configyaml.as_posix())
+    copyfile(IKISS_CONFIG_PATH.as_posix(), configyaml.as_posix())
     click.edit(require_save=True, extension='.yaml', filename=configyaml)
     mode = get_install_mode()
     #click.secho(f"\n    Success create config file on path '{configyaml}'\n    iKISS can be run now !!", fg="yellow")
@@ -39,11 +39,11 @@ def create_config(configyaml):
 #               required=True, show_default=True, help='Path to create cluster_config.yaml')
 def create_cluster_config():
     # clusterconfig = Path(clusterconfig)
-    KISS_USER_CLUSTER_CONFIG.parent.mkdir(parents=True, exist_ok=True)
-    copyfile(KISS_CLUSTER_CONFIG.as_posix(), KISS_USER_CLUSTER_CONFIG.as_posix())
-    click.edit(require_save=True, extension='.yaml', filename=KISS_USER_CLUSTER_CONFIG.as_posix())
-    click.secho(f"\n    Success create cluster_config file on path '{KISS_USER_CLUSTER_CONFIG}'", fg="yellow")
-    # click.secho(f"\n    Success create cluster_config file on path '{KISS_USER_CLUSTER_CONFIG}', add to command:", fg="yellow")
-    # click.secho(f"    culebrONT run_cluster --clusterconfig {KISS_USER_CLUSTER_CONFIG}\n\n", fg="bright_blue")
+    IKISS_USER_CLUSTER_CONFIG.parent.mkdir(parents=True, exist_ok=True)
+    copyfile(IKISS_CLUSTER_CONFIG.as_posix(), IKISS_USER_CLUSTER_CONFIG.as_posix())
+    click.edit(require_save=True, extension='.yaml', filename=IKISS_USER_CLUSTER_CONFIG.as_posix())
+    click.secho(f"\n    Success create cluster_config file on path '{IKISS_USER_CLUSTER_CONFIG}'", fg="yellow")
+    # click.secho(f"\n    Success create cluster_config file on path '{IKISS_USER_CLUSTER_CONFIG}', add to command:", fg="yellow")
+    # click.secho(f"    culebrONT run_cluster --clusterconfig {IKISS_USER_CLUSTER_CONFIG}\n\n", fg="bright_blue")
 
 

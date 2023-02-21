@@ -23,8 +23,8 @@ from ikiss.usefull_function import command_required_option_from_option, check_pr
 @click.pass_context
 def main(ctx, restore):
     if ctx.invoked_subcommand is None and restore and check_privileges():
-        if KISS_MODE.exists():
-            KISS_MODE.unlink(missing_ok=False)
+        if IKISS_MODE.exists():
+            IKISS_MODE.unlink(missing_ok=False)
     pass
 
 

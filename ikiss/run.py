@@ -59,9 +59,9 @@ def run_local(config, threads, pdf, snakemake_other):
     """
     # get user arguments
     click.secho(f'    Config file: {config}', fg='yellow')
-    click.secho(f'    Tools config file: {KISS_USER_TOOLS_PATH}', fg='yellow')
+    click.secho(f'    Tools config file: {IKISS_USER_TOOLS_PATH}', fg='yellow')
 
-    cmd_snakemake_base = f"snakemake --latency-wait 1296000 --cores {threads} --use-singularity --show-failed-logs --printshellcmds -s {KISS_SNAKEFILE} --configfile {config}  {' '.join(rewrite_if_bind(snakemake_other))}"
+    cmd_snakemake_base = f"snakemake --latency-wait 1296000 --cores {threads} --use-singularity --show-failed-logs --printshellcmds -s {IKISS_SNAKEFILE} --configfile {config}  {' '.join(rewrite_if_bind(snakemake_other))}"
     click.secho(f"\n    {cmd_snakemake_base}\n", fg='bright_blue')
     process = subprocess.run(cmd_snakemake_base, shell=True, check=False, stdout=sys.stdout, stderr=sys.stderr)
     if int(process.returncode) >= 1:
@@ -75,7 +75,7 @@ def run_local(config, threads, pdf, snakemake_other):
 
 @click.command("run_cluster", short_help='Run workflow on HPC', context_settings=dict(ignore_unknown_options=True, max_content_width=800), no_args_is_help=True)
 @click.option('--config', '-c', type=click.Path(exists=True, file_okay=True, readable=True, resolve_path=True), required=True, show_default=True, help='Configuration file for run ikiss')
-@click.option('--clusterconfig', '-cl', default=KISS_CLUSTER_CONFIG, type=click.Path(exists=True, file_okay=True, readable=True, resolve_path=True), required=True, show_default=True, help='Overwrite profile clusterconfig file for run ikiss')
+@click.option('--clusterconfig', '-cl', default=IKISS_CLUSTER_CONFIG, type=click.Path(exists=True, file_okay=True, readable=True, resolve_path=True), required=True, show_default=True, help='Overwrite profile clusterconfig file for run ikiss')
 @click.option('--pdf', '-pdf', is_flag=True, required=False, default=False, show_default=True, help='run snakemake with --dag, --rulegraph and --filegraph')
 @click.argument('snakemake_other', nargs=-1, type=click.UNPROCESSED)
 
@@ -88,15 +88,15 @@ def run_cluster(config, clusterconfig, pdf, snakemake_other):
     Example:
         ikiss run_cluster -c config.yaml --dry-run --jobs 200
     """
-    profile = KISS_PROFILE
-    tools = KISS_TOOLS_PATH
+    profile = IKISS_PROFILE
+    tools = IKISS_TOOLS_PATH
 
     # get user arguments
     click.secho(f'    Profile file: {profile}', fg='yellow')
     click.secho(f'    Config file: {config}', fg='yellow')
 
-    if KISS_USER_CLUSTER_CONFIG.exists():
-        clusterconfig = KISS_USER_CLUSTER_CONFIG
+    if IKISS_USER_CLUSTER_CONFIG.exists():
+        clusterconfig = IKISS_USER_CLUSTER_CONFIG
     else:
         click.secho(
             f"    Please run command line '{package_name()} edit_cluster_config' before the first run of {package_name()} see {DOCS}",
@@ -106,14 +106,14 @@ def run_cluster(config, clusterconfig, pdf, snakemake_other):
     click.secho(f'    Cluster config file load: {clusterconfig}', fg='yellow')
 
 
-    if tools != KISS_TOOLS_PATH.as_posix():
-        KISS_ARGS_TOOLS_PATH.parent.mkdir(parents=True, exist_ok=True)
-        copyfile(tools, KISS_ARGS_TOOLS_PATH)
-    elif KISS_USER_TOOLS_PATH.exists():
-        tools = KISS_USER_TOOLS_PATH
+    if tools != IKISS_TOOLS_PATH.as_posix():
+        IKISS_ARGS_TOOLS_PATH.parent.mkdir(parents=True, exist_ok=True)
+        copyfile(tools, IKISS_ARGS_TOOLS_PATH)
+    elif IKISS_USER_TOOLS_PATH.exists():
+        tools = IKISS_USER_TOOLS_PATH
     click.secho(f'    Tools Path file: {tools}', fg='yellow')
 
-    cmd_snakemake_base = f"snakemake --show-failed-logs -p -s {KISS_SNAKEFILE} --configfile {config} --profile {profile} {cmd_clusterconfig} {' '.join(snakemake_other)}"
+    cmd_snakemake_base = f"snakemake --show-failed-logs -p -s {IKISS_SNAKEFILE} --configfile {config} --profile {profile} {cmd_clusterconfig} {' '.join(snakemake_other)}"
     click.secho(f"    {cmd_snakemake_base}\n", fg='bright_blue')
     # exit()
     os.system(cmd_snakemake_base)
