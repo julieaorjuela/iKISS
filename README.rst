@@ -36,7 +36,7 @@ KIsS is available as a PyPI package (recommended)
 
 .. code-block:: bash
 
-   pip install kiss
+   pip install ikiss
 
 
 OR you can also install KIsS as a developer (-e option)
