@@ -1,6 +1,6 @@
-.. image:: ./kiss/logo_kiss.png
+.. image:: ./ikiss/logo_ikiss.png
    :width: 400
-   :alt: kiss Logo
+   :alt: ikiss Logo
    :align: center
 
 
@@ -10,19 +10,19 @@
     :depth: 2
 
 
-**Homepage:** https://forge.ird.fr/diade/KIsS
+**Homepage:** https://forge.ird.fr/diade/iKISS
 
-About KIsS 
+About iKISS 
 ===============
 
-**KIsS (Kmer Inference sSelection)** is a snakemake pipeline able to decompose reads into kmers and extract kmers under selection. 
+**iKISS (Kmer Inference sSelection)** is a snakemake pipeline able to decompose reads into kmers and extract kmers under selection. 
 
-KIsS uses KmersGWAS https://github.com/voichek/kmersGWAS, pcadapt https://cran.r-project.org/web/packages/pcadapt/readme/README.html and lfmm https://bcm-uga.github.io/lfmm/articles/lfmm to select genomics regions under selection.
+iKISS uses KmersGWAS https://github.com/voichek/kmersGWAS, pcadapt https://cran.r-project.org/web/packages/pcadapt/readme/README.html and lfmm https://bcm-uga.github.io/lfmm/articles/lfmm to select genomics regions under selection.
 
-1. Install dependencies and clone KIsS
+1. Install dependencies and clone iKISS
 =============================================
 
-Check dependencies for KIsS : python and singularity
+Check dependencies for iKISS : python and singularity
 
 Install  singularity and python3 in your local machine OR use module load to add singularity and python3 in your environment if you are working in a cluster :
 
@@ -32,95 +32,95 @@ Install  singularity and python3 in your local machine OR use module load to add
    module load system/singularity/3.6.0
 
 
-KIsS is available as a PyPI package (recommended)
+iKISS is available as a PyPI package (recommended)
 
 .. code-block:: bash
 
    pip install ikiss
 
 
-OR you can also install KIsS as a developer (-e option)
+OR you can also install iKISS as a developer (-e option)
 
 .. code-block:: bash
 
-   git clone https://forge.ird.fr/diade/KIsS.git 
-   cd KIsS
+   git clone https://forge.ird.fr/diade/iKISS.git 
+   cd iKISS
    python3 -m pip install -e .
 
 
-1.1 Installing KIsS in cluster mode
+1.1 Installing iKISS in cluster mode
 -----------------------------------
 
-Install KIsS in cluster mode using **singularity** container from kiss_utilities https://itrop.ird.fr/kiss_utilities/
+Install iKISS in cluster mode using **singularity** container from ikiss_utilities https://itrop.ird.fr/ikiss_utilities/
 
 .. code-block:: bash
 
-   kiss install_cluster --help
-   kiss install_cluster --scheduler slurm --env singularity
+   ikiss install_cluster --help
+   ikiss install_cluster --scheduler slurm --env singularity
    
 
-1.2 Installing KIsS in local mode 
+1.2 Installing iKISS in local mode 
 -----------------------------------
 
 .. code-block:: bash
 
-   kiss install_local --help
-   kiss install_local
+   ikiss install_local --help
+   ikiss install_local
 
 
 2. Running a datatest
 =============================================
 
-Running test with a datatest from KIsS_utilities in a repertory TEST
+Running test with a datatest from iKISS_utilities in a repertory TEST
 
 .. code-block:: bash
 
-   kiss test_install --help
-   kiss test_install -d TEST
+   ikiss test_install --help
+   ikiss test_install -d TEST
 
 
 2.1 In CLUSTER mode
 -------------------
 
-Launching suggested command line done by KIsS, in CLUSTER mode : 
+Launching suggested command line done by iKISS, in CLUSTER mode : 
 
-Please run command line 'kiss create_cluster_config' before the first run and modify theads, ram, node and computer ressources. 
-KIsS do a copy of cluster_config.yaml file into your home "/home/$USER/.config/kiss/cluster_config.yaml"
+Please run command line 'ikiss create_cluster_config' before the first run and modify theads, ram, node and computer ressources. 
+iKISS do a copy of cluster_config.yaml file into your home "/home/$USER/.config/ikiss/cluster_config.yaml"
 
    
 .. code-block:: bash
 
-   kiss run_cluster --help
-   kiss create_cluster_config
+   ikiss run_cluster --help
+   ikiss create_cluster_config
 
-If singularity was selected in installation of KIsS, it could be needed to give argument --singularity-args \"--bind $HOME\" to Snakemake, by using :
+If singularity was selected in installation of iKISS, it could be needed to give argument --singularity-args \"--bind $HOME\" to Snakemake, by using :
 
 .. code-block:: bash
 
-   kiss run_cluster --help
-   kiss run_cluster -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
+   ikiss run_cluster --help
+   ikiss run_cluster -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
    # @IFB
-   kiss run_cluster -c TEST/data_test_config.yaml --singularity-args \" --bind /shared:/shared \"
+   ikiss run_cluster -c TEST/data_test_config.yaml --singularity-args \" --bind /shared:/shared \"
 
 
-**Important Note** : In i-Trop cluster, run KIsS using ONLY a node, data has to be in "/scratch" of chosen node. Use `nodelist : nodeX` parametter inside of cluster_config.yaml file.
+**Important Note** : In i-Trop cluster, run iKISS using ONLY a node, data has to be in "/scratch" of chosen node. Use `nodelist : nodeX` parametter inside of cluster_config.yaml file.
 
 
 2.2 In LOCAL mode
 -----------------
 
-launching suggested command line done by KIsS, in LOCAL mode: 
+launching suggested command line done by iKISS, in LOCAL mode: 
 
 .. code-block:: bash
 
-   kiss run_local --help
-   kiss run_local -t 8 -c TEST/data_test_config.yaml --singularity-args "--bind $HOME"
+   ikiss run_local --help
+   ikiss run_local -t 8 -c TEST/data_test_config.yaml --singularity-args "--bind $HOME"
 
 In local mode, its possible to allocate threads to some rules using `--set-threads` snakemake argument such as
 
 .. code-block:: bash
 
-    kiss run_local -t 8 -c TEST/data_test_config.yaml --set-threads kmers_gwas_per_sample=4 mapping_kmers=2 filter_bam=2 kmer_position_from_bam=4 pcadapt=2 extract_kmers_from_bed=2
+    ikiss run_local -t 8 -c TEST/data_test_config.yaml --set-threads kmers_gwas_per_sample=4 mapping_kmers=2 filter_bam=2 kmer_position_from_bam=4 pcadapt=2 extract_kmers_from_bed=2
 
 
 3. Running your data
@@ -130,11 +130,11 @@ In local mode, its possible to allocate threads to some rules using `--set-threa
 3.1. Adapt config.yaml
 ------------------------
 
-Before to run KIsS, adapt `config.yaml` by using : 
+Before to run iKISS, adapt `config.yaml` by using : 
 
 .. code-block:: bash
 
-   kiss create_config
+   ikiss create_config
 
 
 Adapt `config.yaml` file with path to fastq files (FASTQ) and outfile (OUTPUT) in the `DATA` section. 
@@ -147,13 +147,13 @@ Adapt `config.yaml` file with path to fastq files (FASTQ) and outfile (OUTPUT) i
 
 :warning if yours reads are ilumina paired, you need rename reads SAMPLE_R1.fastq.gz and SAMPLE_R2.fastq.gz. For single reads use SAMPLE_R1.fastq.gz
 
-KIsS uses compressed ans decompressed fastq files.
+iKISS uses compressed ans decompressed fastq files.
 
 
 3.1.1 WORKFLOW section
 -----------------------
 
-Parameter KIsS steps using the section WORKFLOW and parameter it with the PARAMS sections.
+Parameter iKISS steps using the section WORKFLOW and parameter it with the PARAMS sections.
 
 In WORKFLOW section:
 
@@ -166,7 +166,7 @@ In WORKFLOW section:
 
 **PCADAPT** detects genetic markers (kmers here ^^) involved in biological adaptation and provides outlier detection based on Principal Component Analysis (PCA).
 
-**LFMM** is used by KIsS for testing correlations between kmers and environmental data.
+**LFMM** is used by iKISS for testing correlations between kmers and environmental data.
 
 **MAPPING** can optionally be used to align kmers to a genomic reference (if it is available ! ).  
 
@@ -260,7 +260,7 @@ PCADAPT detects kmers involved in biological adaptation and provides outlier det
 => 3. LFMM
 ----------
 
-LFMM is used by KIsS for testing correlations between kmers and environmental data.
+LFMM is used by iKISS for testing correlations between kmers and environmental data.
 
 .. code-block:: yaml
 
@@ -275,15 +275,15 @@ LFMM is used by KIsS for testing correlations between kmers and environmental da
 
 **K** are the latent factors used in LFMM association analyses 
 
-**PHENOTYPE_FILE**: an phenotype file is obligatory in LFMM analysis. You can give to KIsS PCA results, climate variables, etc.
+**PHENOTYPE_FILE**: an phenotype file is obligatory in LFMM analysis. You can give to iKISS PCA results, climate variables, etc.
 
 A PCA can reveal some 'structure' in the genotype data and it could help you to fix K parameter.
 
 **PHENOTYPE_PCA_ANALYSIS** 
 
-   * If **PHENOTYPE_PCA_ANALYSIS** is true, KIsS automatically run PCA using the file given by user in the PHENOTYPE_FILE key. This PHENOTYPE_FILE can be a PCA result for example.
+   * If **PHENOTYPE_PCA_ANALYSIS** is true, iKISS automatically run PCA using the file given by user in the PHENOTYPE_FILE key. This PHENOTYPE_FILE can be a PCA result for example.
 
-   * If **PHENOTYPE_PCA_ANALYSIS** is false, KIsS use directly the PHENOTYPE_FILE as 'phenotype' to LFMM analysis. Kmers are used as 'genotype' data. 
+   * If **PHENOTYPE_PCA_ANALYSIS** is false, iKISS use directly the PHENOTYPE_FILE as 'phenotype' to LFMM analysis. Kmers are used as 'genotype' data. 
 
 **CORRECTION**: kmers outliers are obtained using a correction of BONFERONNI, BH or FDR model.
 
@@ -326,7 +326,7 @@ Set options according of chosen mapper in the **OPTIONS** key.
 
 ASSEMBLY section in PARAMS can optionally be used to assembly significant kmers obtained by pcadapt or/and lfmm.
 
-Contigs are assembled by KIsS using  mergeTags from dekupl package https://github.com/Transipedia/dekupl-mergeTags.
+Contigs are assembled by iKISS using  mergeTags from dekupl package https://github.com/Transipedia/dekupl-mergeTags.
 
 Chose minimal overlap size "OVERLAP_SIZE" allowed to assembly kmers.
 
@@ -346,11 +346,11 @@ Assembled contigs could be used by blastn against a database, you can also try t
 -------------------------------
 
 
-If you will run kiss in cluster, adapt `cluster_config.yaml` :  
+If you will run ikiss in cluster, adapt `cluster_config.yaml` :  
 
 .. code-block:: bash
 
-   kiss create_cluster_config
+   ikiss create_cluster_config
 
 Inside `cluster_config.yaml`, adapt partition to your favorite cluster and change memory and cpu number in by `__default__` key or in rules you need :
 
@@ -373,7 +373,7 @@ Inside `cluster_config.yaml`, adapt partition to your favorite cluster and chang
 RULES  
 -----
 
-Here you can quickly find KIsS snakemake rules list : 
+Here you can quickly find iKISS snakemake rules list : 
 
 .. code-block:: bash
 
@@ -400,17 +400,17 @@ Here you can quickly find KIsS snakemake rules list :
 * rules with a `*` can be parallelised.
 
 
-4. Running KIsS
+4. Running iKISS
 ================
 
-Run KIsS by `kiss run_local` or `kiss run_cluster` as explained in "Running a datatest" section.
+Run iKISS by `ikiss run_local` or `ikiss run_cluster` as explained in "Running a datatest" section.
 
 
 
-5. KIsS output
+5. iKISS output
 ================
 
-This is a overwiew of KIsS output directory:
+This is a overwiew of iKISS output directory:
 
 .. code-block:: bash
 

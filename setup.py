@@ -4,8 +4,8 @@ import os
 from pathlib import Path
 from setuptools import setup, find_packages
 
-NAME = "kiss"
-URL = "https://forge.ird.fr/diade/KIsS.git"
+NAME = "ikiss"
+URL = "https://forge.ird.fr/diade/iKISS.git"
 CURRENT_PATH = Path(__file__).resolve().parent
 VERSION = CURRENT_PATH.joinpath(f"{NAME}","VERSION").open('r').readline().strip()
 
@@ -25,7 +25,7 @@ def main():
         Julie Orjuela (DIADE - IRD)
         """,
         author_email="julie.orjuela@ird.fr",
-        #description=kiss.__doc__,
+        #description=ikiss.__doc__,
         long_description=CURRENT_PATH.joinpath('README.rst').open("r", encoding='utf-8').read(),
         long_description_content_type='text/x-rst',
         license='GPLv3',
@@ -67,9 +67,9 @@ def main():
                      'sphinx_click'],
         },
         entry_points={
-            "kiss": ["kiss = __init__"],
-             #'console_scripts': [f"kiss = kiss.__init__:run_local"]}, # binaire kiss va chercher dans le main
-             'console_scripts': [f'kiss = kiss.main:main']},
+            "ikiss": ["ikiss = __init__"],
+             #'console_scripts': [f"ikiss = ikiss.__init__:run_local"]}, # binaire ikiss va chercher dans le main
+             'console_scripts': [f'ikiss = ikiss.main:main']},
 
 
         # Pypi information
