@@ -32,7 +32,14 @@ Install  singularity and python3 in your local machine OR use module load to add
    module load system/singularity/3.6.0
 
 
-In future, KIsS will be available as a PyPI package, for now you have to install KIsS as a developer (-e option)
+KIsS is available as a PyPI package (recommended)
+
+.. code-block:: bash
+
+   pip install kiss
+
+
+OR you can also install KIsS as a developer (-e option)
 
 .. code-block:: bash
 
@@ -144,7 +151,7 @@ KIsS uses compressed ans decompressed fastq files.
 
 
 3.1.1 WORKFLOW section
---------------------
+-----------------------
 
 Parameter KIsS steps using the section WORKFLOW and parameter it with the PARAMS sections.
 
@@ -315,7 +322,7 @@ Set options according of chosen mapper in the **OPTIONS** key.
    If *bwa-aln* -n 0.04
 
 => 5. ASSEMBLY
--------------
+---------------
 
 ASSEMBLY section in PARAMS can optionally be used to assembly significant kmers obtained by pcadapt or/and lfmm.
 
