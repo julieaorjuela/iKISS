@@ -498,7 +498,7 @@ Yves Vigouroux (IRD)
 License
 =======
 
-Licensed under `CeCill-C <http://www.cecill.info/licences/Licence_CeCILL-C_V1-en.html>`_ and GPLv3.
+Licensed under MIT.
 
 Intellectual property belongs to IRD and authors.
 
