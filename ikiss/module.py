@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-from pathlib import Path
-from snakemake.logging import logger
-from snakemake.utils import validate
-import re
 from .global_variables import *
 from snakecdysis import *
 
@@ -51,58 +47,14 @@ class IKISS(SnakEcdysis):
                 reverse.append(fastq)
         return forward, reverse
 
-
-    def __check_dir(self, section, key, mandatory=[], subsection=None):
-        """Check if path is a directory if not empty
-            resolve path on config
-
-        Arguments:
-            section (str): the first level on config.yaml
-            key (str): the final level on config.yaml
-            mandatory (list tuple): a list or tuple with tools want mandatory info
-            subsection (str): the second level on config.yaml (ie 3 level)
-        Returns:
-            :class:`list`: List of files name with or without extension , with specify extension include on folder
-            :class:`list`: List of all extension found
-        Raises:
-            NotADirectoryError: If config.yaml data `path` does not exist.
-        """
-        path_value = self.get_config_value(section=section, key=key, subsection=subsection)
-        if path_value:
-            path = Path(path_value).resolve().as_posix() + "/"
-            if (not Path(path).exists() or not Path(path).is_dir()) and key not in ["OUTPUT"]:
-                raise NotADirectoryError(
-                    f'CONFIG FILE CHECKING FAIL : in the "{section}" section, {f"subsection {subsection}" if subsection else ""}, {key} directory "{path}" {"does not exist" if not Path(path).exists() else "is not a valid directory"}')
-            else:
-                self.set_config_value(section, key, path, subsection)
-        elif len(mandatory) > 0:
-            raise NotADirectoryError(
-                f'CONFIG FILE CHECKING FAIL : in the "{section}" section, {f"subsection {subsection}" if subsection else ""}, {key} directory "{path_value}" {"does not exist" if not Path(path_value).exists() else "is not a valid directory"} but is mandatory for tool: {" ".join(mandatory)}')
-
-    def __check_file(self, section, key, mandatory=[], subsection=None):
-        """Check if path is a file if not empty
-        :return absolute path file"""
-        path_value = self.get_config_value(section=section, key=key, subsection=subsection)
-        path = Path(path_value).resolve().as_posix()
-        if path_value != "":
-            if not Path(path).exists() or not Path(path).is_file():
-                raise FileNotFoundError(
-                    f'CONFIG FILE CHECKING FAIL : in the {section} section, {f"subsection {subsection}" if subsection else ""}, {key} file "{path}" {"does not exist" if not Path(path).exists() else "is not a valid file"}')
-            else:
-                self.set_config_value(section, key, path, subsection)
-        elif len(mandatory) > 0:
-            raise FileNotFoundError(
-                f'CONFIG FILE CHECKING FAIL : in the "{section}" section, {f"subsection {subsection} " if subsection else ""}, {key} file "{path_value}" {"does not exist" if not Path(path_value).exists() else "is not a valid file"} but is mandatory for tool: {" ".join(mandatory)}')
-
-
     def __check_config_dic(self):
         """Configuration file checking"""
 
         self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "PCADAPT", "LFMM", "MAPPING", "ASSEMBLY"), True)
 
         # check mandatory directory
-        self.__check_dir(section="DATA", key="OUTPUT")
-        self.__check_dir(section="DATA", key="FASTQ")
+        self._check_dir_or_string(level1="DATA", level2="OUTPUT")
+        self._check_dir_or_string(level1="DATA", level2="FASTQ")
 
         def get_mapping_mode(self, list):
             if self in list:
@@ -149,7 +101,7 @@ class IKISS(SnakEcdysis):
 
 
         # pick fastq and extension
-        self.fastq_files_list, fastq_files_list_ext = get_files_ext(self.get_config_value(section='DATA', key='FASTQ'), ALLOW_FASTQ_EXT)
+        self.fastq_files_list, fastq_files_list_ext = get_files_ext(self.get_config_value(level1='DATA', level2='FASTQ'), ALLOW_FASTQ_EXT)
         if not self.fastq_files_list:
             raise ValueError(
                 f"CONFIG FILE CHECKING FAIL : you need to append at least on fastq with extension on {ALLOW_FASTQ_EXT}")
@@ -168,8 +120,8 @@ class IKISS(SnakEcdysis):
         self.mapping_mode = get_mapping_mode(self.config['PARAMS']['MAPPING']['MODE'], ALLOW_MAPPING_MODE)
 
         # get dico with samples names as key and population as value.
-        self.samples = get_dico_samples_and_pop(self, self.get_config_value(section='PARAMS', subsection='PCADAPT', key='SAMPLES'))
-        self.phenotype = get_dico_phenotype_and_pop(self, self.get_config_value(section='PARAMS', subsection='LFMM', key='PHENOTYPE_FILE'))
+        self.samples = get_dico_samples_and_pop(self, self.get_config_value(level1='PARAMS', level2='PCADAPT', level3='SAMPLES'))
+        self.phenotype = get_dico_phenotype_and_pop(self, self.get_config_value(level1='PARAMS', level2='LFMM', level3='PHENOTYPE_FILE'))
 
         # get samples name from reads files
         for elem in self.fastq_files_list:
@@ -217,11 +169,11 @@ class IKISS(SnakEcdysis):
 
         # check if reference is given by user if mapping is activate
         if self.config['WORKFLOW']['MAPPING']:
-            self.__check_file(section="PARAMS", subsection="MAPPING", key="REF", mandatory=['MAPPING'])
+            self._check_file_or_string(level1="PARAMS", level2="MAPPING", level3="REF", mandatory=['MAPPING'])
 
         # check if phenotype file is correct if LFMM is activated
         if self.config['WORKFLOW']['LFMM']:
-            self.__check_file(section="PARAMS", subsection='LFMM', key="PHENOTYPE_FILE", mandatory=['LFMM'])
+            self._check_file_or_string(level1="PARAMS", level2='LFMM', level3="PHENOTYPE_FILE", mandatory=['LFMM'])
             if not int(self.config['PARAMS']['PCADAPT']['K']):
                 # TODO: je n'arrive pas a recuperer le bon error du raise
                 raise TypeError(
@@ -229,7 +181,7 @@ class IKISS(SnakEcdysis):
 
         # check if samples file is correct if PCADAPT is activated
         if self.config['WORKFLOW']['PCADAPT']:
-            self.__check_file(section="PARAMS", subsection="PCADAPT", key="SAMPLES", mandatory=['PCADAPT'])
+            self._check_file_or_string(level1="PARAMS", level2="PCADAPT", level3="SAMPLES", mandatory=['PCADAPT'])
             if type(self.config['PARAMS']['PCADAPT']['K']) is not int:
                 raise f"CONFIG FILE CHECKING ERROR :  PARAMS/PCADAPT/K is not a integer !! \n"
 
@@ -237,24 +189,7 @@ class IKISS(SnakEcdysis):
     def __check_tools_config(self, tool, mandatory=[]):
         """Check if path is a file if not empty
         :return absolute path file"""
-        tool_OK = False
-        def check_singularity(tool):
-            section = "SINGULARITY"
-            path_file = self.tools_config[section][tool]
-            path_file = eval(f"f'{path_file}'")
-            path = Path(path_file).resolve().as_posix()
-            if path and path_file:
-                if not Path(path).exists() or not Path(path).is_file():
-                    raise FileNotFoundError(
-                        f'CONFIG FILE CHECKING FAIL : please check tools_config.yaml in the {section} section, {tool} file "{path}" {"does not exist" if not Path(path).exists() else "is not a valid file"}')
-                else:
-                    self.tools_config[section][tool] = path
-
-        # If only singularity tools
-        if not self.use_env_modules and self.use_singularity:
-            # check_singularity("REPORT")     # check singularity image for Report
-            check_singularity("TOOLS")      # check singularity image for conda (contains a lot of conda envs)
-            tool_OK = True
+        tool_OK = True
 
         # If only envmodule
         if self.use_env_modules and not self.use_singularity:
@@ -278,7 +213,7 @@ class IKISS(SnakEcdysis):
         tools_activate = []
         for tool, activated in self.config[key].items():
             if tool in allow:
-                boolean_activated = self.__var_2_bool(key, tool, activated)
+                boolean_activated = var_2_bool(key, tool, activated)
                 if boolean_activated:
                     tools_activate.append(tool)
                     self.config[key][tool] = boolean_activated

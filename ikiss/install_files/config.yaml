@@ -1,6 +1,6 @@
 DATA:
-    FASTQ: './DATADIR/fastq'
-    OUTPUT: 'OUTPUT-IKISS/'
+    FASTQ: 'DATA_DIR/DATATEST/fastq'
+    OUTPUT: 'ikiss_OUTPUT/'
 
 WORKFLOW:
     # by default
@@ -23,7 +23,7 @@ PARAMS:
     # BONFERONNI, BH, FDR
     PCADAPT:
         K : 2
-        SAMPLES: "./DATADIR/samples.txt"
+        SAMPLES: "DATA_DIR/DATATEST/samples.txt"
         CORRECTION: 'FDR'
         ALPHA : 0.05
 
@@ -31,14 +31,14 @@ PARAMS:
         K : 2
         # PHENOTYPE_FILE is obligatory, if PHENOTYPE_PCA_ANALYSIS is false, lfmm is launched directly using it as phenotype to LFMM analysis. This file can be a PCA result
         #PHENOTYPE_FILE: ''
-        PHENOTYPE_FILE: "./DATADIR/pheno.txt"
+        PHENOTYPE_FILE: "DATA_DIR/DATATEST/pheno.txt"
         # if PHENOTYPE_PCA_ANALYSIS is true, a PCA is done before run lfmm using the PHENOTYPE_FILE
         PHENOTYPE_PCA_ANALYSIS : false
         CORRECTION: 'BH'
         ALPHA : 0.05
 
     MAPPING:
-        REF: './DATADIR/ref/reference.fasta'
+        REF: 'DATA_DIR/DATATEST/ref/reference.fasta'
         # type bwa-aln or bwa-mem2
         #MODE : bwa-mem2
         MODE : bwa-aln

@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 import os
 import glob
 from pathlib import Path
@@ -11,26 +9,12 @@ from ikiss import IKISS, dico_tool
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
 tools_config = ikiss_obj.tools_config
 cluster_config = ikiss_obj.cluster_config
-
-# GLOBAL VARIABLES
-# recovery basedir where iKISS is installed
-basedir = Path(workflow.snakefile).parent.as_posix()
-IKISS_PATH = Path(workflow.snakefile).parent
-
-logger.info(f"""
-    Welcome to iKISS !
-    Created on October 2021
-    @author: Julie ORJUELA (DIADE - IRD)
-    @email: julie.orjuela@ird.fr
-    # a lot of functions are taken from CulebrONT project
-    """)
-
-print(ikiss_obj.export_use_yaml)
-#print for debug:
-pp(ikiss_obj)
-#exit()
-print(tools_config)
-exit()
+# print(ikiss_obj.export_use_yaml)
+# #print for debug:
+# pp(ikiss_obj)
+# #exit()
+# print(tools_config)
+# exit()
 
 ###############################################################################
 
@@ -42,8 +26,8 @@ reference_file = config['PARAMS']['MAPPING']['REF']
 samples_file = config['PARAMS']['PCADAPT']['SAMPLES']
 basename_reference = Path(reference_file).stem
 
-FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{ikiss.fastq_files_ext}")
-SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss.fastq_files_ext}")
+FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{ikiss_obj.fastq_files_ext}")
+SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss_obj.fastq_files_ext}")
 
 def get_threads(rule, default):
     """
@@ -120,9 +104,9 @@ rule kmers_gwas_per_sample:
     """
     threads: get_threads('kmers_gwas_per_sample', 1)
     input:
-        forw = f"{fastq_dir}{{sample}}_R1{ikiss.fastq_files_ext}"
+        forw = f"{fastq_dir}{{sample}}_R1{ikiss_obj.fastq_files_ext}"
     params:
-        rev = f"{fastq_dir}{{sample}}_R2{ikiss.fastq_files_ext}",
+        rev = f"{fastq_dir}{{sample}}_R2{ikiss_obj.fastq_files_ext}",
         name = f"{{sample}}",
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         dir = f"{output_dir}1.KMERS_MODULE/{{sample}}"
@@ -335,7 +319,7 @@ rule extract_kmers_from_bed:
     shell:
         """
         (cd {params.dir}
-        python3 {IKISS_SCRIPTS}/kmer-bed2fastq.py -b {input.bed} 
+        python3 {ikiss_obj.snakemake_scripts}/kmer-bed2fastq.py -b {input.bed} 
         gzip {params.tmp} 
         mv {params.tmp}.gz {output.fastq} ) 1> {log.error} 2> {log.output}
         """
@@ -622,7 +606,7 @@ checkpoint split_bed:
         """
         VAR=`zcat {input.fastq} | wc -l - | cut -d' ' -f1 `;
         FILE_LENGHT=$((${{VAR}}/4));
-        python3 {IKISS_SCRIPTS}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
+        python3 {ikiss_obj.snakemake_scripts}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
         """
 
 rule pcadapt:
@@ -670,7 +654,7 @@ rule pcadapt:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        Rscript {IKISS_SCRIPTS}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
+        Rscript {ikiss_obj.snakemake_scripts}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
         sed -i '1d' {output.outliers}
         sed -i '1d' {output.pvalues}
         sed -i s'/_0//' {output.outliers}
@@ -768,7 +752,7 @@ rule outliers_pcadapt_position:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        python3 {IKISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
+        python3 {ikiss_obj.snakemake_scripts}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
         """
 
 ## =============================== LFMM
@@ -807,7 +791,7 @@ rule get_pca_from_phenotype:
         tools_config["ENVMODULE"]["KMERS_GWAS"]
     shell:
         """ 
-        python3 {IKISS_SCRIPTS}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} 1>{log.output} 2>{log.error}
+        python3 {ikiss_obj.snakemake_scripts}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} 1>{log.output} 2>{log.error}
         jupyter nbconvert --execute --inplace {params.jupyter} --ExecutePreprocessor.timeout=6000
         """
 
@@ -861,7 +845,7 @@ rule lfmm:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        Rscript {IKISS_SCRIPTS}/lfmm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {input.phenotype} -f {params.alpha} -c {params.correction} 1>{log.output} 2>{log.error}
+        Rscript {ikiss_obj.snakemake_scripts}/lfmm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {input.phenotype} -f {params.alpha} -c {params.correction} 1>{log.output} 2>{log.error}
         """
 
 
@@ -951,7 +935,7 @@ rule outliers_lfmm_position:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        python3 {IKISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
+        python3 {ikiss_obj.snakemake_scripts}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
         """
 
 
@@ -1058,16 +1042,16 @@ rule report_iKISS:
         list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.error,sample=SAMPLE),
         kmer_table_rep = f"{output_dir}3.TABLE2BED/",
         samples_list = SAMPLE,
-        pvalues_pcadapt = rules.merge_pcadapt.output.pvalues_combined if 'PCADAPT' in ikiss.tools_activated else "",
-        outliers_pcadapt = rules.merge_pcadapt.output.outliers_combined if 'PCADAPT' in ikiss.tools_activated else "",
-        outliers_pcadapt_position = rules.outliers_pcadapt_position.log.error if ('PCADAPT' in ikiss.tools_activated and 'MAPPING' in ikiss.tools_activated)  else "",
+        pvalues_pcadapt = rules.merge_pcadapt.output.pvalues_combined if 'PCADAPT' in ikiss_obj.tools_activated else "",
+        outliers_pcadapt = rules.merge_pcadapt.output.outliers_combined if 'PCADAPT' in ikiss_obj.tools_activated else "",
+        outliers_pcadapt_position = rules.outliers_pcadapt_position.log.error if ('PCADAPT' in ikiss_obj.tools_activated and 'MAPPING' in ikiss_obj.tools_activated)  else "",
         plots_pcadapt = f"{output_dir}6.PCADAPT",
-        outliers_lfmm = rules.merge_lfmm.output.outliers_combined if 'LFMM' in ikiss.tools_activated else "",
-        outliers_lfmm_position= rules.outliers_lfmm_position.log.error if ('LFMM' in ikiss.tools_activated and 'MAPPING' in ikiss.tools_activated) else "",
+        outliers_lfmm = rules.merge_lfmm.output.outliers_combined if 'LFMM' in ikiss_obj.tools_activated else "",
+        outliers_lfmm_position= rules.outliers_lfmm_position.log.error if ('LFMM' in ikiss_obj.tools_activated and 'MAPPING' in ikiss_obj.tools_activated) else "",
         plots_lfmm = f"{output_dir}6.LFMM",
         txt_config = f"{output_dir}/config_corrected.yaml",
         out_dir_report = directory(f"{output_dir}REPORT"),
-        workflow_steps = ikiss.tools_activated,
+        workflow_steps = ikiss_obj.tools_activated,
         outliers_lfmm_with_position = f"{output_dir}11.OUTLIERS_LFMM_POSITION",
         ref = reference_file,
     output:
@@ -1089,7 +1073,7 @@ rule report_iKISS:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     script:
-        f"{IKISS_SCRIPTS}/report.py"
+        f"{ikiss_obj.snakemake_scripts}/report.py"
 
 
 rule html_iKISS:
