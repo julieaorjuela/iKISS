@@ -141,7 +141,7 @@ class IKISS(SnakEcdysis):
             print(set(sorted(self.fastq_names_list)) - set(sorted(list(self.samples.keys()))))
             print ("samples in SAMPLES but not in FASTQ")
             print(set(sorted(list(self.samples.keys()))) - set(sorted(self.fastq_names_list)))
-            raise ValueError(f"CONFIG FILE CHECKING ERROR : FASTQ names and SAMPLES names are differents. Please check your samples file !")
+            raise ValueError(f"CONFIG FILE CHECKING ERROR : FASTQ names and SAMPLES names are different. Please check your samples file !")
             # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
 
         # comparing names from reads and names from phenotype.txt given by user
@@ -152,7 +152,7 @@ class IKISS(SnakEcdysis):
             print(set(sorted(self.fastq_names_list)) - set(sorted(list(self.phenotype.keys()))))
             print ("samples in SAMPLES but not in PHENOTYPE")
             print(set(sorted(list(self.phenotype.keys()))) - set(sorted(self.fastq_names_list)))
-            raise ValueError(f"CONFIG FILE CHECKING ERROR : FASTQ names and PHENOTYPE names are differents. Please check your phenotype file !")
+            raise ValueError(f"CONFIG FILE CHECKING ERROR : FASTQ names and PHENOTYPE names are different. Please check your phenotype file !")
             # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
 
 
@@ -235,6 +235,6 @@ class IKISS(SnakEcdysis):
             return False
         else:
             raise TypeError(
-                f'CONFIG FILE CHECKING FAIL : in the "{key}" section, "{tool}" key: "{to_convert}" is not a valide boolean')
+                f'CONFIG FILE CHECKING FAIL : in the "{key}" section, "{tool}" key: "{to_convert}" is not a valid boolean')
 
 

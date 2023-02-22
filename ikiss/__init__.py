@@ -12,7 +12,7 @@ description_tools = f"""
     Welcome to iKISS version: {__version__} ! 
     @author: Julie Orjuela (IRD)
     @email: julie.orjuela@ird.fr
-    Please cite our github: {GIT_URL}
+    Please cite our git: {GIT_URL}
     Licenced under MIT 
     Intellectual property belongs to IRD and authors."""
 

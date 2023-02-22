@@ -1031,11 +1031,11 @@ rule mergetags_pcadapt:
 ############################ REPORT #######################################################
 # report contains dico_final now
 
-rule report_iKISS:
+rule report_ikiss:
     """
     rule to recovery all files to report
     """
-    threads: get_threads('report_iKISS',1)
+    threads: get_threads('report_ikiss',1)
     input:
         unpack(output_final),
     params:
@@ -1076,13 +1076,13 @@ rule report_iKISS:
         f"{ikiss_obj.snakemake_scripts}/report.py"
 
 
-rule html_iKISS:
+rule html_ikiss:
     """
     rule to build jupyter notebook and generate iKISS report 
     """
-    threads: get_threads('html_iKISS',1)
+    threads: get_threads('html_ikiss',1)
     input:
-        notebook = rules.report_iKISS.output.jupyter
+        notebook = rules.report_ikiss.output.jupyter
     output:
         html=f"{output_dir}REPORT/iKISS_report.html"
     message:
