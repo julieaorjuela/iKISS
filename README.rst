@@ -509,7 +509,8 @@ Licensed under MIT.
 
 Intellectual property belongs to IRD and authors.
 
-API and a lot of code was recycled from culebrONT project of SouthGreen platform https://culebront-pipeline.readthedocs.io/en/latest/.
+iKISS uses recycled code from the culebrONT project of SouthGreen platform https://culebront-pipeline.readthedocs.io/en/latest/.
+iKISS uses SnakEcdysis package https://snakecdysis.readthedocs.io/en/latest/package.html to perform installation and execution in local and cluster mode.
 
 .. |PythonVersions| image:: https://img.shields.io/badge/python-3.7%2B-blue
    :target: https://www.python.org/downloads
