@@ -54,7 +54,7 @@ def get_last_version():
         return epilogTools
 
 
-def get_version(KISS):
+def get_version(iKISS):
     """Read VERSION file to know current version
 
     Arguments:
@@ -68,7 +68,7 @@ def get_version(KISS):
         >>> print(version)
             1.3.0
     """
-    with open(Path(KISS).joinpath("VERSION"), 'r') as version_file:
+    with open(Path(iKISS).joinpath("VERSION"), 'r') as version_file:
         return version_file.readline().strip()
 
 
@@ -172,7 +172,7 @@ def get_files_ext(path, extensions, add_ext=True):
 
 class iKISS(object):
     """
-    class ikiss creates a object with fastq atributes and self functions (adapted from CulebrONT)
+    class ikiss creates an object with fastq atributes and self functions (adapted from CulebrONT)
     """
 
     def __init__(self, workflow, config, ikiss_path):
