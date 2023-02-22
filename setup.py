@@ -9,6 +9,9 @@ URL = "https://forge.ird.fr/diade/iKISS.git"
 CURRENT_PATH = Path(__file__).resolve().parent
 VERSION = CURRENT_PATH.joinpath(f"{NAME}","VERSION").open('r').readline().strip()
 
+# pypi short documentation of the project
+__doc__ = """ iKISS is a snakemake pipeline to detect significant kmers under selection """
+
 def main():
     setup(
         # Project information
@@ -59,7 +62,8 @@ def main():
             'snakemake',
             'tqdm',
             'click>=8.0.3',
-            'cookiecutter'
+            'cookiecutter',
+            'snakecdysis'
         ],
         extras_require={
             'docs': ['sphinx_copybutton',
@@ -68,7 +72,6 @@ def main():
         },
         entry_points={
             "ikiss": ["ikiss = __init__"],
-             #'console_scripts': [f"ikiss = ikiss.__init__:run_local"]}, # binaire ikiss va chercher dans le main
              'console_scripts': [f'ikiss = ikiss.main:main']},
 
 
@@ -92,9 +95,9 @@ def main():
             'Natural Language :: English',
         ],
         options={
-            'bdist_wheel': {'universal': False} # plusieurs os
+            'bdist_wheel': {'universal': True} # plusieurs os
         },
-        zip_safe=False,  # Don't install the lib as an .egg zipfile
+        zip_safe=True,  # Don't install the lib as an .egg zipfile
     )
 
 

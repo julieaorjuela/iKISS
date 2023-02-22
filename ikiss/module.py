@@ -1,190 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-
 from pathlib import Path
 from snakemake.logging import logger
 from snakemake.utils import validate
-from snakemake.io import load_configfile
-import yaml
-from collections import OrderedDict
-import pprint
 import re
-import ikiss
-import click
-from ikiss.global_variable import *
-from ikiss.usefull_function import get_install_mode
+from pprint import pp
+from .global_variables import *
+from snakecdysis import *
 
-# NOTE : module.py module was copied and adapt to KisS from the CulebrONT pipeline project https://culebront-pipeline.readthedocs.io/en/latest/
-
-
-def get_install_mode():
-    """detect install mode"""
-    if IKISS_MODE.exists():
-        return IKISS_MODE.open("r").readline().strip()
-    else:
-        return "notInstall"
-
-def get_last_version():
-    """Function for know the last version of ikiss in website
-
-    Returns:
-        note: message if new version avail on the website
-
-    Examples:
-        >>> mess = get_last_version()
-        >>> print(mess)
-            Documentation avail at: https://ikiss.readthedocs.io/en/latest
-            NOTE: The Latest version of ikiss 1.3.0 is available at https://github.com/SouthGreenPlatform/ikiss/releases
+class IKISS(SnakEcdysis):
     """
-    try:
-        from urllib.request import urlopen
-        from re import search
-        HTML = urlopen("https://github.com/SouthGreenPlatform/ikiss/tags").read().decode('utf-8')
-        lastRelease = search('/SouthGreenPlatform/ikiss/releases/tag/.*', HTML).group(0).split("/")[-1].split('"')[0]
-        epilogTools = ""
-        if ikiss.__version__ != lastRelease:
-            if lastRelease < ikiss.__version__:
-                epilogTools = click.style("\n    ** NOTE: This iKISS version is higher than the production version, you are using a dev version\n", fg="yellow", bold=True)
-            elif lastRelease > ikiss.__version__:
-                epilogTools = click.style(f"\n    NOTE: The Latest version of iKISS {lastRelease} is available at https://github.com/SouthGreenPlatform/ikiss/releases\n",
-                    fg="yellow", underline=True)
-        return epilogTools
-    except Exception as e:
-        epilogTools = click.style(f"\n    ** ENABLE TO GET LAST VERSION, check internet connection\n{e}\n", fg="red")
-        return epilogTools
-
-
-def get_version(iKISS):
-    """Read VERSION file to know current version
-
-    Arguments:
-        iKISS (path): Path to ikiss install
-
-    Returns:
-        version: actual version read on the VERSION file
-
-    Examples:
-        >>> version = get_version("/path/to/install/ikiss")
-        >>> print(version)
-            1.3.0
-    """
-    with open(Path(iKISS).joinpath("VERSION"), 'r') as version_file:
-        return version_file.readline().strip()
-
-
-def get_dir(path):
-    """List of directory included on folder"""
-    return [elm.name for elm in Path(path).glob("*") if elm.is_dir()]
-
-
-def get_files_ext(path, extensions, add_ext=True):
-    """List of files with specify extension included on folder
-
-    Arguments:
-        path (str): a path to folder
-        extensions (list or tuple): a list or tuple of extension like (".py")
-        add_ext (bool): if True (default), file have extension
-
-    Returns:
-        :class:`list`: List of files name with or without extension , with specify extension include on folder
-        :class:`list`: List of  all extension found
-
-    Examples:
-        >>> version = get_version("/path/to/install/ikiss")
-        >>> print(version)
-            1.3.0
-     """
-    if not (extensions, (list, tuple)) or not extensions:
-        raise ValueError(f'ERROR iKISS: "extensions" must be a list or tuple not "{type(extensions)}"')
-    tmp_all_files = []
-    all_files = []
-    files_ext = []
-    for ext in extensions:
-        tmp_all_files.extend(Path(path).glob(f"**/*{ext}"))
-
-    for elm in tmp_all_files:
-        ext = "".join(elm.suffixes)
-        if ext not in files_ext:
-            files_ext.append(ext)
-        if add_ext:
-            all_files.append(elm.as_posix())
-        else:
-            if len(elm.suffixes) > 1:
-
-                all_files.append(Path(elm.stem).stem)
-            else:
-                all_files.append(elm.stem)
-    return all_files, files_ext
-
-
-def convert_genome_size(size):
-    mult = dict(K=10 ** 3, M=10 ** 6, G=10 ** 9, T=10 ** 12, N=1)
-    search = re.search(r'^(\d+\.?\d*)\s*(.*)$', size)
-    if not search or len(search.groups()) != 2:
-        raise ValueError(
-            f"CONFIG FILE CHECKING FAIL : not able to convert genome size please only use int value with{' '.join(mult.keys())} upper or lower, N or empty is bp size")
-    else:
-        value, unit = search.groups()
-        if not unit:
-            return int(value)
-        elif unit and unit.upper() not in mult.keys():
-            raise ValueError(
-                f"CONFIG FILE CHECKING FAIL : '{unit}' unit value not allow or not able to convert genome size please only use int value with{' '.join(mult.keys())} upper or lower, N or empty is bp size")
-        else:
-            return int(float(value) * mult[unit.upper()])
-
-
-def get_files_ext(path, extensions, add_ext=True):
-    """List of files with specify extension included on folder
-
-    Arguments:
-        path (str): a path to folder
-        extensions (list or tuple): a list or tuple of extension like (".py")
-        add_ext (bool): if True (default), file have extension
-
-    Returns:
-        :class:`list`: List of files name with or without extension , with specify extension include on folder
-        :class:`list`: List of  all extension found
-
-     """
-    if not (extensions, (list, tuple)) or not extensions:
-        raise ValueError(f'ERROR : "extensions" must be a list or tuple not "{type(extensions)}"')
-    tmp_all_files = []
-    all_files = []
-    files_ext = []
-    for ext in extensions:
-        tmp_all_files.extend(Path(path).glob(f"**/*{ext}"))
-
-    for elm in tmp_all_files:
-        ext = "".join(elm.suffixes)
-        if ext not in files_ext:
-            files_ext.append(ext)
-        if add_ext:
-            all_files.append(elm.as_posix())
-        else:
-            if len(elm.suffixes) > 1:
-
-                all_files.append(Path(elm.stem).stem)
-            else:
-                all_files.append(elm.stem)
-    return all_files, files_ext
-
-
-class iKISS(object):
-    """
-    class ikiss creates an object with fastq atributes and self functions (adapted from CulebrONT)
+    class IKISS creates an object with fastq attributes and self functions (adapted from CulebrONT)
     """
 
-    def __init__(self, workflow, config, ikiss_path):
-        self.snakefile = workflow.snakefile
-        if not workflow.overwrite_configfiles:
-            raise ValueError("ERROR : You need to use --configfile option to snakemake command line")
-        else:
-            self.path_config = workflow.overwrite_configfiles[0]
-        self.cluster_config = workflow.overwrite_clusterconfig
-        self.tools_config = load_configfile(ikiss_path.joinpath("tools_path.yaml"))
-
-        # --- Verification Configuration Files --- #
+    def __init__(self, dico_tool, workflow, config):
+        super().__init__(**dico_tool, workflow=workflow, config=config)
         self.config = config
         self.fastq_files_list = []
         self.fastq_files_ext = []
@@ -208,13 +38,6 @@ class iKISS(object):
         # checked config.yaml:
         self.write_config(f"{self.config['DATA']['OUTPUT']}/config_corrected.yaml")
 
-        # using schemas to check mandatory value from yaml format
-        # try:
-        #     validate(self.config, ikiss_path.joinpath("schemas/config.schema.yaml").resolve().as_posix())
-        # except Exception as e:
-        #     raise ValueError(
-        #         f"{e}\n\nCONFIG FILE CHECKING STRUCTURE FAIL : you need to verify {self.path_config} KEYS:VALUES: {str(e)[30:76]}\n")
-
     def __split_illumina(self):
         forward = []
         reverse = []
@@ -229,38 +52,6 @@ class iKISS(object):
                 reverse.append(fastq)
         return forward, reverse
 
-
-    def get_config_value(self, section, key, subsection=None, type_value=None):
-        # TODO add type_value to load a good type
-        if subsection:
-            return self.config[section][subsection][key]
-        else:
-            return self.config[section][key]
-
-    def set_config_value(self, section, key, value, subsection=None):
-        if subsection:
-            self.config[section][subsection][key] = value
-        else:
-            self.config[section][key] = value
-
-    def write_config(self, path):
-        p = Path(path).parent
-        p.mkdir(parents=True, exist_ok=True)
-        with open(path, "w") as config_open:
-            config_open.write(self.export_use_yaml)
-
-    @property
-    def export_use_yaml(self):
-        """Use to print a dump config.yaml with corrected parameters"""
-
-        def represent_dictionary_order(self, dict_data):
-            return self.represent_mapping('tag:yaml.org,2002:map', dict_data.items())
-
-        def setup_yaml():
-            yaml.add_representer(OrderedDict, represent_dictionary_order)
-
-        setup_yaml()
-        return yaml.dump(self.config, default_flow_style=False, sort_keys=False, indent=4)
 
     def __check_dir(self, section, key, mandatory=[], subsection=None):
         """Check if path is a directory if not empty
@@ -305,9 +96,6 @@ class iKISS(object):
                 f'CONFIG FILE CHECKING FAIL : in the "{section}" section, {f"subsection {subsection} " if subsection else ""}, {key} file "{path_value}" {"does not exist" if not Path(path_value).exists() else "is not a valid file"} but is mandatory for tool: {" ".join(mandatory)}')
 
 
-
-
-
     def __check_config_dic(self):
         """Configuration file checking"""
 
@@ -316,7 +104,6 @@ class iKISS(object):
         # check mandatory directory
         self.__check_dir(section="DATA", key="OUTPUT")
         self.__check_dir(section="DATA", key="FASTQ")
-
 
         def get_mapping_mode(self, list):
             if self in list:
@@ -418,7 +205,7 @@ class iKISS(object):
             # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
 
 
-        # kmers_module is obligatory and has to be activate,
+        # kmers_module is obligatory and has to be activated,
         if not bool(self.config['WORKFLOW']['KMERS_MODULE']):
             raise ValueError(
                 f"CONFIG FILE CHECKING ERROR : KMERS_MODULE is the minimal step you need to activate in the configuration file !! \n")
@@ -445,8 +232,7 @@ class iKISS(object):
         if self.config['WORKFLOW']['PCADAPT']:
             self.__check_file(section="PARAMS", subsection="PCADAPT", key="SAMPLES", mandatory=['PCADAPT'])
             if type(self.config['PARAMS']['PCADAPT']['K']) is not int:
-                raise TypeValue (
-                    f"CONFIG FILE CHECKING ERROR :  PARAMS/PCADAPT/K is not a integer !! \n")
+                raise f"CONFIG FILE CHECKING ERROR :  PARAMS/PCADAPT/K is not a integer !! \n"
 
 
     def __check_tools_config(self, tool, mandatory=[]):
@@ -517,6 +303,5 @@ class iKISS(object):
             raise TypeError(
                 f'CONFIG FILE CHECKING FAIL : in the "{key}" section, "{tool}" key: "{to_convert}" is not a valide boolean')
 
-
     def __repr__(self):
-        return f"{self.__class__}({pprint.pprint(self.__dict__)})"
+        return f"{self.__class__}({pp(self.__dict__)})"

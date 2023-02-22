@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 import os
+import glob
 from pathlib import Path
 from snakemake.logging import logger
-from ikiss.global_variable import *
-from ikiss.module import iKISS
-import glob
-import pprint as pp
-import sys
+from pprint import pprint as pp
+
+import ikiss
+ikiss_obj = ikiss(ikiss.dico_tool, workflow=workflow, config=config)
+tools_config = ikiss_obj.tools_config
+cluster_config = ikiss_obj.cluster_config
 
 # GLOBAL VARIABLES
 # recovery basedir where iKISS is installed
@@ -22,15 +24,14 @@ logger.info(f"""
     # a lot of functions are taken from CulebrONT project
     """)
 
-# pp(workflow.basedir)
-ikiss = iKISS(workflow, config, IKISS_TOOLS_PATH.parent)
-tools_config = ikiss.tools_config
-cluster_config = ikiss.cluster_config
-
-# print for debug:
-#logger.debug(pp(ikiss))
-# @seb?
+print(ikiss_obj.export_use_yaml)
+#print for debug:
+pp(ikiss_obj)
 #exit()
+print(tools_config)
+exit()
+
+###############################################################################
 
 
 # Getting paths on usefully variables
@@ -123,12 +124,12 @@ rule kmers_gwas_per_sample:
         rev = f"{fastq_dir}{{sample}}_R2{ikiss.fastq_files_ext}",
         name = f"{{sample}}",
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
-        dir = f"{output_dir}1.KMERS_MODULE/{{sample}}",
+        dir = f"{output_dir}1.KMERS_MODULE/{{sample}}"
     output:
-        kmers_file = f"{output_dir}1.KMERS_MODULE/{{sample}}/{{sample}}_kmers_with_strand",
+        kmers_file = f"{output_dir}1.KMERS_MODULE/{{sample}}/{{sample}}_kmers_with_strand"
     log:
         output = f"{output_dir}LOGS/1.KMERS_MODULE/{{sample}}/{{sample}}_KMERS_MODULE.o",
-        error = f"{output_dir}LOGS/1.KMERS_MODULE/{{sample}}/{{sample}}_KMERS_MODULE.e",
+        error = f"{output_dir}LOGS/1.KMERS_MODULE/{{sample}}/{{sample}}_KMERS_MODULE.e"
     benchmark:
         f"{output_dir}BENCHMARK/{{sample}}_KMERS_MODULE.txt"
     message:
@@ -148,7 +149,7 @@ rule kmers_gwas_per_sample:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["KMERS_GWAS"]
     shell:
         """
         cd {params.dir}
@@ -174,13 +175,13 @@ rule kmers_to_use:
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         mac = config['PARAMS']['KMERS_MODULE']['MAC'],
         p = config['PARAMS']['KMERS_MODULE']['P'],
-        kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt",
+        kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt"
     output:
         #pheno = f"{output_dir}2.KMERS_TABLE/phenotype.pheno",
-        kmers_to_use = f"{output_dir}2.KMERS_TABLE/kmers_to_use",
+        kmers_to_use = f"{output_dir}2.KMERS_TABLE/kmers_to_use"
     log:
         output = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TO_USE.o",
-        error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TO_USE.e",
+        error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TO_USE.e"
     benchmark:
         f"{output_dir}BENCHMARK/KMERS_TO_USE.txt"
     message:
@@ -219,7 +220,7 @@ rule kmers_table:
         dir = f"{output_dir}2.KMERS_TABLE/",
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt",
-        kmers_table_name = f"kmers_table",
+        kmers_table_name = f"kmers_table"
     output:
         kmers_table = f"{output_dir}2.KMERS_TABLE/kmers_table.table",
     log:
@@ -420,7 +421,7 @@ rule mapping_kmers:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["BWAMEM2"],\
+        tools_config["ENVMODULE"]["BWAMEM2"],
         tools_config["ENVMODULE"]["BWA"],
         tools_config["ENVMODULE"]["SAMTOOLS"]
     shell:
