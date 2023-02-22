@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-
-from ikiss.global_variables import *
 from pathlib import Path
-from .global_variables import GIT_URL, DOCS, DATATEST_URL_FILES, SINGULARITY_URL_FILES
+from ikiss.global_variables import GIT_URL, DOCS, DATATEST_URL_FILES, SINGULARITY_URL_FILES
+from ikiss.module import IKISS
 
 logo = Path(__file__).parent.resolve().joinpath('logo_ikiss.png').as_posix()
 __version__ = Path(__file__).parent.resolve().joinpath("VERSION").open("r").readline().strip()

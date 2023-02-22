@@ -4,7 +4,6 @@ from pathlib import Path
 from snakemake.logging import logger
 from snakemake.utils import validate
 import re
-from pprint import pp
 from .global_variables import *
 from snakecdysis import *
 
@@ -303,5 +302,4 @@ class IKISS(SnakEcdysis):
             raise TypeError(
                 f'CONFIG FILE CHECKING FAIL : in the "{key}" section, "{tool}" key: "{to_convert}" is not a valide boolean')
 
-    def __repr__(self):
-        return f"{self.__class__}({pp(self.__dict__)})"
+

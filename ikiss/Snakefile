@@ -6,8 +6,9 @@ from pathlib import Path
 from snakemake.logging import logger
 from pprint import pprint as pp
 
-import ikiss
-ikiss_obj = ikiss(ikiss.dico_tool, workflow=workflow, config=config)
+from ikiss import IKISS, dico_tool
+
+ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
 tools_config = ikiss_obj.tools_config
 cluster_config = ikiss_obj.cluster_config
 
@@ -222,10 +223,10 @@ rule kmers_table:
         kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt",
         kmers_table_name = f"kmers_table"
     output:
-        kmers_table = f"{output_dir}2.KMERS_TABLE/kmers_table.table",
+        kmers_table = f"{output_dir}2.KMERS_TABLE/kmers_table.table"
     log:
         output = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TABLE.o",
-        error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TABLE.e",
+        error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TABLE.e"
     benchmark:
         f"{output_dir}BENCHMARK/KMERS_TABLE.txt"
     message:
@@ -697,17 +698,17 @@ rule merge_pcadapt:
     """
     threads: get_threads('merge_pcadapt', 1)
     input:
-        pcas = aggregate_segments_to_pca,
+        pcas = aggregate_segments_to_pca
     params:
         dir = f"{output_dir}6.PCADAPT/"
     output:
         pvalues_combined = f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_pvalues.csv",
-        outliers_combined = f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_outliers.csv",
+        outliers_combined = f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_outliers.csv"
     log:
         output = f"{output_dir}LOGS/7.MERGED_PCADAPT/MERGED_PCADAPT.o",
-        error = f"{output_dir}LOGS/7.MERGED_PCADAPT/MERGED_PCADAPT.e",
+        error = f"{output_dir}LOGS/7.MERGED_PCADAPT/MERGED_PCADAPT.e"
     benchmark:
-        f"{output_dir}BENCHMARK/MERGED_PCADAPT.txt",
+        f"{output_dir}BENCHMARK/MERGED_PCADAPT.txt"
     message:
         """
         Launching {rule}
@@ -744,12 +745,12 @@ rule outliers_pcadapt_position:
     params:
         dir = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION"
     output:
-        outliers_and_mapping = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/outliers_with_position.csv",
+        outliers_and_mapping = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/outliers_with_position.csv"
     log:
         output = f"{output_dir}LOGS/11.OUTLIERS_PCADAPT_POSITION/OUTLIERS_POSITION.o",
-        error = f"{output_dir}LOGS/11.OUTLIERS_PCADAPT_POSITION/OUTLIERS_POSITION.e",
+        error = f"{output_dir}LOGS/11.OUTLIERS_PCADAPT_POSITION/OUTLIERS_POSITION.e"
     benchmark:
-        f"{output_dir}BENCHMARK/OUTLIERS_PCADAPT_POSITION.txt",
+        f"{output_dir}BENCHMARK/OUTLIERS_PCADAPT_POSITION.txt"
     message:
         """
         Launching {rule}
@@ -818,7 +819,7 @@ rule lfmm:
     threads: get_threads('lfmm', 4)
     input:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
-        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'] if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance,
+        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'] if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance
     params:
         k = config['PARAMS']['LFMM']['K'],
         correction = config['PARAMS']['LFMM']['CORRECTION'],
