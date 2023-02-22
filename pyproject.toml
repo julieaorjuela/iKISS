@@ -15,7 +15,7 @@ local_scheme = "no-local-version"
 
 # define Project settings
 [project]
-name = "iKISS"
+name = "ikiss"
 dynamic = ["version"]
 description = "iKISS is a pipeline to detect kmers under selection."
 authors = [
@@ -59,11 +59,11 @@ docs = [
     "tox",
 ]
 
-# setup scripts links
-[project.scripts]
-
 # setup library entry-points
-[project.entry-points.rattleSNP]
+# entry_points={
+#            "ikiss": ["ikiss = __init__"],
+#             'console_scripts': [f'ikiss = ikiss.main:main']},
+[project.entry-points.ikiss]
 ikiss = "__init__"
 
 # Try to link sphinx to file
