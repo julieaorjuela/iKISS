@@ -1,10 +1,9 @@
 
-    Welcome to KisS version: 1.0.0b1 ! 
+    Welcome to iKISSS version: 1.2.0 ! 
     @author: Julie Orjuela (IRD)
     @email: julie.orjuela@ird.fr
 
-    Licencied under CeCill-C (http://www.cecill.info/licences/Licence_CeCILL-C_V1-en.html)
-    and GPLv3 Intellectual property belongs to IRD and authors.
+    Licencied under MIT
 
 _ikiss_completion() {
     local IFS=$'\n'

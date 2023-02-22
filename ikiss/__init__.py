@@ -21,8 +21,8 @@ description_tools = f"""
     @author: Julie Orjuela (IRD)
     @email: julie.orjuela@ird.fr
 
-    Licencied under CeCill-C (http://www.cecill.info/licences/Licence_CeCILL-C_V1-en.html)
-    and GPLv3 Intellectual property belongs to IRD and authors.
+    Licencied under MIT 
+    Intellectual property belongs to IRD and authors.
 
 """
 #Documentation avail at: {DOCS}
