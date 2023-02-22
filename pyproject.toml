@@ -1,0 +1,103 @@
+# Build system backend to create package to upload on pypi
+[build-system]
+build-backend = "setuptools.build_meta"
+requires = [
+    "setuptools>=42",
+    "setuptools_scm[toml]>=6.2"
+]
+
+# configuration of setuptools_scm to use tag version autoincrementation
+[tool.setuptools_scm]
+write_to = "ikiss/_version.py"
+version_scheme = "release-branch-semver"
+tag_regex = "^(\\d.\\d.\\d)-*\\w*\\d*$"       # allow value like 0.0.1-rc0
+local_scheme = "no-local-version"
+
+# define Project settings
+[project]
+name = "iKISS"
+dynamic = ["version"]
+description = "iKISS is a pipeline to detect kmers under selection."
+authors = [
+    { name = "Julie Orjuela (DIADE-IRD)", email = "julie.orjuela@ird.fr" },
+]
+dependencies = ['PyYAML', 'pandas', 'matplotlib', 'tabulate', 'ipython', 'biopython', 'numpy',  'argparse', 'snakemake', 'tqdm', 'click>=8.0.3', 'cookiecutter', 'snakecdysis']
+requires-python = ">=3.8"
+readme = "README.rst"
+license = { file = "LICENCE" }
+keywords = ["snakemake", "kmers", "selection","diversity" ]
+classifiers = [
+    'License :: OSI Approved :: MIT',
+    'Development Status :: 5 - Production/Stable',
+    'Intended Audience :: Developers',
+    'Intended Audience :: End Users/Desktop',
+    'Operating System :: POSIX :: Linux',
+    'Programming Language :: Python :: 3.6',
+    'Programming Language :: Python :: 3.7',
+    'Programming Language :: Python :: 3.8',
+    'Programming Language :: Python :: 3.9',
+    'Programming Language :: R',
+    'Natural Language :: English',
+    'Topic :: Scientific/Engineering',
+    'Topic :: Scientific/Engineering :: Bio-Informatics'
+]
+
+[project.urls]
+Homepage = "https://forge.ird.fr/diade/iKISS.git"
+Documentation = "https://forge.ird.fr/diade/iKISS/-/blob/master/README.rst"
+repository = "https://forge.ird.fr/diade/iKISS.git"
+Downloads = "https://forge.ird.fr/diade/iKISS/-/releases/"
+"Bug Tracker" = "https://forge.ird.fr/diade/iKISS/-/issues"
+"Source Code" = "https://forge.ird.fr/diade/iKISS.git"
+
+[project.optional-dependencies]
+docs = [
+    "sphinx",
+    "sphinx_click",
+    "sphinx_copybutton",
+    "sphinx_rtd_theme",
+    "tox",
+]
+
+# setup scripts links
+[project.scripts]
+
+# setup library entry-points
+[project.entry-points.rattleSNP]
+ikiss = "__init__"
+
+# Try to link sphinx to file
+[tool.sphinx]
+source-dir = "docs/source"
+build-dir = "docs/build"
+config-dir = "docs/source"
+
+#######
+# tox test to mv on gitlab-ci.yaml
+[tool.tox]
+legacy_tox_ini = """
+[tox]
+envlist = py{38,39}
+skip_missing_interpreters = True
+skipsdist=False
+
+[gh-actions]
+python = 3.8: py38
+
+[testenv:py{38,39}]
+description = Run the install in Python 3.8
+skip_install = False
+changedir={envdir}
+whitelist_externals =
+    bash
+    echo
+envdir =
+    py38: {toxworkdir}/py38
+    py39: {toxworkdir}/py39
+commands =
+    ikiss --help
+    bash -ec 'echo `pwd`'
+    bash -ec 'CPDIR="./lib/python3.8/site-packages/ikiss/containers/"; DIR="/usr/local/ikiss/Containers"; if [[ -d $DIR ]]; then ls $DIR;  echo "copy containers files in $DIR to $CPDIR"; ln -sf $DIR/* $CPDIR; fi'
+    ikiss install_local
+"""
+
