@@ -29,6 +29,6 @@ IKISS_ARGS_CLUSTER_CONFIG = Path("~/.config/ikiss/cluster_config_args.yaml").exp
 ALLOW_FASTQ_EXT = (".fastq", ".fq", ".fq.gz", ".fastq.gz")
 ALLOW_MAPPING_MODE = ("bwa-aln", "bwa-mem2")
 
-SINGULARITY_URL_FILES = [('https://itrop.ird.fr/ikiss_utilities/Singularity.ikiss_tools.sif',
-              f'{IKISS_PATH}/containers/Singularity.ikiss_tools.sif')]
+SINGULARITY_URL_FILES = [('https://itrop.ird.fr/kiss_utilities/Singularity.kiss_tools.sif',
+              f'{IKISS_PATH}/containers/Singularity.kiss_tools.sif')]
 

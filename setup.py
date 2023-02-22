@@ -28,7 +28,7 @@ def main():
         #description=ikiss.__doc__,
         long_description=CURRENT_PATH.joinpath('README.rst').open("r", encoding='utf-8').read(),
         long_description_content_type='text/x-rst',
-        license='GPLv3',
+        license='MIT',
 
         # docs compilation utils
         command_options={
@@ -80,7 +80,7 @@ def main():
             'populations genomics'
         ],
         classifiers=[
-            "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+            "License :: OSI Approved :: MIT",
             'Development Status :: 5 - Production/Stable',
             'Intended Audience :: Developers',
             'Intended Audience :: End Users/Desktop',
