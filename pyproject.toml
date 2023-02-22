@@ -59,6 +59,10 @@ docs = [
     "tox",
 ]
 
+# setup scripts links
+[project.scripts]
+ikiss = "ikiss.main:main"
+
 # setup library entry-points
 # entry_points={
 #            "ikiss": ["ikiss = __init__"],
@@ -72,32 +76,4 @@ source-dir = "docs/source"
 build-dir = "docs/build"
 config-dir = "docs/source"
 
-#######
-# tox test to mv on gitlab-ci.yaml
-[tool.tox]
-legacy_tox_ini = """
-[tox]
-envlist = py{38,39}
-skip_missing_interpreters = True
-skipsdist=False
-
-[gh-actions]
-python = 3.8: py38
-
-[testenv:py{38,39}]
-description = Run the install in Python 3.8
-skip_install = False
-changedir={envdir}
-whitelist_externals =
-    bash
-    echo
-envdir =
-    py38: {toxworkdir}/py38
-    py39: {toxworkdir}/py39
-commands =
-    ikiss --help
-    bash -ec 'echo `pwd`'
-    bash -ec 'CPDIR="./lib/python3.8/site-packages/ikiss/containers/"; DIR="/usr/local/ikiss/Containers"; if [[ -d $DIR ]]; then ls $DIR;  echo "copy containers files in $DIR to $CPDIR"; ln -sf $DIR/* $CPDIR; fi'
-    ikiss install_local
-"""
 
