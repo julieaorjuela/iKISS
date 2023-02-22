@@ -1,6 +1,6 @@
 DATA:
     FASTQ: './DATADIR/fastq'
-    OUTPUT: 'OUTPUT-KISS/'
+    OUTPUT: 'OUTPUT-IKISS/'
 
 WORKFLOW:
     # by default

@@ -1,4 +1,4 @@
-image: julieaorjuela/ikiss_test:latest # docker image used
+image: julieaorjuela/kiss_test:latest # docker image used
 ####################
 # TAG stages: we define 3 test steps called install, test, deploy
 stages:
