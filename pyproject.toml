@@ -21,7 +21,7 @@ description = "iKISS is a pipeline to detect kmers under selection."
 authors = [
     { name = "Julie Orjuela (DIADE-IRD)", email = "julie.orjuela@ird.fr" },
 ]
-dependencies = ['PyYAML', 'pandas', 'matplotlib', 'tabulate', 'ipython', 'biopython', 'numpy',  'argparse', 'snakemake', 'tqdm', 'click>=8.0.3', 'cookiecutter', 'snakecdysis']
+dependencies = ['PyYAML', 'pandas', 'matplotlib', 'tabulate', 'ipython', 'biopython', 'numpy',  'argparse', 'snakemake', 'tqdm', 'click>=8.0.3', 'cookiecutter', 'snakecdysis@git+https://forge.ird.fr/phim/sravel/snakecdysis.git@3-only-singularity-in']
 requires-python = ">=3.8"
 readme = "README.rst"
 license = { file = "LICENCE" }
