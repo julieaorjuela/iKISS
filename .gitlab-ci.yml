@@ -15,6 +15,7 @@ before_script:
   - python3 -m pip install -e .
   - ikiss install_local
 
+
 ikissengeule:installing:
     stage: install                       # Put the name of stage defined previously
     script:                              # shell commands executed by the runner
