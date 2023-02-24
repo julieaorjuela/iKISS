@@ -9,6 +9,7 @@ stages:
 ####################
 # TAG before_script : we list all the commands required before running any test. eg.: clone repo, install soft
 before_script:
+  - pip install -U setuptools pip 
   - apt-get -y install squashfs-tools
   #- python3 -m pip install snsis@git+https://forge.ird.fr/phim/sravel/snakecdysis.git@main
   - pip install ikiss@git+https://forge.ird.fr/diade/iKISS.git
