@@ -7,7 +7,7 @@ from pathlib import Path
 split_bed.py needs number of kmers (int) contained in a bed file (--file-length)
 it randomises kmers number and split this random list into several sub-lists
 each list will be used to run a PCA using only kmers selected in output list
-used for KIsS pipeline
+used for iKISS pipeline
 """
 parser = argparse.ArgumentParser(description='Partition a genome into a set of overlapping segments')
 parser.add_argument('--list_length', type=int, default=10000)

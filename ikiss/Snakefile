@@ -1,36 +1,22 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 import os
+import glob
 from pathlib import Path
 from snakemake.logging import logger
-from kiss.global_variable import *
-from kiss.module import KIsS
-import glob
-import pprint as pp
-import sys
+from pprint import pprint as pp
 
-# GLOBAL VARIABLES
-# recovery basedir where KIsS is installed
-basedir = Path(workflow.snakefile).parent.as_posix()
-KISS_PATH = Path(workflow.snakefile).parent
+from ikiss import IKISS, dico_tool
 
-logger.info(f"""
-    Welcome to KIsS !
-    Created on October 2021
-    @author: Julie ORJUELA (DIADE - IRD)
-    @email: julie.orjuela@ird.fr
-    # a lot of functions are taken from CulebrONT project
-    """)
+ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
+tools_config = ikiss_obj.tools_config
+cluster_config = ikiss_obj.cluster_config
+# print(ikiss_obj.export_use_yaml)
+# #print for debug:
+# pp(ikiss_obj)
+# #exit()
+# print(tools_config)
+# exit()
 
-# pp(workflow.basedir)
-kiss = KIsS(workflow, config, KISS_TOOLS_PATH.parent)
-tools_config = kiss.tools_config
-cluster_config = kiss.cluster_config
-
-# print for debug:
-#logger.debug(pp(kiss))
-# @seb?
-#exit()
+###############################################################################
 
 
 # Getting paths on usefully variables
@@ -40,8 +26,8 @@ reference_file = config['PARAMS']['MAPPING']['REF']
 samples_file = config['PARAMS']['PCADAPT']['SAMPLES']
 basename_reference = Path(reference_file).stem
 
-FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{kiss.fastq_files_ext}")
-SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{kiss.fastq_files_ext}")
+FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{ikiss_obj.fastq_files_ext}")
+SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss_obj.fastq_files_ext}")
 
 def get_threads(rule, default):
     """
@@ -103,13 +89,13 @@ def output_final(wildcards):
             dico_final.update({
                 "lfmm_outliers_assembly": f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/outliers_lfmm_mergetags.fasta",
             })
-        #dico_final.update({ "ipynb_report" : f"{output_dir}REPORT/KIsS_report.html"})
+        #dico_final.update({ "ipynb_report" : f"{output_dir}REPORT/iKISS_report.html"})
     return dico_final
 
 
 rule final:
     input:
-        f"{output_dir}REPORT/KIsS_report.html"
+        f"{output_dir}REPORT/iKISS_report.html"
 
 ###################### rules
 rule kmers_gwas_per_sample:
@@ -118,17 +104,17 @@ rule kmers_gwas_per_sample:
     """
     threads: get_threads('kmers_gwas_per_sample', 1)
     input:
-        forw = f"{fastq_dir}{{sample}}_R1{kiss.fastq_files_ext}"
+        forw = f"{fastq_dir}{{sample}}_R1{ikiss_obj.fastq_files_ext}"
     params:
-        rev = f"{fastq_dir}{{sample}}_R2{kiss.fastq_files_ext}",
+        rev = f"{fastq_dir}{{sample}}_R2{ikiss_obj.fastq_files_ext}",
         name = f"{{sample}}",
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
-        dir = f"{output_dir}1.KMERS_MODULE/{{sample}}",
+        dir = f"{output_dir}1.KMERS_MODULE/{{sample}}"
     output:
-        kmers_file = f"{output_dir}1.KMERS_MODULE/{{sample}}/{{sample}}_kmers_with_strand",
+        kmers_file = f"{output_dir}1.KMERS_MODULE/{{sample}}/{{sample}}_kmers_with_strand"
     log:
         output = f"{output_dir}LOGS/1.KMERS_MODULE/{{sample}}/{{sample}}_KMERS_MODULE.o",
-        error = f"{output_dir}LOGS/1.KMERS_MODULE/{{sample}}/{{sample}}_KMERS_MODULE.e",
+        error = f"{output_dir}LOGS/1.KMERS_MODULE/{{sample}}/{{sample}}_KMERS_MODULE.e"
     benchmark:
         f"{output_dir}BENCHMARK/{{sample}}_KMERS_MODULE.txt"
     message:
@@ -148,7 +134,7 @@ rule kmers_gwas_per_sample:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENVMODULE"]["KMERS_GWAS"]
     shell:
         """
         cd {params.dir}
@@ -174,13 +160,13 @@ rule kmers_to_use:
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         mac = config['PARAMS']['KMERS_MODULE']['MAC'],
         p = config['PARAMS']['KMERS_MODULE']['P'],
-        kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt",
+        kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt"
     output:
         #pheno = f"{output_dir}2.KMERS_TABLE/phenotype.pheno",
-        kmers_to_use = f"{output_dir}2.KMERS_TABLE/kmers_to_use",
+        kmers_to_use = f"{output_dir}2.KMERS_TABLE/kmers_to_use"
     log:
         output = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TO_USE.o",
-        error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TO_USE.e",
+        error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TO_USE.e"
     benchmark:
         f"{output_dir}BENCHMARK/KMERS_TO_USE.txt"
     message:
@@ -219,12 +205,12 @@ rule kmers_table:
         dir = f"{output_dir}2.KMERS_TABLE/",
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt",
-        kmers_table_name = f"kmers_table",
+        kmers_table_name = f"kmers_table"
     output:
-        kmers_table = f"{output_dir}2.KMERS_TABLE/kmers_table.table",
+        kmers_table = f"{output_dir}2.KMERS_TABLE/kmers_table.table"
     log:
         output = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TABLE.o",
-        error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TABLE.e",
+        error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TABLE.e"
     benchmark:
         f"{output_dir}BENCHMARK/KMERS_TABLE.txt"
     message:
@@ -333,7 +319,7 @@ rule extract_kmers_from_bed:
     shell:
         """
         (cd {params.dir}
-        python3 {KISS_SCRIPTS}/kmer-bed2fastq.py -b {input.bed} 
+        python3 {ikiss_obj.snakemake_scripts}/kmer-bed2fastq.py -b {input.bed} 
         gzip {params.tmp} 
         mv {params.tmp}.gz {output.fastq} ) 1> {log.error} 2> {log.output}
         """
@@ -420,7 +406,7 @@ rule mapping_kmers:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["BWAMEM2"],\
+        tools_config["ENVMODULE"]["BWAMEM2"],
         tools_config["ENVMODULE"]["BWA"],
         tools_config["ENVMODULE"]["SAMTOOLS"]
     shell:
@@ -620,7 +606,7 @@ checkpoint split_bed:
         """
         VAR=`zcat {input.fastq} | wc -l - | cut -d' ' -f1 `;
         FILE_LENGHT=$((${{VAR}}/4));
-        python3 {KISS_SCRIPTS}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
+        python3 {ikiss_obj.snakemake_scripts}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
         """
 
 rule pcadapt:
@@ -668,7 +654,7 @@ rule pcadapt:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        Rscript {KISS_SCRIPTS}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
+        Rscript {ikiss_obj.snakemake_scripts}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
         sed -i '1d' {output.outliers}
         sed -i '1d' {output.pvalues}
         sed -i s'/_0//' {output.outliers}
@@ -696,17 +682,17 @@ rule merge_pcadapt:
     """
     threads: get_threads('merge_pcadapt', 1)
     input:
-        pcas = aggregate_segments_to_pca,
+        pcas = aggregate_segments_to_pca
     params:
         dir = f"{output_dir}6.PCADAPT/"
     output:
         pvalues_combined = f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_pvalues.csv",
-        outliers_combined = f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_outliers.csv",
+        outliers_combined = f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_outliers.csv"
     log:
         output = f"{output_dir}LOGS/7.MERGED_PCADAPT/MERGED_PCADAPT.o",
-        error = f"{output_dir}LOGS/7.MERGED_PCADAPT/MERGED_PCADAPT.e",
+        error = f"{output_dir}LOGS/7.MERGED_PCADAPT/MERGED_PCADAPT.e"
     benchmark:
-        f"{output_dir}BENCHMARK/MERGED_PCADAPT.txt",
+        f"{output_dir}BENCHMARK/MERGED_PCADAPT.txt"
     message:
         """
         Launching {rule}
@@ -743,12 +729,12 @@ rule outliers_pcadapt_position:
     params:
         dir = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION"
     output:
-        outliers_and_mapping = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/outliers_with_position.csv",
+        outliers_and_mapping = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/outliers_with_position.csv"
     log:
         output = f"{output_dir}LOGS/11.OUTLIERS_PCADAPT_POSITION/OUTLIERS_POSITION.o",
-        error = f"{output_dir}LOGS/11.OUTLIERS_PCADAPT_POSITION/OUTLIERS_POSITION.e",
+        error = f"{output_dir}LOGS/11.OUTLIERS_PCADAPT_POSITION/OUTLIERS_POSITION.e"
     benchmark:
-        f"{output_dir}BENCHMARK/OUTLIERS_PCADAPT_POSITION.txt",
+        f"{output_dir}BENCHMARK/OUTLIERS_PCADAPT_POSITION.txt"
     message:
         """
         Launching {rule}
@@ -766,7 +752,7 @@ rule outliers_pcadapt_position:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        python3 {KISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
+        python3 {ikiss_obj.snakemake_scripts}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
         """
 
 ## =============================== LFMM
@@ -805,7 +791,7 @@ rule get_pca_from_phenotype:
         tools_config["ENVMODULE"]["KMERS_GWAS"]
     shell:
         """ 
-        python3 {KISS_SCRIPTS}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} 1>{log.output} 2>{log.error}
+        python3 {ikiss_obj.snakemake_scripts}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} 1>{log.output} 2>{log.error}
         jupyter nbconvert --execute --inplace {params.jupyter} --ExecutePreprocessor.timeout=6000
         """
 
@@ -817,7 +803,7 @@ rule lfmm:
     threads: get_threads('lfmm', 4)
     input:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
-        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'] if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance,
+        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'] if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance
     params:
         k = config['PARAMS']['LFMM']['K'],
         correction = config['PARAMS']['LFMM']['CORRECTION'],
@@ -859,7 +845,7 @@ rule lfmm:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        Rscript {KISS_SCRIPTS}/lfmm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {input.phenotype} -f {params.alpha} -c {params.correction} 1>{log.output} 2>{log.error}
+        Rscript {ikiss_obj.snakemake_scripts}/lfmm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {input.phenotype} -f {params.alpha} -c {params.correction} 1>{log.output} 2>{log.error}
         """
 
 
@@ -949,7 +935,7 @@ rule outliers_lfmm_position:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        python3 {KISS_SCRIPTS}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
+        python3 {ikiss_obj.snakemake_scripts}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
         """
 
 
@@ -1045,31 +1031,31 @@ rule mergetags_pcadapt:
 ############################ REPORT #######################################################
 # report contains dico_final now
 
-rule report_KIsS:
+rule report_ikiss:
     """
     rule to recovery all files to report
     """
-    threads: get_threads('report_KIsS',1)
+    threads: get_threads('report_ikiss',1)
     input:
         unpack(output_final),
     params:
         list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.error,sample=SAMPLE),
         kmer_table_rep = f"{output_dir}3.TABLE2BED/",
         samples_list = SAMPLE,
-        pvalues_pcadapt = rules.merge_pcadapt.output.pvalues_combined if 'PCADAPT' in kiss.tools_activated else "",
-        outliers_pcadapt = rules.merge_pcadapt.output.outliers_combined if 'PCADAPT' in kiss.tools_activated else "",
-        outliers_pcadapt_position = rules.outliers_pcadapt_position.log.error if ('PCADAPT' in kiss.tools_activated and 'MAPPING' in kiss.tools_activated)  else "",
+        pvalues_pcadapt = rules.merge_pcadapt.output.pvalues_combined if 'PCADAPT' in ikiss_obj.tools_activated else "",
+        outliers_pcadapt = rules.merge_pcadapt.output.outliers_combined if 'PCADAPT' in ikiss_obj.tools_activated else "",
+        outliers_pcadapt_position = rules.outliers_pcadapt_position.log.error if ('PCADAPT' in ikiss_obj.tools_activated and 'MAPPING' in ikiss_obj.tools_activated)  else "",
         plots_pcadapt = f"{output_dir}6.PCADAPT",
-        outliers_lfmm = rules.merge_lfmm.output.outliers_combined if 'LFMM' in kiss.tools_activated else "",
-        outliers_lfmm_position= rules.outliers_lfmm_position.log.error if ('LFMM' in kiss.tools_activated and 'MAPPING' in kiss.tools_activated) else "",
+        outliers_lfmm = rules.merge_lfmm.output.outliers_combined if 'LFMM' in ikiss_obj.tools_activated else "",
+        outliers_lfmm_position= rules.outliers_lfmm_position.log.error if ('LFMM' in ikiss_obj.tools_activated and 'MAPPING' in ikiss_obj.tools_activated) else "",
         plots_lfmm = f"{output_dir}6.LFMM",
         txt_config = f"{output_dir}/config_corrected.yaml",
         out_dir_report = directory(f"{output_dir}REPORT"),
-        workflow_steps = kiss.tools_activated,
+        workflow_steps = ikiss_obj.tools_activated,
         outliers_lfmm_with_position = f"{output_dir}11.OUTLIERS_LFMM_POSITION",
         ref = reference_file,
     output:
-        jupyter = f"{output_dir}REPORT/KIsS_report.ipynb"
+        jupyter = f"{output_dir}REPORT/iKISS_report.ipynb"
     log:
         output = f"{output_dir}LOGS/REPORT/report.o",
         error = f"{output_dir}LOGS/REPORT/report.e",
@@ -1087,18 +1073,18 @@ rule report_KIsS:
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     script:
-        f"{KISS_SCRIPTS}/report.py"
+        f"{ikiss_obj.snakemake_scripts}/report.py"
 
 
-rule html_KIsS:
+rule html_ikiss:
     """
-    rule to build jupyter notebook and generate KIsS report 
+    rule to build jupyter notebook and generate iKISS report 
     """
-    threads: get_threads('html_KIsS',1)
+    threads: get_threads('html_ikiss',1)
     input:
-        notebook = rules.report_KIsS.output.jupyter
+        notebook = rules.report_ikiss.output.jupyter
     output:
-        html=f"{output_dir}REPORT/KIsS_report.html"
+        html=f"{output_dir}REPORT/iKISS_report.html"
     message:
         """
         Launching {rule}

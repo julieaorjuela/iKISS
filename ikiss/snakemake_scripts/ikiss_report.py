@@ -26,7 +26,7 @@ texte = f"""\
 # KISS REPORT
 
 ### 
-This is an auto-generated jupyter notebook from KIsS package to calculate stats obtained in different steps of pipeline.
+This is an auto-generated jupyter notebook from iKISS package to calculate stats obtained in different steps of pipeline.
 """
 code = f"""\
 import numpy as np

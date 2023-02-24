@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH -J KIsS
+#SBATCH -J iKISS
 #SBATCH -p normal
 #SBATCH -c 12
 #SBATCH --mem-per-cpu=3G
@@ -13,7 +13,7 @@ module load bioinfo/samtools/1.9
 #module load  bioinfo/bwa/0.7.12
 module load bioinfo/R/4.0.2
 
-cd /scratch/orjuela/kiss/
+cd /scratch/orjuela/ikiss/
 
 time snakemake -p -s Snakefile --configfile config.yaml --latency 60000 --cores 12 --set-threads kmers_gwas_per_sample=4 mapping_kmers=10 filter_bam=2 km
 er_position_from_bam=4 pcadapt=4

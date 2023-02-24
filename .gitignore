@@ -40,14 +40,14 @@ docs/_templates/
 
 # for dev
 .mode.txt
-kiss/default_profile
-kiss/containers/Singularity.kiss_tools.sif
-kiss/containers/Singularity.report.sif
-kiss/__pycache__/__init__.cpython-39.pyc
-kiss/__pycache__/__init__.cpython-39.pyc
-kiss/__pycache__/run.cpython-39.py
-kiss/__pycache__/__init__.cpython-39.pyc
-kiss/__pycache__/global_variable.cpython-39.pyc
-kiss/__pycache__/run.cpython-39.pyc
+ikiss/default_profile
+ikiss/containers/Singularity.ikiss_tools.sif
+ikiss/containers/Singularity.report.sif
+ikiss/__pycache__/__init__.cpython-39.pyc
+ikiss/__pycache__/__init__.cpython-39.pyc
+ikiss/__pycache__/run.cpython-39.py
+ikiss/__pycache__/__init__.cpython-39.pyc
+ikiss/__pycache__/global_variable.cpython-39.pyc
+ikiss/__pycache__/run.cpython-39.pyc
 .tox
 

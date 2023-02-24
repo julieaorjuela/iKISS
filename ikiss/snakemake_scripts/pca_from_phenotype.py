@@ -25,7 +25,7 @@ csv = f"{dir_jupyter}/{name_jupyter}.csv"
 
 texte = f"""\
 # PCA from phenotype 
-This is an auto-generated jupyter notebook from KIsS package. """
+This is an auto-generated jupyter notebook from iKISS package. """
 code = f"""\
 import numpy as np
 import pandas as pd
@@ -238,7 +238,7 @@ font2 = fm.FontProperties(size=32)
 fig6 = plt.figure(figsize=(24, 24))
 ax = sns.lmplot(x='Dim1',y='Dim2', hue='group', data=dfPCA,
                 fit_reg=False, height=12, aspect=2 )
-plt.title('PCA from phenotype file in KIsS ', fontproperties=font2)
+plt.title('PCA from phenotype file in iKISS ', fontproperties=font2)
 plt.xlabel('Dimension 1', fontproperties=font1)
 plt.ylabel('Dimension 2', fontproperties=font1)
 def label_point(x, y, val, ax):

@@ -67,7 +67,7 @@ nb['cells'].append(nbf.v4.new_code_cell(code2))
 
 
 texte = f"""\
-# KIsS REPORT 💋
+# iKISS REPORT 💋
 
 Date:  {date_time}
 
@@ -75,7 +75,7 @@ Licensed under CeCill-C and GPLv3.
 
 By Julie Orjuela (UMR DIADE - IRD) 
 
-This is an auto-generated jupyter notebook from KIsS package 🐍.
+This is an auto-generated jupyter notebook from iKISS package 🐍.
 
 ## KMERS IN READS
 
@@ -125,7 +125,7 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 texte = f"""\
 ## KMER2TABLE STEP
 
-KIsS uses [kmersGWAS](https://github.com/voichek/kmersGWAS) tool to generate a binary table of kmers.  This absence/presence table is splitted in several ones. Here you can see how many kmers are in each bim file.
+iKISS uses [kmersGWAS](https://github.com/voichek/kmersGWAS) tool to generate a binary table of kmers.  This absence/presence table is splitted in several ones. Here you can see how many kmers are in each bim file.
 """
 code = f"""\
 from pathlib import Path, PurePosixPath
@@ -166,7 +166,7 @@ outliers_lfmm_position = snakemake.params.outliers_lfmm_position
 texte_pcadapt = f"""\
 ## PCADAPT ANALYSIS
 
-KIsS uses [pcadapt](https://cran.r-project.org/web/packages/pcadapt/index.html) tool to detect significant kmers under selection.
+iKISS uses [pcadapt](https://cran.r-project.org/web/packages/pcadapt/index.html) tool to detect significant kmers under selection.
 
 Number of kmers under selection detected by pcadapt are summary here.
 
@@ -244,7 +244,7 @@ if "PCADAPT" in snakemake.params.workflow_steps:
 texte_lfmm = f"""\
 ## LFMM ANALYSIS
 
-KIsS uses [lfmm](https://cran.r-project.org/web/packages/pcadapt/index.html) tool to detect significant kmers associated with a phenotype.
+iKISS uses [lfmm](https://cran.r-project.org/web/packages/pcadapt/index.html) tool to detect significant kmers associated with a phenotype.
 
 Number of kmers under selection detected by lfmm are summary here.
 
@@ -327,7 +327,7 @@ txt_config = Path(snakemake.params.txt_config)
 # texte_yaml = """
 # ## Configuration file
 #
-# Here you can find workflow and parameters used by KIsS
+# Here you can find workflow and parameters used by iKISS
 # """
 # code_yaml = f"""\
 # import yaml

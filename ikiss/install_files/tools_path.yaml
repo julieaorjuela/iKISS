@@ -1,6 +1,6 @@
 
 SINGULARITY:
-    TOOLS : "{KISS_CONTAINERS}/Singularity.kiss_tools.sif"
+    TOOLS : 'INSTALL_PATH/containers/Singularity.ikiss_tools.sif'
 
 ENVMODULE:
     KMERS_GWAS : "bioinfo/kmersGWAS/0.2-beta"
