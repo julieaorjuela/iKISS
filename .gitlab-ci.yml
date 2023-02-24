@@ -11,10 +11,10 @@ stages:
 before_script:
   - apt-get -y install squashfs-tools
   #- python3 -m pip install snsis@git+https://forge.ird.fr/phim/sravel/snakecdysis.git@main
-  #- python3 -m pip install ikiss@git+https://forge.ird.fr/diade/iKISS.git
-  - git clone https://forge.ird.fr/diade/iKISS.git
-  - cd iKISS
-  - python3 -m pip install .
+  - pip install ikiss@git+https://forge.ird.fr/diade/iKISS.git
+  #- git clone https://forge.ird.fr/diade/iKISS.git
+  #- cd iKISS
+  #- python3 -m pip install .
   - ikiss install_local
 
 
