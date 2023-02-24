@@ -48,8 +48,8 @@ OR you can also install iKISS as a developer (-e option)
    python3 -m pip install -e .
 
 
-1.1 Installing iKISS in cluster mode
------------------------------------
+1.1 Installing in cluster mode
+-------------------------------
 
 Install iKISS in cluster mode using **singularity** container from ikiss_utilities https://itrop.ird.fr/ikiss_utilities/
 
@@ -59,8 +59,8 @@ Install iKISS in cluster mode using **singularity** container from ikiss_utiliti
    ikiss install_cluster --scheduler slurm --env singularity
    
 
-1.2 Installing iKISS in local mode 
------------------------------------
+1.2 Installing in local mode 
+----------------------------
 
 .. code-block:: bash
 
