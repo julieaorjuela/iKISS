@@ -12,7 +12,7 @@ before_script:
   - apt-get -y install squashfs-tools
   - git clone https://forge.ird.fr/diade/iKISS.git
   - cd iKISS
-  - python3 -m pip install --editable .
+  - python3 -m pip install .
   - ikiss install_local
 
 
