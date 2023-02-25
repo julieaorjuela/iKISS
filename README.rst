@@ -102,9 +102,9 @@ If singularity was selected in installation of iKISS, it could be needed to give
 .. code-block:: bash
 
    ikiss run_cluster --help
-   ikiss run_cluster -c TEST/data_test_config.yaml --singularity-args \"--bind $HOME\"
+   ikiss run_cluster -c TEST/data_test_config.yaml --singularity-args "--bind $HOME"
    # @IFB
-   ikiss run_cluster -c TEST/data_test_config.yaml --singularity-args \" --bind /shared:/shared \"
+   ikiss run_cluster -c TEST/data_test_config.yaml --singularity-args "--bind /shared:/shared"
 
 
 **Important Note** : In i-Trop cluster, run iKISS using ONLY a node, data has to be in "/scratch" of chosen node. Use `nodelist : nodeX` parametter inside of cluster_config.yaml file.
