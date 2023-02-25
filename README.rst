@@ -356,7 +356,7 @@ If you will run ikiss in cluster, adapt `cluster_config.yaml` :
 
 .. code-block:: bash
 
-   ikiss create_cluster_config
+   ikiss edit_cluster_config
 
 Inside `cluster_config.yaml`, adapt partition to your favorite cluster and change memory and cpu number in by `__default__` key or in rules you need :
 
