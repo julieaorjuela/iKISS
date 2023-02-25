@@ -16,7 +16,7 @@ local_scheme = "no-local-version"
 # define Project settings
 [project]
 name = "ikiss"
-dynamic = ["version"]
+version = "1.3.0"
 description = "iKISS is a pipeline to detect kmers under selection."
 authors = [
     { name = "Julie Orjuela (DIADE-IRD)", email = "julie.orjuela@ird.fr" },
@@ -27,7 +27,6 @@ readme = "README.rst"
 license = { file = "LICENCE" }
 keywords = ["snakemake", "kmers", "selection","diversity" ]
 classifiers = [
-    'License :: OSI Approved :: MIT',
     'License :: OSI Approved :: MIT License',
     'Development Status :: 5 - Production/Stable',
     'Intended Audience :: Developers',
