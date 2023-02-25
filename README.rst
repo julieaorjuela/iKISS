@@ -32,17 +32,21 @@ Install  singularity and python3 in your local machine OR use module load to add
    module load system/singularity/3.6.0
 
 
-iKISS is available as a PyPI package (not yet !)
+iKISS is NOW available as a PyPI package (recommended)
 
 .. code-block:: bash
 
-   pip install ikiss
+   python3 -m pip install ikiss
 
 
-OR you can also install iKISS as a developer (-e option)
+OR you can also install iKISS from git repository
 
 .. code-block:: bash
 
+   python3 -m pip install ikiss@git+https://forge.ird.fr/diade/iKISS.git 
+   
+   #OR
+   
    git clone https://forge.ird.fr/diade/iKISS.git 
    cd iKISS
    python3 -m pip install .
