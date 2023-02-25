@@ -163,7 +163,7 @@ In WORKFLOW section:
 
    KMERS_GWAS step has to be activated by default. 
 
-   PCADAPT, LFMM and MAPPING are optional. Active or deactivate these steps using true or false.
+   PCADAPT, LFMM, MAPPING or ASSEMBLY are optional. Active or deactivate these steps using true or false.
 
 
 **KMERS_GWAS** convert reads in kmers, filter them and create a format ready to use in population genomics!
@@ -172,7 +172,9 @@ In WORKFLOW section:
 
 **LFMM** is used by iKISS for testing correlations between kmers and environmental data.
 
-**MAPPING** can optionally be used to align kmers to a genomic reference (if it is available ! ).  
+**MAPPING** can optionally be used to align kmers to a genomic reference (if it is available ! ).
+
+**ASSEMBLY** can optionally assembly significant kmers obtained by pcadapt or lfmm
 
 .. code-block:: yaml
 
@@ -181,7 +183,7 @@ In WORKFLOW section:
       PCADAPT : true
       LFMM : true
       MAPPING: true
-
+      ASSEMBLY: true
 
 3.1.2 PARAMS section
 --------------------
@@ -399,7 +401,8 @@ Here you can quickly find iKISS snakemake rules list :
    rule outliers_lfmm_position
    rule mergetags_lfmm
    rule mergetags_pcadapt
-
+   rule report_ikiss
+   rule html_ikiss
 
 * rules with a `*` can be parallelised.
 
