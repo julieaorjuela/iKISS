@@ -105,6 +105,7 @@ If singularity was selected in installation of iKISS, it could be needed to give
    ikiss run_cluster -c TEST/data_test_config.yaml --singularity-args "--bind $HOME"
    # @IFB
    ikiss run_cluster -c TEST/data_test_config.yaml --singularity-args "--bind /shared:/shared"
+   #you can also use snakemake parametters as --rerun-incomplete --nolock
 
 
 **Important Note** : In i-Trop cluster, run iKISS using ONLY a node, data has to be in "/scratch" of chosen node. Use `nodelist : nodeX` parametter inside of cluster_config.yaml file.
