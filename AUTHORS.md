@@ -11,11 +11,11 @@ Orjuela J. wrote iKISS package, documentation and performed the source code.
 
 * iKISS uses also lfmm which was written by Caye K, Jumentier B and Francois O. 2021.
 
-* This python package uses SnakEcdysis package maintained by S. Ravel to perform installation and execution in local and cluster mode.
+* iKISS uses SnakEcdysis python package created and maintained by S. Ravel to perform installation and execution in local and cluster mode.
 
 ### Others contributions
 
-Vi Tram fix some bugs in code of *pcadapt.R* script and test iKISS in coffea data.
+Vi Tram has fixed some important bugs in code of *pcadapt.R* script and test iKISS in coffea data.
 
 Charriat F., Triay C., Comte A., Tranchant C., Ravel S. contributed in gitlab-ci test implementation throught "kissenguele" dojo code project.
 
