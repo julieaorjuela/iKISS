@@ -17,7 +17,7 @@ Orjuela J. wrote iKISS package, documentation and performed the source code.
 
 Vi Tram has fixed some important bugs in code of *pcadapt.R* script and test iKISS in coffea data.
 
-Charriat F., Triay C., Comte A., Tranchant C., Ravel S. contributed in gitlab-ci test implementation throught "kissenguele" dojo code project.
+Charriat F., Triay C., Comte A., Tranchant C., Ravel S. contributed in gitlab-ci test implementation through "kissenguele" dojo code project.
 
 Sabot F. and Orjuela J. contributed in data test creation.
 
