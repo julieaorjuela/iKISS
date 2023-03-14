@@ -25,7 +25,7 @@ Sabot F. and Orjuela J. contributed in data test creation.
 
 Julie Orjuela: julie.orjuela@ird.fr
 
-Yves Vigoroux: yves.vigouroux@ird.fr
+Yves Vigouroux: yves.vigouroux@ird.fr
 
 ## Links:
 
