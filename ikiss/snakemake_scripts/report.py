@@ -225,7 +225,7 @@ with open (file, 'r') as f:
             liste.append(position)
     data[name] = liste
 df_kmer_module = pd.DataFrame.from_dict(data, orient='index', columns=['nb_kmers_with_position', 'nb_total_kmers', 'nb_outliers_with_position'])
-df_kmer_module = df_kmer_module[['nb_total_kmers', 'nb_kmers_with_position', 'nb_outliers_with_position']]
+df_kmer_module = df_kmer_module[['nb_total_kmers', 'nb_outliers', 'nb_outliers_with_position']]
 df_kmer_module['percentage_outliers_with_position']= df_kmer_module['nb_outliers_with_position']*100/df_kmer_module['nb_kmers_with_position']
 df_kmer_module
 """
@@ -304,7 +304,7 @@ with open (file, 'r') as f:
             liste.append(position)
     data[name] = liste
 df_kmer_module = pd.DataFrame.from_dict(data, orient='index', columns=['nb_kmers_with_position', 'nb_total_kmers', 'nb_outliers_with_position'])
-df_kmer_module = df_kmer_module[['nb_total_kmers', 'nb_kmers_with_position', 'nb_outliers_with_position']]
+df_kmer_module = df_kmer_module[['nb_total_kmers', 'nb_outliers', 'nb_outliers_with_position']]
 df_kmer_module['percentage_outliers_with_position']= df_kmer_module['nb_outliers_with_position']*100/df_kmer_module['nb_kmers_with_position']
 df_kmer_module
 """
