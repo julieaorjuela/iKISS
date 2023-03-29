@@ -24,7 +24,7 @@ option_list <- list(
   make_option(c("-o", "--outFilePath"),
               type = "character",
               default = NULL,
-              help = "Path where output sequence file will be written."),
+              help = "Path where significant kmers with pvalue will be written."),
   make_option(c("-k", "--kmerList"),
               type = "character",
               default = NULL,
@@ -196,6 +196,15 @@ print("=========DF to csv ==================")
 print(head(df))
 
 write.table(df, out, quote = FALSE, sep="\t")
+
+##### saving all pvalues
+df_all = data.frame(pvalues)
+names(df_all) <- NULL
+
+print("=========DF_all to csv ==================")
+print(head(df_all))
+out_all <- str_replace(out, "_outliers.csv", "_pvalues.csv")
+write.table(df_all, out_all, quote = FALSE, sep="\t")
 
 # Screen plot
 fileplot <- str_replace(out, "_outliers.csv", ".rplot.pdf")
