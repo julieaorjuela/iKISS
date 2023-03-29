@@ -33,7 +33,7 @@ PARAMS:
         #PHENOTYPE_FILE: ''
         PHENOTYPE_FILE: "DATA_DIR/DATATEST/pheno.txt"
         # if PHENOTYPE_PCA_ANALYSIS is true, a PCA is done before run lfmm using the PHENOTYPE_FILE
-        PHENOTYPE_PCA_ANALYSIS : false
+        PHENOTYPE_PCA_ANALYSIS : true
         CORRECTION: 'BH'
         ALPHA : 0.05
 
@@ -52,4 +52,4 @@ PARAMS:
 
     ASSEMBLY:
         OVERLAP_SIZE : 15
-        FILTER_CONTIG_SIZE : 100
+        FILTER_CONTIG_SIZE : 50
