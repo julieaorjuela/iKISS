@@ -67,9 +67,9 @@ class IKISS(SnakEcdysis):
         def get_dico_samples_and_pop(self, path):
             # check of header
             infile = open(path, 'r')
-            if not 'accession_id\tphenotype_value' in infile.readline():
+            if not 'accession_id\tgroup' in infile.readline():
                 raise ValueError(
-                    f"SAMPLES FILE CHECKING FAIL : Please add accession_id\tphenotype_value in SAMPLES tabulated header !")
+                    f"SAMPLES FILE CHECKING FAIL : Please add accession_id\tgroup in SAMPLES tabulated header !")
             infile.close()
             # populating self.samples
             with open(path, "r") as samples_open:
@@ -119,10 +119,6 @@ class IKISS(SnakEcdysis):
 
         self.mapping_mode = get_mapping_mode(self.config['PARAMS']['MAPPING']['MODE'], ALLOW_MAPPING_MODE)
 
-        # get dico with samples names as key and population as value.
-        self.samples = get_dico_samples_and_pop(self, self.get_config_value(level1='PARAMS', level2='PCADAPT', level3='SAMPLES'))
-        self.phenotype = get_dico_phenotype_and_pop(self, self.get_config_value(level1='PARAMS', level2='LFMM', level3='PHENOTYPE_FILE'))
-
         # get samples name from reads files
         for elem in self.fastq_files_list:
             if '_R1' in elem :
@@ -131,29 +127,6 @@ class IKISS(SnakEcdysis):
             if '_1' in elem or '_1' in elem:
                 fastq_name = Path(elem).stem.split('_1')[0]
                 self.fastq_names_list.append(fastq_name)
-
-
-        # comparing names from reads and names from samples.txt given by user
-        if sorted(self.fastq_names_list) != sorted(list(self.samples.keys())) :
-            #print(sorted(self.fastq_names_list))
-            #print(sorted(list(self.samples.keys())))
-            print ("samples in FASTQ but not in SAMPLES")
-            print(set(sorted(self.fastq_names_list)) - set(sorted(list(self.samples.keys()))))
-            print ("samples in SAMPLES but not in FASTQ")
-            print(set(sorted(list(self.samples.keys()))) - set(sorted(self.fastq_names_list)))
-            raise ValueError(f"CONFIG FILE CHECKING ERROR : FASTQ names and SAMPLES names are different. Please check your samples file !")
-            # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
-
-        # comparing names from reads and names from phenotype.txt given by user
-        if sorted(self.fastq_names_list) != sorted(list(self.phenotype.keys())) :
-            #print(sorted(self.fastq_names_list))
-            #print(sorted(list(self.phenotype.keys())))
-            print ("samples in FASTQ but not in PHENOTYPE")
-            print(set(sorted(self.fastq_names_list)) - set(sorted(list(self.phenotype.keys()))))
-            print ("samples in SAMPLES but not in PHENOTYPE")
-            print(set(sorted(list(self.phenotype.keys()))) - set(sorted(self.fastq_names_list)))
-            raise ValueError(f"CONFIG FILE CHECKING ERROR : FASTQ names and PHENOTYPE names are different. Please check your phenotype file !")
-            # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
 
 
         # kmers_module is obligatory and has to be activated,
@@ -167,13 +140,27 @@ class IKISS(SnakEcdysis):
                 f"CONFIG FILE CHECKING ERROR : MAPPING is irrelevant if you have not activated PCADAPT or LFMM !! \n")
 
 
-        # check if reference is given by user if mapping is activate
+        # check if reference is given by user if mapping is activated
         if self.config['WORKFLOW']['MAPPING']:
             self._check_file_or_string(level1="PARAMS", level2="MAPPING", level3="REF", mandatory=['MAPPING'])
 
         # check if phenotype file is correct if LFMM is activated
         if self.config['WORKFLOW']['LFMM']:
             self._check_file_or_string(level1="PARAMS", level2='LFMM', level3="PHENOTYPE_FILE", mandatory=['LFMM'])
+            # get dico with samples names as key and phenotype as value.
+            self.phenotype = get_dico_phenotype_and_pop(self, self.get_config_value(level1='PARAMS', level2='LFMM',  level3='PHENOTYPE_FILE'))
+            # comparing names from reads and names from phenotype.txt given by user
+            if sorted(self.fastq_names_list) != sorted(list(self.phenotype.keys())):
+                # print(sorted(self.fastq_names_list))
+                # print(sorted(list(self.phenotype.keys())))
+                print("samples in FASTQ but not in PHENOTYPE")
+                print(set(sorted(self.fastq_names_list)) - set(sorted(list(self.phenotype.keys()))))
+                print("samples in SAMPLES but not in PHENOTYPE")
+                print(set(sorted(list(self.phenotype.keys()))) - set(sorted(self.fastq_names_list)))
+                raise ValueError(
+                    f"CONFIG FILE CHECKING ERROR : FASTQ names and PHENOTYPE names are different. Please check your phenotype file !")
+                # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
+            # check if K is a int
             if not int(self.config['PARAMS']['PCADAPT']['K']):
                 # TODO: je n'arrive pas a recuperer le bon error du raise
                 raise TypeError(
@@ -182,8 +169,25 @@ class IKISS(SnakEcdysis):
         # check if samples file is correct if PCADAPT is activated
         if self.config['WORKFLOW']['PCADAPT']:
             self._check_file_or_string(level1="PARAMS", level2="PCADAPT", level3="SAMPLES", mandatory=['PCADAPT'])
-            if type(self.config['PARAMS']['PCADAPT']['K']) is not int:
+            # get dico with samples names as key and population as value.
+            self.samples = get_dico_samples_and_pop(self, self.get_config_value(level1='PARAMS', level2='PCADAPT', level3='SAMPLES'))
+
+            # comparing names from reads and names from samples.txt given by user
+            if sorted(self.fastq_names_list) != sorted(list(self.samples.keys())):
+            # print(sorted(self.fastq_names_list))
+            # print(sorted(list(self.samples.keys())))
+                print("samples in FASTQ but not in SAMPLES")
+                print(set(sorted(self.fastq_names_list)) - set(sorted(list(self.samples.keys()))))
+                print("samples in SAMPLES but not in FASTQ")
+                print(set(sorted(list(self.samples.keys()))) - set(sorted(self.fastq_names_list)))
+                raise ValueError(
+                f"CONFIG FILE CHECKING ERROR : FASTQ names and SAMPLES names are different. Please check your samples file !")
+            # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
+
+
+            if type(self.config['PARAMS']['LFMM']['K']) is not int:
                 raise f"CONFIG FILE CHECKING ERROR :  PARAMS/PCADAPT/K is not a integer !! \n"
+
 
 
     def __check_tools_config(self, tool, mandatory=[]):
