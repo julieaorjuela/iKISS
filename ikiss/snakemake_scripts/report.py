@@ -29,28 +29,30 @@ code = """
 <style>
        h1 {
             color:#135e96;
-            padding: 20px;
-            text-align: center;
+            border-bottom: 2px solid black;
+            padding: 3px;
+            padding_top: 5px
        }
        h2 {
             color:#135e96;
-            border-bottom: 2px solid black;
             padding: 3px;
             padding_top: 5px
        }
        h3 {
             color:#135e96;
-            padding_top: 5px
-            padding_bottom: 5px
+            padding_top: 10px
+            padding_bottom: 10px
        }
         body, p{
-            margin-right: 25%;
-            margin-left: 25%;
-      }
+            margin-right: 15%;
+            margin-left: 15%;
+            font-size: 12pt
+        }
         .output_png {
             display: table-cell;
-            text-align: center;
+            text-align: right;
             vertical-align: middle;
+            
         }
 }
 
@@ -60,6 +62,9 @@ code = """
 code2 = """
 from itables import init_notebook_mode
 init_notebook_mode(all_interactive=True)
+#Styler.format(thousands=True)
+#df.style.format(thousands=True)
+
 """
 
 nb['cells'].append(nbf.v4.new_code_cell(code))
@@ -71,15 +76,15 @@ texte = f"""\
 
 Date:  {date_time}
 
-Licensed under CeCill-C and GPLv3.
+Software under MIT Licence.
 
 By Julie Orjuela (UMR DIADE - IRD) 
 
 This is an auto-generated jupyter notebook from iKISS package 🐍.
+    
+# KMERS IN READS
 
-## KMERS IN READS
-
- """
+"""
 code = f"""\
 from pathlib import Path, PurePosixPath
 import pandas as pd
@@ -123,7 +128,8 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 
 ############################# TABLE ########################
 texte = f"""\
-## KMER2TABLE STEP
+
+# KMER2TABLE STEP
 
 iKISS uses [kmersGWAS](https://github.com/voichek/kmersGWAS) tool to generate a binary table of kmers.  This absence/presence table is splitted in several ones. Here you can see how many kmers are in each bim file.
 """
@@ -145,7 +151,8 @@ for x in source.iterdir():
         lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
         bims.append(x.name)
         nb_lines.append(lines)
-        df = pd.DataFrame(list(zip(bims, nb_lines)), columns =['bim_name', 'nb_lines'])
+        df = pd.DataFrame(list(zip(bims, nb_lines)), columns =['bim_name', 'nb_kmers'])
+        total_kmers = df['nb_kmers'].sum()
 df
 """
 
@@ -157,14 +164,19 @@ outliers_pcadapt = snakemake.params.outliers_pcadapt
 plots_pcadapt = snakemake.params.plots_pcadapt
 outliers_pcadapt_position = snakemake.params.outliers_pcadapt_position
 
+phenotype_pca_html = snakemake.params.phenotype_pca_html
 outliers_lfmm = snakemake.params.outliers_lfmm
 plots_lfmm = snakemake.params.plots_lfmm
 outliers_lfmm_position = snakemake.params.outliers_lfmm_position
 
+contigs_lfmm_csv = snakemake.params.contigs_lfmm_csv
+contigs_pcadapt_csv = snakemake.params.contigs_pcadapt_csv
+contig_size = snakemake.params.contig_size
+
 ############################# PCA ########################
 
 texte_pcadapt = f"""\
-## PCADAPT ANALYSIS
+# PCADAPT ANALYSIS
 
 iKISS uses [pcadapt](https://cran.r-project.org/web/packages/pcadapt/index.html) tool to detect significant kmers under selection.
 
@@ -188,19 +200,19 @@ data = process.communicate()
 lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
 file.append(file_name)
 nb_lines.append(lines)
-df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_lines'])
+df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
 df
 """
 
 texte_pcadapt_bis = f"""\
 
-### pcadapt plots 
+## PLOTS 
 Explore the [6.PCADAPT]({plots_pcadapt}) directory and check Projection onto PC1 and PC2, Manhattan Plot, Q-Q plot and also statistical distribution of pvalues.
 """
 
 texte_pcadapt_position = f"""\
 
-### outliers and positions 
+## PCADAPT OUTLIERS AND POSITIONS 
 Some statistics about direct mapping of kmers versus {snakemake.params.ref}.
 """
 
@@ -225,10 +237,54 @@ with open (file, 'r') as f:
             liste.append(position)
     data[name] = liste
 df_kmer_module = pd.DataFrame.from_dict(data, orient='index', columns=['nb_kmers_with_position', 'nb_total_kmers', 'nb_outliers_with_position'])
-df_kmer_module = df_kmer_module[['nb_total_kmers', 'nb_outliers', 'nb_outliers_with_position']]
+df_kmer_module = df_kmer_module[['nb_total_kmers', 'nb_kmers_with_position', 'nb_outliers_with_position']]
 df_kmer_module['percentage_outliers_with_position']= df_kmer_module['nb_outliers_with_position']*100/df_kmer_module['nb_kmers_with_position']
-df_kmer_module
+df_kmer_module.columns = ['nb_kmers_mapped_in_ref', 'nb_outliers_pcadapt', 'nb_outliers_with_position','percentage_kmers_with_position']
+df_kmer_module.insert(0, "nb_total_kmers", [total_kmers])
+df_kmer_module.T
 """
+
+
+texte_pcadapt_assembly = f"""\
+
+## CONTIGS USING PCADAPT SELECTED KMERS
+
+Distribution of assembled contigs assembled by merge_tags using significant PCADAPT detected kmers in {contigs_pcadapt_csv}.
+"""
+
+code_pcadapt_assembly = f"""
+
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+
+df = pd.read_csv("{contigs_pcadapt_csv}", delimiter='\\t')
+len(df)
+
+df['len_contig']=df['contig'].apply(len)
+df[df['len_contig'] >= {contig_size}]
+nb_contigs_user = len(df[df['len_contig'] >= {contig_size}])
+print (f'nb contigs selected by contig_size parametter given by user : {{nb_contigs_user}}')
+
+for i in range(0, max(df["len_contig"]), 100):
+    start=int(i)
+    stop=int(start+100)
+    cmd=(len(df[(df["len_contig"]>start) & (df["len_contig"]<stop)]))
+    print(f"interval {{start}}-{{stop}}\\t{{cmd}}")
+
+# setting the dimensions of the plot
+ax = plt.subplots(figsize=(15, 6))
+df2=(df[(df["len_contig"]>0) & (df["len_contig"]<(max(df["len_contig"])+100))])
+sns.histplot(data=df2, x="len_contig", log_scale=False, bins=100, stat="count")
+
+# setting the dimensions of the plot
+ax = plt.subplots(figsize=(15, 6))
+df2=(df[(df["len_contig"]>{contig_size}) & (df["len_contig"]<(max(df["len_contig"])+100))])
+sns.histplot(data=df2, x="len_contig", log_scale=False, bins=20, stat="count") """
+
+#<img src="../6.LFMM/output_file.0_1_lfmm.manhattan_plot.png" width="400"/>
+#<img src="../6.LFMM/output_file.0_1_lfmm.screen_plot.png" width="400"/>
 
 if "PCADAPT" in snakemake.params.workflow_steps:
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt))
@@ -237,12 +293,14 @@ if "PCADAPT" in snakemake.params.workflow_steps:
     if "MAPPING" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_position))
         nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt_position))
-
+    if "ASSEMBLY" in snakemake.params.workflow_steps:
+        nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_assembly))
+        nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt_assembly))
 
 ############################# LFMM ########################
 # selected,db, with mapping stats . LOGS/11.OUTLIERS_LFMM_POSITION/OUTLIERS_POSITION.e
 texte_lfmm = f"""\
-## LFMM ANALYSIS
+# LFMM ANALYSIS
 
 iKISS uses [lfmm](https://cran.r-project.org/web/packages/pcadapt/index.html) tool to detect significant kmers associated with a phenotype.
 
@@ -266,20 +324,30 @@ data = process.communicate()
 lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
 file.append(file_name)
 nb_lines.append(lines)
-df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_lines'])
+df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
 df
 """
 
 
 texte_lfmm_bis = f"""\
-### lfmm plots 
+## PLOTS 
 
 Explore the [6.LFMM]({plots_lfmm}) directory and check Manhattan Plot and Q-Q plot.
 """
 
+texte_lfmm_phenotype_pca = f"""\
+
+## PHENOTYPE PCA ANALYSIS
+
+PCA complexity reduction was done in phenotype data in the iKISS package. 
+Steps are described the [html phenotype report]({phenotype_pca_html}) in the REPORT directory.
+"""
+
+
 texte_lfmm_position = f"""\
 
-### outliers and positions 
+## OUTLIERS AND POSITIONS
+ 
 Some statistics about direct mapping of kmers versus {snakemake.params.ref}.
 """
 
@@ -304,40 +372,94 @@ with open (file, 'r') as f:
             liste.append(position)
     data[name] = liste
 df_kmer_module = pd.DataFrame.from_dict(data, orient='index', columns=['nb_kmers_with_position', 'nb_total_kmers', 'nb_outliers_with_position'])
-df_kmer_module = df_kmer_module[['nb_total_kmers', 'nb_outliers', 'nb_outliers_with_position']]
+df_kmer_module = df_kmer_module[['nb_total_kmers', 'nb_kmers_with_position', 'nb_outliers_with_position']]
 df_kmer_module['percentage_outliers_with_position']= df_kmer_module['nb_outliers_with_position']*100/df_kmer_module['nb_kmers_with_position']
-df_kmer_module
+df_kmer_module.columns = ['nb_kmers_mapped_in_ref', 'nb_outliers_lfmm', 'nb_outliers_with_position','percentage_kmers_with_position']
+df_kmer_module.insert(0, "nb_total_kmers", [total_kmers])
+df_kmer_module.T
 """
 
 
 
+texte_lfmm_assembly = f"""\
+
+## CONTIGS FROM LFMM SELECTED KMERS
+
+Distribution of assembled contigs assembled by merge_tags using significant LFMM detected kmers in {contigs_lfmm_csv}.
+"""
+
+code_lfmm_assembly = f"""
+
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+
+df = pd.read_csv("{contigs_lfmm_csv}", delimiter='\\t')
+len(df)
+
+df['len_contig']=df['contig'].apply(len)
+df[df['len_contig'] >= {contig_size}]
+nb_contigs_user = len(df[df['len_contig'] >= {contig_size}])
+print (f'nb contigs selected by contig_size parametter given by user : {{nb_contigs_user}}')
+
+for i in range(0, max(df["len_contig"]), 100):
+    start=int(i)
+    stop=int(start+100)
+    cmd=(len(df[(df["len_contig"]>start) & (df["len_contig"]<stop)]))
+    print(f"interval {{start}}-{{stop}}\\t{{cmd}}")
+    
+# setting the dimensions of the plot
+ax = plt.subplots(figsize=(15, 6))
+df2=(df[(df["len_contig"]>0) & (df["len_contig"]<(max(df["len_contig"])+100))])
+sns.histplot(data=df2, x="len_contig", log_scale=False, bins=100, stat="count")
+
+# setting the dimensions of the plot
+ax = plt.subplots(figsize=(15, 6))
+df2=(df[(df["len_contig"]>{contig_size}) & (df["len_contig"]<(max(df["len_contig"])+100))])
+sns.histplot(data=df2, x="len_contig", log_scale=False, bins=20, stat="count") """
 
 if "LFMM" in snakemake.params.workflow_steps:
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm))
     nb['cells'].append(nbf.v4.new_code_cell(code_lfmm))
+    if not "" in snakemake.params.phenotype:
+        nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_phenotype_pca))
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_bis))
     if "MAPPING" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_position))
         nb['cells'].append(nbf.v4.new_code_cell(code_lfmm_position))
+    if "ASSEMBLY" in snakemake.params.workflow_steps:
+        nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_assembly))
+        nb['cells'].append(nbf.v4.new_code_cell(code_lfmm_assembly))
 
 txt_config = Path(snakemake.params.txt_config)
 
 
 ############################# CONFIG ########################
-# texte_yaml = """
-# ## Configuration file
-#
-# Here you can find workflow and parameters used by iKISS
-# """
-# code_yaml = f"""\
-# import yaml
-# file = "{txt_config}"
-# experiment_details = yaml.safe_load(open(file))
-# experiment_details
-# """
-#
-# nb['cells'].append(nbf.v4.new_markdown_cell(texte_yaml))
-# nb['cells'].append(nbf.v4.new_code_cell(code_yaml))
+texte_yaml = """
+# Configuration file
+
+Here you can find parameters used by iKISS.
+
+"""
+
+code_yaml = f"""\
+import yaml
+from pprint import pprint
+file = "{txt_config}"
+experiment_details = yaml.safe_load(open(file))
+pprint(experiment_details)
+"""
+
+nb['cells'].append(nbf.v4.new_markdown_cell(texte_yaml))
+nb['cells'].append(nbf.v4.new_code_cell(code_yaml))
+
 
 with open(jupyter, 'w') as f:
     nbf.write(nb, f)
+
+
+############################# ASSEMBLY ########################
+
+
+
