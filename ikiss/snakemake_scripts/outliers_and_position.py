@@ -19,12 +19,14 @@ positions = args.kmers_position
 output = args.output
 
 # import files
+## outliers
 selected_df = pd.read_csv(outliers, delimiter='\t', header="infer")
+## kmers avec position in the ref
 database_df = pd.read_csv(positions, delimiter='\t', header="infer")
 print("--db------")
 print(database_df)
 
-# over sequence we remove "_0" caracters
+# over each sequence we remove "_0" caracters
 def remove_str(seq):
     if "_0" in seq:
         return str(seq)[:-2]
@@ -32,10 +34,10 @@ def remove_str(seq):
         return seq
     #selected_df['sequence'] = selected_df['sequence'].apply(lambda x: (str(x)[:-2]))
 selected_df['sequence'] = selected_df['sequence'].apply(remove_str)
-print("--sel------")
+print("--selected outliers------")
 print(selected_df)
 
-print("col")
+print("col outliers")
 print(selected_df.columns)
 print(database_df.columns)
 
