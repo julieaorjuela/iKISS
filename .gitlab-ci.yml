@@ -18,7 +18,6 @@ before_script:
   #- python3 -m pip install .
   - ikiss install_local
 
-
 ikiss:installing:
     stage: install                       # Put the name of stage defined previously
     script:                              # shell commands executed by the runner
