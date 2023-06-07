@@ -60,9 +60,37 @@ def get_threads(rule, default):
     # if cluster not rule and not default or local not _cores return value from call
     return default
 
+# # run_get_versions was adapted from culebront project by orjuela, compte, et al 2022. 10.24072/pcjournal.153
+# rule run_get_versions:
+#     """
+#     recovery soft versions
+#     """
+#     threads: get_threads('run_get_versions', 1)
+#     input:
+#         assemblers = expand(f"{output_dir}{{fastq}}/ASSEMBLERS/{{assemblers}}/ASSEMBLER/{{assemblers}}-version.txt", fastq = FASTQ[0], assemblers=culebront.assembly_tools_activated),
+#         polishers = expand(rules.run_racon_version.output.version, fastq=FASTQ),
+#         correction = expand(f"{output_dir}{{fastq}}/ASSEMBLERS/{{assemblers}}/CORRECTION/{{correction}}/{{correction}}-version.txt", fastq=FASTQ[0], assemblers=culebront.assembly_tools_activated, correction=culebront.correction_tools_activated),
+#         circular = expand(f"{output_dir}{{fastq}}/ASSEMBLERS/{{assemblers}}/ASSEMBLER/CIRCLATOR-version.txt", fastq=FASTQ[0], assemblers=[ass for ass in culebront.assembly_tools_activated if ass in ["CANU","SMARTDENOVO"] and bool(culebront.config['CIRCULAR'])]),
+#         quality = expand(f"{output_dir}{{fastq}}/ASSEMBLERS/{{assemblers}}/QUALITY/{{quality_step}}/{{quality}}/{{quality}}-version.txt", fastq=FASTQ[0], assemblers=culebront.assembly_tools_activated[0], quality_step=culebront.last_steps_list, quality=[qual for qual in culebront.quality_tools_activated if qual not in ["QUAST", "MAUVE", "BUSCO"]]),
+#         mauve = expand(f"{output_dir}/versions/{{quality}}-version.txt", quality=[qual for qual in culebront.quality_tools_activated if qual in ["MAUVE"]])
+#     params:
+#         dir =f'{output_dir}versions/'
+#     output:
+#         csv = f"{output_dir}versions.csv"
+#     message:
+#         """
+#         picking software versions used by iKISS
+#         """
+#     log:
+#         output = f'{output_dir}versions/LOGS/GET-VERSIONS.o',
+#         error = f'{output_dir}versions/LOGS/GET-VERSIONS.e'
+#     script:
+#         f"{ikiss_obj.snakemake_scripts}/get_versions.py"
+
 
 def output_final(wildcards):
     dico_final = {
+        "fastq_table": f"{output_dir}0.FASTQ_STATS/fastq_stats.txt",
         "kmer_module": f"{output_dir}3.TABLE2BED/"
     }
     if config['WORKFLOW']['PCADAPT']:
@@ -1035,6 +1063,44 @@ rule mergetags_pcadapt:
 ############################ REPORT #######################################################
 # report contains dico_final now
 
+rule fastq_stats:
+    """
+    run fastq_stats
+    """
+    threads: get_threads('fastq_stats', 8)
+    input:
+        dir = fastq_dir
+    output:
+        fastq_table = f"{output_dir}0.FASTQ_STATS/fastq_stats.txt"
+    log:
+        output = f"{output_dir}LOGS/0.FASTQ_STATS/FASTQ_STATS.o",
+        error = f"{output_dir}LOGS/0.FASTQ_STATS/FASTQ_STATS.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/FASTQ_STATS.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            kmers_to_use : {input.dir}
+        output:
+            kmers_table: {output.fastq_table}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    #envmodules:
+    #    tools_config["ENVMODULE"]["SEQKIT"],
+    shell:
+        """
+        cd {input.dir}
+        seqkit stats -T -j {threads} {input.dir}/* -o {output.fastq_table} 1>{log.error}  2> {log.output}
+        sed -i 's|{input.dir}/||' {output.fastq_table}
+        sed -i 's|{ikiss_obj.fastq_files_ext}||' {output.fastq_table}
+        """
+
 rule report_ikiss:
     """
     rule to recovery all files to report
@@ -1063,6 +1129,7 @@ rule report_ikiss:
         workflow_steps = ikiss_obj.tools_activated,
         outliers_lfmm_with_position = f"{output_dir}11.OUTLIERS_LFMM_POSITION",
         ref = reference_file,
+        fastq_stats = rules.fastq_stats.output.fastq_table
     output:
         jupyter = f"{output_dir}REPORT/iKISS_report.ipynb"
     log:
@@ -1094,8 +1161,8 @@ rule html_ikiss:
         notebook = rules.report_ikiss.output.jupyter
     params:
         dir_report = f"{output_dir}REPORT/",
-        html_phenotype_lfmm = rules.get_pca_from_phenotype.params.html if 'LFMM' in ikiss_obj.tools_activated else "",
-        jupyter_phenotype_lfmm= rules.get_pca_from_phenotype.params.jupyter if 'LFMM' in ikiss_obj.tools_activated else "",
+        html_phenotype_lfmm = f"cp {rules.get_pca_from_phenotype.params.html} . " if 'LFMM' in ikiss_obj.tools_activated else "",
+        jupyter_phenotype_lfmm= f' cp {rules.get_pca_from_phenotype.params.jupyter} . ' if 'LFMM' in ikiss_obj.tools_activated else "",
     output:
         html=f"{output_dir}REPORT/iKISS_report.html"
     message:
@@ -1113,8 +1180,8 @@ rule html_ikiss:
         """
         cd {params.dir_report}
         jupyter nbconvert --execute {input.notebook} --no-input --ExecutePreprocessor.timeout=6000 --to=html
-        cp {params.html_phenotype_lfmm} .
-        cp {params.jupyter_phenotype_lfmm} .
+        {params.html_phenotype_lfmm}
+        {params.jupyter_phenotype_lfmm}
         """
 
 
