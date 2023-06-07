@@ -86,7 +86,7 @@ font1 = fm.FontProperties(size=20)
 font2 = fm.FontProperties(size=24)
 fig1 = plt.figure(figsize=(24, 24))
 plt.title('Correlation Pearson des variables', y=1.05, size=18)
-sns.heatmap(df.corr(), linewidths=0.3, vmax=1.0, square=True, cmap='coolwarm', linecolor='white', annot=True)"""
+sns.heatmap(df.iloc[:, 2:].corr(), linewidths=0.3, vmax=1.0, square=True, cmap='coolwarm', linecolor='white', annot=True)"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
@@ -220,7 +220,7 @@ code = f"""\
 fig5 = plt.figure(figsize=(8,8))
 sns.set(font_scale=2.5)
 plt.title('Correlation Pearson des variables', y=1.05, size=18)
-sns.heatmap(dfPCA.corr(),linewidths=0.3,vmax=1.0, fmt='.3f',
+sns.heatmap(dfPCA.iloc[:,2:].corr(),linewidths=0.3,vmax=1.0, fmt='.3f',
             square=True, cmap='coolwarm', linecolor='white', annot=True)
 sns.set(font_scale=1)
 plt.style.use('seaborn-darkgrid')
