@@ -21,6 +21,21 @@ kmer_module_file_list = list(snakemake.params.list_log_kmer_per_sample)
 rep_table2bed = snakemake.params.kmer_table_rep
 #print(rep_table2bed)
 
+##### variables
+pvalues_pcadapt = snakemake.params.pvalues_pcadapt
+outliers_pcadapt = snakemake.params.outliers_pcadapt
+plots_pcadapt = snakemake.params.plots_pcadapt
+outliers_pcadapt_position = snakemake.params.outliers_pcadapt_position
+
+phenotype_pca_html = snakemake.params.phenotype_pca_html
+outliers_lfmm = snakemake.params.outliers_lfmm
+plots_lfmm = snakemake.params.plots_lfmm
+outliers_lfmm_position = snakemake.params.outliers_lfmm_position
+
+contigs_lfmm_csv = snakemake.params.contigs_lfmm_csv
+contigs_pcadapt_csv = snakemake.params.contigs_pcadapt_csv
+contig_size = snakemake.params.contig_size
+fastq_stats = snakemake.params.fastq_stats
 
 ############################# KMERS BY SAMPLE ########################
 
@@ -81,10 +96,27 @@ Software under MIT Licence.
 By Julie Orjuela (UMR DIADE - IRD) 
 
 This is an auto-generated jupyter notebook from iKISS package 🐍.
-    
-# KMERS IN READS
-
+  
+# READS INFO
 """
+
+code = f"""\
+import pandas as pd
+
+file = "{fastq_stats}"
+data = pd.read_csv(file, delimiter="\\t")
+data
+"""
+
+nb['cells'].append(nbf.v4.new_markdown_cell(texte))
+nb['cells'].append(nbf.v4.new_code_cell(code))
+
+
+texte = f"""\
+
+# KMERS INFO
+"""
+
 code = f"""\
 from pathlib import Path, PurePosixPath
 import pandas as pd
@@ -101,9 +133,9 @@ for file in file_list:
     with open (file, 'r') as f:
         liste = []
         for line in f:
-            if "Total no. of reads" in line : 
-                reads = int(line.strip().split(":")[1])
-                liste.append(reads)
+            #if "Total no. of reads" in line : 
+            #    reads = int(line.strip().split(":")[1])
+            #    liste.append(reads)
             if "Canonized kmers:" in line : 
                 canonized = int(line.strip().split("\\t")[1])
                 liste.append(canonized)
@@ -117,7 +149,7 @@ for file in file_list:
                 tosave = int(line.strip().split(":")[1])
                 liste.append(tosave)               
     data[name] = liste    
-df_kmer_module = pd.DataFrame.from_dict(data, orient='index', columns=['reads_R1', 'reads_R2', 'Canonized', 'Non-canonized', 'Non-canonized_found','kmers_saved'])
+df_kmer_module = pd.DataFrame.from_dict(data, orient='index', columns=['Canonized', 'Non-canonized', 'Non-canonized_found','kmers_saved'])
 df_kmer_module.to_csv(output_file)
 df_kmer_module
 """
@@ -159,19 +191,6 @@ df
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
-pvalues_pcadapt = snakemake.params.pvalues_pcadapt
-outliers_pcadapt = snakemake.params.outliers_pcadapt
-plots_pcadapt = snakemake.params.plots_pcadapt
-outliers_pcadapt_position = snakemake.params.outliers_pcadapt_position
-
-phenotype_pca_html = snakemake.params.phenotype_pca_html
-outliers_lfmm = snakemake.params.outliers_lfmm
-plots_lfmm = snakemake.params.plots_lfmm
-outliers_lfmm_position = snakemake.params.outliers_lfmm_position
-
-contigs_lfmm_csv = snakemake.params.contigs_lfmm_csv
-contigs_pcadapt_csv = snakemake.params.contigs_pcadapt_csv
-contig_size = snakemake.params.contig_size
 
 ############################# PCA ########################
 
