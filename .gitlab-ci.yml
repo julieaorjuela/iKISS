@@ -33,7 +33,8 @@ ikiss:test:
     paths:
       - iKISS/ikiss_OUTPUT/LOGS/
   script:
-    - export PATH=$PATH:/usr/local/bin/ikiss
+    - export PATH=$PATH:/usr/local/lib/python3.10/dist-packages/ikiss
+    - ls -l /usr/local/lib/python3.10/dist-packages/ikiss/snakemake_scripts/*
     - ikiss test_install -d TEST
     - ikiss run_local -t 8 -c TEST/data_test_config.yaml --singularity-args "--bind $HOME"
   rules:
