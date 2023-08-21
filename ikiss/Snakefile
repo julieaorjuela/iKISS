@@ -347,7 +347,7 @@ rule extract_kmers_from_bed:
     shell:
         """
         (cd {params.dir}
-        python3 {ikiss_obj.snakemake_scripts}/kmer-bed2fastq.py -b {input.bed} 
+        python3 {ikiss_obj.snakemake_scripts}/kmer-bed2fasta.py -b {input.bed} 
         gzip {params.tmp} 
         mv {params.tmp}.gz {output.fastq} ) 1> {log.error} 2> {log.output}
         """
@@ -452,8 +452,7 @@ rule mapping_kmers:
         samtools idxstats {output.sortedbam} > {output.sortedbam}.idxstats 
         samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
         """
-#bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fastq} > {params.bam}
-#bwa aln {params.options} -t {threads} {input.ref} {input.fastq} > {params.sai} \n bwa samse -f {params.bam} {input.ref} {params.sai} {input.fastq}
+
 
 rule filter_bam:
     """
@@ -463,15 +462,17 @@ rule filter_bam:
     input:
         sortedbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_sorted.bam",
     params:
+        flag = config['PARAMS']['MAPPING']['FILTER_FLAG'],
+        qual = config['PARAMS']['MAPPING']['FILTER_QUAL'],
         dir = f"{output_dir}8.MAPPING/",
-        unmapped = temp(f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_F4.bam"),
+        unmapped = temp(f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_F.bam"),
     output:
-        filterbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.bam",
+        filterbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.bam",
     log:
-        output = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.o",
-        error = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.e",
+        output = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.o",
+        error = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_F4MQ10.txt"
+        f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_FMQ.txt"
     message:
         """
         Launching {rule}
@@ -491,10 +492,9 @@ rule filter_bam:
     shell:
         """
         (cd {params.dir}
-        samtools view -bh -F 4 {input.sortedbam} > {params.unmapped}
-        samtools view -bh -q 10 {params.unmapped} > {output.filterbam}) 1> {log.error} 2> {log.output}
+        samtools view -bh -F {param.flag} {input.sortedbam} > {params.unmapped}
+        samtools view -bh -q {param.qual} {params.unmapped} > {output.filterbam}) 1> {log.error} 2> {log.output}
         """
-# TODO : sortir les paramettres de filtrage dans le config
 
 rule kmer_position_from_bam:
     """
@@ -502,8 +502,9 @@ rule kmer_position_from_bam:
     """
     threads: get_threads('kmer_position_from_bam', 4)
     input:
-        filterbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.bam",
+        filterbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.bam",
     params:
+        kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         dir = f"{output_dir}8.MAPPING/",
         name=f"{{bed}}",
         tmpposition = temp(f"{output_dir}9.KMERPOSITION/{{bed}}_vs_{basename_reference}_TMPKMERPOSITION.txt"),
@@ -513,7 +514,7 @@ rule kmer_position_from_bam:
         output = f"{output_dir}LOGS/9.KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.o",
         error = f"{output_dir}LOGS/9.KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_F4MQ10.txt"
+        f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_FMQ.txt"
     message:
         """
         Launching {rule}
@@ -536,7 +537,7 @@ rule kmer_position_from_bam:
         echo {params.name}
         name={params.name}
         samtools view {input.filterbam} | cut -f1-4,10 - > {params.tmpposition}
-        awk '{{if ($2=="16") print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4+16; else print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4}}' {params.tmpposition} > {output.position}
+        awk '{{if ($2=="16") print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4-{params.kmer_size}-1; else print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4}}' {params.tmpposition} > {output.position}
         rm {params.tmpposition}
         sort -n -k2,2 {output.position} > {params.tmpposition}
         mv {params.tmpposition} {output.position}
