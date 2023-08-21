@@ -321,15 +321,15 @@ rule extract_kmers_from_bed:
     input:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed"
     params:
-        dir = f"{output_dir}4.EXTRACT_FASTQ/",
+        dir = f"{output_dir}4.EXTRACT_FASTA/",
         tmp = f"{output_dir}3.TABLE2BED/{{bed}}.fastq",
     output:
-        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq.gz",
+        fastq = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fastq.gz",
     log:
-        output = f"{output_dir}LOGS/4.EXTRACT_FASTQ/{{bed}}_EXTRACT_FASTQ.o",
-        error = f"{output_dir}LOGS/4.EXTRACT_FASTQ/{{bed}}_EXTRACT_FASTQ.e",
+        output = f"{output_dir}LOGS/4.EXTRACT_FASTA/{{bed}}_EXTRACT_FASTA.o",
+        error = f"{output_dir}LOGS/4.EXTRACT_FASTA/{{bed}}_EXTRACT_FASTA.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_EXTRACT_FASTQ.txt"
+        f"{output_dir}BENCHMARK/{{bed}}_EXTRACT_FASTA.txt"
     message:
         """
         Launching {rule}
@@ -404,7 +404,7 @@ rule mapping_kmers:
     """
     threads: get_threads('mapping_kmers', 4)
     input:
-        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq.gz",
+        fastq = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fastq.gz",
         ref = rules.index_ref.output.new_ref,
     params:
         dir = f"{output_dir}8.MAPPING/",
@@ -590,6 +590,49 @@ rule merge_kmer_position:
         mv tmp.txt {output.combined} ) 1> {log.error} 2> {log.output}
         """
 
+
+
+def aggregate_bam_to_samtools_merge(wildcards):
+    checkpoint_output = checkpoints.kmers_table_to_bed.get(**wildcards).output[0]
+    bed=glob_wildcards(os.path.join(checkpoint_output,"{bed}.bed")).bed
+    return expand(f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.bam", bed=bed)
+ 
+# merge bam wc
+rule samtools_merge:
+    """
+    list kmers positions files
+    """
+    threads: get_threads('samtools_merge', 1)
+    input:
+        list = aggregate_bam_to_samtools_merge,
+    params:
+        dir = f"{output_dir}8.MAPPING/"
+    output:
+        combined = f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_samtools_merge.bam",
+    log:
+        output = f"{output_dir}LOGS/10.MERGE_KMERPOSITION/KMERPOSITION_SAMTOOLS_MERGE.o",
+        error = f"{output_dir}LOGS/10.MERGE_KMERPOSITION/KMERPOSITION_SAMTOOLS_MERGE.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/KMERPOSITION_SAMTOOLS_MERGE.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            list : {input.list}
+        output:
+            combined: {output.combined}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (cd {params.dir} 
+        samtools merge -@ 4 {input.list} -o {output.combined}) 1> {log.error} 2> {log.output}
+        """
 ###################################################################################"
 ###################################################################################"
 
@@ -601,7 +644,7 @@ checkpoint split_bed:
     threads: get_threads('split_bed', 1)
     input:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
-        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq.gz",
+        fastq = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fastq.gz",
         #fastq = rules.extract_kmers_from_bed.output.fastq,
     params:
         nb_kmers_in_bed = config['PARAMS']['KMERS_MODULE']['SPLIT_LIST_SIZE'],
