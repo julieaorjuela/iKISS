@@ -100,6 +100,7 @@ def output_final(wildcards):
         if config['WORKFLOW']['MAPPING']:
             dico_final.update({
                 "pca_outliers_and_mapping" : f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/outliers_with_position.csv",
+                "samtools_merge" : f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_samtools_merge.bam"
             })
         if config['WORKFLOW']['ASSEMBLY']:
             dico_final.update({
