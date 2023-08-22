@@ -799,8 +799,8 @@ rule outliers_pcadapt_position:
     threads: get_threads('outliers_pcadapt_position', 1)
     input:
         outliers = rules.merge_pcadapt.output.outliers_combined,
-        positions = rules.merge_kmer_position.output.combined
-        bam = samtools_merge.output.combined
+        positions = rules.merge_kmer_position.output.combined,
+        bam = rules.samtools_merge.output.combined
     params:
         dir = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION"
     output:
@@ -988,8 +988,8 @@ rule outliers_lfmm_position:
     threads: get_threads('outliers_lfmm_position', 1)
     input:
         outliers = rules.merge_lfmm.output.outliers_combined,
-        positions = rules.merge_kmer_position.output.combined
-        bam = samtools_merge.output.combined
+        positions = rules.merge_kmer_position.output.combined,
+        bam = rules.samtools_merge.output.combined
     params:
         dir = f"{output_dir}11.OUTLIERS_LFMM_POSITION"
     output:
