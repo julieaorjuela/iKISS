@@ -323,9 +323,9 @@ rule extract_kmers_from_bed:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed"
     params:
         dir = f"{output_dir}4.EXTRACT_FASTA/",
-        tmp = f"{output_dir}3.TABLE2BED/{{bed}}.fastq",
+        tmp = f"{output_dir}3.TABLE2BED/{{bed}}.fasta",
     output:
-        fastq = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fastq.gz",
+        fasta = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fasta.gz",
     log:
         output = f"{output_dir}LOGS/4.EXTRACT_FASTA/{{bed}}_EXTRACT_FASTA.o",
         error = f"{output_dir}LOGS/4.EXTRACT_FASTA/{{bed}}_EXTRACT_FASTA.e",
@@ -338,7 +338,7 @@ rule extract_kmers_from_bed:
         input:
             bed : {input.bed}
         output:
-            fastq: {output.fastq}
+            fasta: {output.fasta}
         log:
             output: {log.output}
             error: {log.error} 
@@ -350,7 +350,7 @@ rule extract_kmers_from_bed:
         (cd {params.dir}
         python3 {ikiss_obj.snakemake_scripts}/kmer-bed2fasta.py -b {input.bed} 
         gzip {params.tmp} 
-        mv {params.tmp}.gz {output.fastq} ) 1> {log.error} 2> {log.output}
+        mv {params.tmp}.gz {output.fasta} ) 1> {log.error} 2> {log.output}
         """
 
 rule index_ref:
@@ -405,7 +405,7 @@ rule mapping_kmers:
     """
     threads: get_threads('mapping_kmers', 4)
     input:
-        fastq = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fastq.gz",
+        fasta = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fasta.gz",
         ref = rules.index_ref.output.new_ref,
     params:
         dir = f"{output_dir}8.MAPPING/",
@@ -425,7 +425,7 @@ rule mapping_kmers:
         Launching {rule}
         threads: {threads}
         input:
-            fastq: {input.fastq}
+            fasta: {input.fasta}
         output:
             bam : {output.sortedbam}
         log:
@@ -442,11 +442,11 @@ rule mapping_kmers:
         """
         (cd {params.dir} 
         if [[ {params.mode} == bwa-mem2 ]]; then 
-             bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fastq} > {params.bam};
+             bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fasta} > {params.bam};
         fi
         if [[ {params.mode} == bwa-aln ]]; then
-             bwa aln {params.options} -t {threads} {input.ref} {input.fastq} > {params.sai};
-             bwa samse -f {params.bam} {input.ref} {params.sai} {input.fastq};
+             bwa aln {params.options} -t {threads} {input.ref} {input.fasta} > {params.sai};
+             bwa samse -f {params.bam} {input.ref} {params.sai} {input.fasta};
         fi
         samtools sort {params.bam} -o {output.sortedbam}       
         samtools index {output.sortedbam}
@@ -493,8 +493,8 @@ rule filter_bam:
     shell:
         """
         (cd {params.dir}
-        samtools view -bh -F {param.flag} {input.sortedbam} > {params.unmapped}
-        samtools view -bh -q {param.qual} {params.unmapped} > {output.filterbam}) 1> {log.error} 2> {log.output}
+        samtools view -bh -F {params.flag} {input.sortedbam} > {params.unmapped}
+        samtools view -bh -q {params.qual} {params.unmapped} > {output.filterbam}) 1> {log.error} 2> {log.output}
         """
 
 rule kmer_position_from_bam:
@@ -632,7 +632,10 @@ rule samtools_merge:
     shell:
         """
         (cd {params.dir} 
-        samtools merge -@ 4 {input.list} -o {output.combined}) 1> {log.error} 2> {log.output}
+        echo {input.list} > bam_files.txt 
+        sed -i 's/ /\\n/g' bam_files.txt
+        more bam_files.txt
+        samtools merge -@ {threads} -b bam_files.txt {output.combined}) 1> {log.error} 2> {log.output}
         """
 ###################################################################################"
 ###################################################################################"
@@ -645,7 +648,7 @@ checkpoint split_bed:
     threads: get_threads('split_bed', 1)
     input:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
-        fastq = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fastq.gz",
+        fasta = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fasta.gz",
         #fastq = rules.extract_kmers_from_bed.output.fastq,
     params:
         nb_kmers_in_bed = config['PARAMS']['KMERS_MODULE']['SPLIT_LIST_SIZE'],
@@ -664,7 +667,7 @@ checkpoint split_bed:
         threads: {threads}
         input:
             bed : {input.bed}
-            fastq: {input.fastq}
+            fasta: {input.fasta}
         params:
             name : {params.name} 
         output:
@@ -677,8 +680,8 @@ checkpoint split_bed:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        VAR=`zcat {input.fastq} | wc -l - | cut -d' ' -f1 `;
-        FILE_LENGHT=$((${{VAR}}/4));
+        VAR=`zcat {input.fasta} | wc -l - | cut -d' ' -f1 `;
+        FILE_LENGHT=$((${{VAR}}/2));
         python3 {ikiss_obj.snakemake_scripts}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
         """
 
