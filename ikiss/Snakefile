@@ -100,6 +100,7 @@ def output_final(wildcards):
         if config['WORKFLOW']['MAPPING']:
             dico_final.update({
                 "pca_outliers_and_mapping" : f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/outliers_with_position.csv",
+                "samtools_merge" : f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_samtools_merge.bam"
             })
         if config['WORKFLOW']['ASSEMBLY']:
             dico_final.update({
@@ -321,15 +322,15 @@ rule extract_kmers_from_bed:
     input:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed"
     params:
-        dir = f"{output_dir}4.EXTRACT_FASTQ/",
-        tmp = f"{output_dir}3.TABLE2BED/{{bed}}.fastq",
+        dir = f"{output_dir}4.EXTRACT_FASTA/",
+        tmp = f"{output_dir}3.TABLE2BED/{{bed}}.fasta",
     output:
-        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq.gz",
+        fasta = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fasta.gz",
     log:
-        output = f"{output_dir}LOGS/4.EXTRACT_FASTQ/{{bed}}_EXTRACT_FASTQ.o",
-        error = f"{output_dir}LOGS/4.EXTRACT_FASTQ/{{bed}}_EXTRACT_FASTQ.e",
+        output = f"{output_dir}LOGS/4.EXTRACT_FASTA/{{bed}}_EXTRACT_FASTA.o",
+        error = f"{output_dir}LOGS/4.EXTRACT_FASTA/{{bed}}_EXTRACT_FASTA.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_EXTRACT_FASTQ.txt"
+        f"{output_dir}BENCHMARK/{{bed}}_EXTRACT_FASTA.txt"
     message:
         """
         Launching {rule}
@@ -337,7 +338,7 @@ rule extract_kmers_from_bed:
         input:
             bed : {input.bed}
         output:
-            fastq: {output.fastq}
+            fasta: {output.fasta}
         log:
             output: {log.output}
             error: {log.error} 
@@ -347,9 +348,9 @@ rule extract_kmers_from_bed:
     shell:
         """
         (cd {params.dir}
-        python3 {ikiss_obj.snakemake_scripts}/kmer-bed2fastq.py -b {input.bed} 
+        python3 {ikiss_obj.snakemake_scripts}/kmer-bed2fasta.py -b {input.bed} 
         gzip {params.tmp} 
-        mv {params.tmp}.gz {output.fastq} ) 1> {log.error} 2> {log.output}
+        mv {params.tmp}.gz {output.fasta} ) 1> {log.error} 2> {log.output}
         """
 
 rule index_ref:
@@ -404,7 +405,7 @@ rule mapping_kmers:
     """
     threads: get_threads('mapping_kmers', 4)
     input:
-        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq.gz",
+        fasta = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fasta.gz",
         ref = rules.index_ref.output.new_ref,
     params:
         dir = f"{output_dir}8.MAPPING/",
@@ -424,7 +425,7 @@ rule mapping_kmers:
         Launching {rule}
         threads: {threads}
         input:
-            fastq: {input.fastq}
+            fasta: {input.fasta}
         output:
             bam : {output.sortedbam}
         log:
@@ -441,19 +442,18 @@ rule mapping_kmers:
         """
         (cd {params.dir} 
         if [[ {params.mode} == bwa-mem2 ]]; then 
-             bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fastq} > {params.bam};
+             bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fasta} > {params.bam};
         fi
         if [[ {params.mode} == bwa-aln ]]; then
-             bwa aln {params.options} -t {threads} {input.ref} {input.fastq} > {params.sai};
-             bwa samse -f {params.bam} {input.ref} {params.sai} {input.fastq};
+             bwa aln {params.options} -t {threads} {input.ref} {input.fasta} > {params.sai};
+             bwa samse -f {params.bam} {input.ref} {params.sai} {input.fasta};
         fi
         samtools sort {params.bam} -o {output.sortedbam}       
         samtools index {output.sortedbam}
         samtools idxstats {output.sortedbam} > {output.sortedbam}.idxstats 
         samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
         """
-#bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fastq} > {params.bam}
-#bwa aln {params.options} -t {threads} {input.ref} {input.fastq} > {params.sai} \n bwa samse -f {params.bam} {input.ref} {params.sai} {input.fastq}
+
 
 rule filter_bam:
     """
@@ -463,15 +463,17 @@ rule filter_bam:
     input:
         sortedbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_sorted.bam",
     params:
+        flag = config['PARAMS']['MAPPING']['FILTER_FLAG'],
+        qual = config['PARAMS']['MAPPING']['FILTER_QUAL'],
         dir = f"{output_dir}8.MAPPING/",
-        unmapped = temp(f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_F4.bam"),
+        unmapped = temp(f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_F.bam"),
     output:
-        filterbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.bam",
+        filterbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.bam",
     log:
-        output = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.o",
-        error = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.e",
+        output = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.o",
+        error = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_F4MQ10.txt"
+        f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_FMQ.txt"
     message:
         """
         Launching {rule}
@@ -491,10 +493,9 @@ rule filter_bam:
     shell:
         """
         (cd {params.dir}
-        samtools view -bh -F 4 {input.sortedbam} > {params.unmapped}
-        samtools view -bh -q 10 {params.unmapped} > {output.filterbam}) 1> {log.error} 2> {log.output}
+        samtools view -bh -F {params.flag} {input.sortedbam} > {params.unmapped}
+        samtools view -bh -q {params.qual} {params.unmapped} > {output.filterbam}) 1> {log.error} 2> {log.output}
         """
-# TODO : sortir les paramettres de filtrage dans le config
 
 rule kmer_position_from_bam:
     """
@@ -502,8 +503,9 @@ rule kmer_position_from_bam:
     """
     threads: get_threads('kmer_position_from_bam', 4)
     input:
-        filterbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_F4MQ10.bam",
+        filterbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.bam",
     params:
+        kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         dir = f"{output_dir}8.MAPPING/",
         name=f"{{bed}}",
         tmpposition = temp(f"{output_dir}9.KMERPOSITION/{{bed}}_vs_{basename_reference}_TMPKMERPOSITION.txt"),
@@ -513,7 +515,7 @@ rule kmer_position_from_bam:
         output = f"{output_dir}LOGS/9.KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.o",
         error = f"{output_dir}LOGS/9.KMERPOSITION/{{bed}}_vs_{basename_reference}_KMERPOSITION.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_F4MQ10.txt"
+        f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_FMQ.txt"
     message:
         """
         Launching {rule}
@@ -536,7 +538,7 @@ rule kmer_position_from_bam:
         echo {params.name}
         name={params.name}
         samtools view {input.filterbam} | cut -f1-4,10 - > {params.tmpposition}
-        awk '{{if ($2=="16") print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4+16; else print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4}}' {params.tmpposition} > {output.position}
+        awk '{{if ($2=="16") print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4-{params.kmer_size}-1; else print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4}}' {params.tmpposition} > {output.position}
         rm {params.tmpposition}
         sort -n -k2,2 {output.position} > {params.tmpposition}
         mv {params.tmpposition} {output.position}
@@ -589,6 +591,52 @@ rule merge_kmer_position:
         mv tmp.txt {output.combined} ) 1> {log.error} 2> {log.output}
         """
 
+
+
+def aggregate_bam_to_samtools_merge(wildcards):
+    checkpoint_output = checkpoints.kmers_table_to_bed.get(**wildcards).output[0]
+    bed=glob_wildcards(os.path.join(checkpoint_output,"{bed}.bed")).bed
+    return expand(f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.bam", bed=bed)
+ 
+# merge bam wc
+rule samtools_merge:
+    """
+    list kmers positions files
+    """
+    threads: get_threads('samtools_merge', 1)
+    input:
+        list = aggregate_bam_to_samtools_merge,
+    params:
+        dir = f"{output_dir}8.MAPPING/"
+    output:
+        combined = f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_samtools_merge.bam",
+    log:
+        output = f"{output_dir}LOGS/10.MERGE_KMERPOSITION/KMERPOSITION_SAMTOOLS_MERGE.o",
+        error = f"{output_dir}LOGS/10.MERGE_KMERPOSITION/KMERPOSITION_SAMTOOLS_MERGE.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/KMERPOSITION_SAMTOOLS_MERGE.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            list : {input.list}
+        output:
+            combined: {output.combined}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (cd {params.dir} 
+        echo {input.list} > bam_files.txt 
+        sed -i 's/ /\\n/g' bam_files.txt
+        more bam_files.txt
+        samtools merge -@ {threads} -b bam_files.txt {output.combined}) 1> {log.error} 2> {log.output}
+        """
 ###################################################################################"
 ###################################################################################"
 
@@ -600,7 +648,7 @@ checkpoint split_bed:
     threads: get_threads('split_bed', 1)
     input:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
-        fastq = f"{output_dir}4.EXTRACT_FASTQ/{{bed}}.fastq.gz",
+        fasta = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fasta.gz",
         #fastq = rules.extract_kmers_from_bed.output.fastq,
     params:
         nb_kmers_in_bed = config['PARAMS']['KMERS_MODULE']['SPLIT_LIST_SIZE'],
@@ -619,7 +667,7 @@ checkpoint split_bed:
         threads: {threads}
         input:
             bed : {input.bed}
-            fastq: {input.fastq}
+            fasta: {input.fasta}
         params:
             name : {params.name} 
         output:
@@ -632,8 +680,8 @@ checkpoint split_bed:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        VAR=`zcat {input.fastq} | wc -l - | cut -d' ' -f1 `;
-        FILE_LENGHT=$((${{VAR}}/4));
+        VAR=`zcat {input.fasta} | wc -l - | cut -d' ' -f1 `;
+        FILE_LENGHT=$((${{VAR}}/2));
         python3 {ikiss_obj.snakemake_scripts}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
         """
 

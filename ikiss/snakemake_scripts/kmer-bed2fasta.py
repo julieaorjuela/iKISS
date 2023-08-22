@@ -20,14 +20,14 @@ dir = PurePosixPath(bed).parent
 bed = f"{dir}/{name}.bed"
 fam = f"{dir}/{name}.fam"
 bim = f"{dir}/{name}.bim"
-fastq = f"{dir}/{name}.fastq"
+fasta = f"{dir}/{name}.fasta"
 
 command = ["wc", "-l", f"{bim}"]
 shape = subprocess.run(command, stdout=PIPE, stderr=PIPE)
 shape = int(str(shape.stdout).strip().split(' ')[0].split('\'')[1])
 
-with open(bim, 'r') as b, open(fastq, 'w') as f:
+with open(bim, 'r') as b, open(fasta, 'w') as f:
     for i in range(0, int(shape)):
         kmer = b.readline().rstrip()
         kmer = kmer.split('\t')[1]
-        f.write(f">{i+1}\n{kmer}\n+\n{'I' * len(kmer)}\n")
+        f.write(f">{name}_{i+1}_{kmer}\n{kmer}\n")
