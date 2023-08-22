@@ -31,10 +31,10 @@ ikiss:test:
   artifacts:
     name: ikiss-logs
     paths:
-      - iKISS/ikiss_OUTPUT/LOGS/
+      - ikiss_OUTPUT/LOGS/
   script:
     - export PATH=$PATH:/usr/local/lib/python3.10/dist-packages/ikiss
-    - export PATH=$PATH:/usr/local/lib/python3.10/dist-packages/ikiss/snakemake_scripts/
+    - export PATH=$PATH:/usr/local/lib/python3.10/dist-packages/ikiss/snakemake_scripts
     - chmod +x /usr/local/lib/python3.10/dist-packages/ikiss/snakemake_scripts/*.py
     - ikiss test_install -d TEST
     - ikiss run_local -t 8 -c TEST/data_test_config.yaml --singularity-args "--bind $HOME"
