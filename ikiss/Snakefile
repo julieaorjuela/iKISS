@@ -100,7 +100,6 @@ def output_final(wildcards):
         if config['WORKFLOW']['MAPPING']:
             dico_final.update({
                 "pca_outliers_and_mapping" : f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/outliers_with_position.csv",
-                "samtools_merge" : f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_samtools_merge.bam"
             })
         if config['WORKFLOW']['ASSEMBLY']:
             dico_final.update({
@@ -634,7 +633,6 @@ rule samtools_merge:
         (cd {params.dir} 
         echo {input.list} > bam_files.txt 
         sed -i 's/ /\\n/g' bam_files.txt
-        more bam_files.txt
         samtools merge -@ {threads} -b bam_files.txt {output.combined}) 1> {log.error} 2> {log.output}
         """
 ###################################################################################"
@@ -802,6 +800,7 @@ rule outliers_pcadapt_position:
     input:
         outliers = rules.merge_pcadapt.output.outliers_combined,
         positions = rules.merge_kmer_position.output.combined
+        bam = samtools_merge.output.combined
     params:
         dir = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION"
     output:
@@ -990,6 +989,7 @@ rule outliers_lfmm_position:
     input:
         outliers = rules.merge_lfmm.output.outliers_combined,
         positions = rules.merge_kmer_position.output.combined
+        bam = samtools_merge.output.combined
     params:
         dir = f"{output_dir}11.OUTLIERS_LFMM_POSITION"
     output:
