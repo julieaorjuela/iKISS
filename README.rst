@@ -326,6 +326,8 @@ MAPPING section in PARAMS can optionally be used to align kmers to a genomic ref
          MODE : bwa-aln
          INDEX_OPTIONS: ""
          OPTIONS : "-n 0.04"
+         FILTER_FLAG : 4
+         FILTER_QUAL : 10
 
 
 Use a reference file in the **REF** section. 
@@ -343,6 +345,8 @@ Set options according of chosen mapper in the **OPTIONS** key.
    If *bwa-mem2* default parameters -A 1 -B 4;
    
    If *bwa-aln* -n 0.04
+
+Obtained bam could be filtered using `FILTER_FLAG` (-F 4 by default) and `FILTER_QUAL` (mapq>10 by defaut) params.
 
 => 5. ASSEMBLY
 ---------------
@@ -409,6 +413,7 @@ Here you can quickly find iKISS snakemake rules list :
    rule filter_bam *
    rule kmer_position_from_bam *
    rule merge_kmer_position
+   rule samtools_merge
    rule pcadapt * 
    rule merge_pcadapt
    rule outliers_pcadapt_position
@@ -503,6 +508,7 @@ This is a overwiew of iKISS output directory:
       │   └── output_file.0_vs_reference_KMERPOSITION.txt
       ├── 10.MERGE_KMERPOSITION
       │   ├── kmer_position_merged.txt
+      │   └── kmer_position_samtools_merge.bam      
       ├── 11.OUTLIERS_LFMM_POSITION
       │   └── outliers_with_position.csv
       ├── 11.OUTLIERS_PCADAPT_POSITION
@@ -517,15 +523,23 @@ This is a overwiew of iKISS output directory:
 
 Note : we recommended to remove 1.KMER_GWAS repertory after analysis.
 
-
 Authors
 ========
 
-Julie Orjuela (IRD)
+Julie Orjuela (IRD) develops iKISS, Yves Vigouroux (IRD) is the big boss with a lot of ideas and contributions! 
 
-Yves Vigouroux (IRD)
+Contributeurs 
+==============
 
+Djamel Boubred (Bioinformatics Student at IRD) and Tram VI (Ph.D student IRD) have also contributed by debugging and test with rice and coffea datasets. 
+Sebastien Ravel has also contributed with the snakecdysis python package developpement.
 
+Thanks
+=======
+
+Thanks to Ndomassi Tando (i-Trop IRD) for his administration support.
+The authors acknowledge the IRD i-Trop HPC (South Green Platform) from IRD Montpellier for providing HPC resources that contributed to this work. https://bioinfo.ird.fr/ - http://www.southgreen.fr
+ 
 License
 =======
 
