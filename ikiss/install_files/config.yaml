@@ -50,8 +50,8 @@ PARAMS:
         OPTIONS : "-n 0.04"
         #OPTIONS : "-A 1 -B 4"
         # filtering bam file
-        FILTER_FLAG = 4
-        FILTER_QUAL = 10
+        FILTER_FLAG : 4
+        FILTER_QUAL : 10
 
     ASSEMBLY:
         OVERLAP_SIZE : 15
