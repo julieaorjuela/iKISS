@@ -1209,8 +1209,8 @@ rule html_ikiss:
         notebook = rules.report_ikiss.output.jupyter
     params:
         dir_report = f"{output_dir}REPORT/",
-        html_phenotype_lfmm = f"cp {rules.get_pca_from_phenotype.params.html} . " if 'LFMM' in ikiss_obj.tools_activated else "",
-        jupyter_phenotype_lfmm= f' cp {rules.get_pca_from_phenotype.params.jupyter} . ' if 'LFMM' in ikiss_obj.tools_activated else "",
+        html_phenotype_lfmm = f"cp {rules.get_pca_from_phenotype.params.html} . " if config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else "",
+        jupyter_phenotype_lfmm= f' cp {rules.get_pca_from_phenotype.params.jupyter} . ' if config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else "",
     output:
         html=f"{output_dir}REPORT/iKISS_report.html"
     message:
