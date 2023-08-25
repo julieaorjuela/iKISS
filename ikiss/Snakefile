@@ -100,6 +100,7 @@ def output_final(wildcards):
         if config['WORKFLOW']['MAPPING']:
             dico_final.update({
                 "pca_outliers_and_mapping" : f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/outliers_with_position.csv",
+                "pcadapt_stats_outliers" : f"{output_dir}15.OUTLIERS_PCADAPT_INTERSECT/outliers_kmers/nb_gene_by_chr.csv",
             })
         if config['WORKFLOW']['ASSEMBLY']:
             dico_final.update({
@@ -829,6 +830,126 @@ rule outliers_pcadapt_position:
         """
         python3 {ikiss_obj.snakemake_scripts}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
         """
+
+
+rule extracting_features_from_gff:
+    """
+    extracting_features_from_gff
+    """
+    threads: get_threads('extracting_features_from_gff', 1)
+    input:
+        gff = config['PARAMS']['MAPPING']['GFF'],
+    params:    
+        feature = f"{output_dir}13.GFF_FEATURES/gff_features.gff"
+    output:
+        gff_feature = config['PARAMS']['MAPPING']['FEATURE'],
+    log:
+        output = f"{output_dir}LOGS/13.GFF_FEATURES/GFF_FEATURES.o",
+        error = f"{output_dir}LOGS/13.GFF_FEATURES/GFF_FEATURES.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/GFF_FEATURES.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            gff : {input.gff}
+        params:
+            feature : {params.feature}
+        output:
+            gff_feature : {output.gff_feature}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        grep -e "{params.feature}\s" {input.gff} > {output.gff_feature}
+        """
+
+rule kmers_intersect:
+    """
+    intersect bedtools (bam vs gff) 
+    """
+    threads: get_threads('kmers_intersect', 1)
+    input:
+        bam = rules.samtools_merge.output.combined,
+        gff = rules.extracting_features_from_gff.output.gff_feature,
+    params:
+        dir = f"{output_dir}14.KMERS_INTERSECT"
+    output:
+        bed = f"{output_dir}14.KMERS_INTERSECT/kmers_intersect_annotation.bed"
+    log:
+        output = f"{output_dir}LOGS/14.KMERS_INTERSECT/BEDTOOLS_INTERSECT.o",
+        error = f"{output_dir}LOGS/14.KMERS_INTERSECT/BEDTOOLS_INTERSECT.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/BEDTOOLS_INTERSECT.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            bam : {input.bam}
+            gff : {input.gff}
+        output:
+            bed : {output.bed}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        bedtools intersect -abam {input.bam} -b {input.gff} -bed -header -wb -wa > {output.bed})1> {log.error} 2> {log.output}
+        """
+
+
+rule kmers_intersect_and_pcadapt_outliers:
+    """
+    intersect bedtools (bam vs gff) and pcadapt outliers
+    """
+    threads: get_threads('kmers_intersect_and_pcadapt_outliers', 1)
+    input:
+        outliers = rules.merge_pcadapt.output.outliers_combined,
+        bed = rules.kmers_intersect.output.bed
+    params:
+        dir = f"{output_dir}15.OUTLIERS_PCADAPT_INTERSECT"
+    output:
+        stats_all = f"{output_dir}15.OUTLIERS_PCADAPT_INTERSECT/all_kmers/nb_gene_by_chr.csv",
+        stats_outliers = f"{output_dir}15.OUTLIERS_PCADAPT_INTERSECT/outliers_kmers/nb_gene_by_chr.csv"
+    log:
+        output = f"{output_dir}LOGS/15.OUTLIERS_PCADAPT_INTERSECT/OUTLIERS_PCADAPT_INTERSECT.o",
+        error = f"{output_dir}LOGS/15.OUTLIERS_PCADAPT_INTERSECT/OUTLIERS_PCADAPT_INTERSECT.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/OUTLIERS_PCADAPT_INTERSECT.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            outliers : {input.outliers}
+            bed : {input.bed}
+        output:
+            stats_all : {output.stats_all}
+            stats_outliers : {output.stats_outliers}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        mkdir -p all_stats outliers_stats
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --outliers {input.outliers} --bed {input.bed} 1> {log.error} 2> {log.output}
+        """
+
+
 
 ## =============================== LFMM
 
