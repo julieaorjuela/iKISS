@@ -71,6 +71,15 @@ cd dekupl-mergeTags
 make
 cd ..
 
+# bedtools2
+wget https://github.com/arq5x/bedtools2/releases/download/v2.31.0/bedtools-2.31.0.tar.gz
+tar -zxvf bedtools-2.31.0.tar.gz
+cd bedtools2
+make
+cd ..
+
+
+
 ## Install dependance of R software
     apt -y update
     echo 'debconf debconf/frontend select Noninteractive' | debconf-set-selections
@@ -112,7 +121,7 @@ cd ..
     R -e "install.packages('rlist')"
 
 %environment
-export PATH=/kmer_gwas/bin:/kmer_gwas/external_programs:/samtools-1.10:/seqkit_2.4.0:/seqtk-1.3:/bwa-mem2-2.1:/bwa:/dekupl-mergeTags/:$PATH
+export PATH=/bedtools2/bin:/kmer_gwas/bin:/kmer_gwas/external_programs:/samtools-1.10:/seqkit_2.4.0:/seqtk-1.3:/bwa-mem2-2.1:/bwa:/dekupl-mergeTags/:$PATH
 
 ## -0.7.17
 %runscript
