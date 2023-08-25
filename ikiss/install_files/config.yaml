@@ -8,7 +8,10 @@ WORKFLOW:
     PCADAPT : true
     LFMM : true
     MAPPING: true
+    INTERSECT : true
     ASSEMBLY : true
+    REMAPPING : true
+
 
 PARAMS:
     KMERS_MODULE:
@@ -23,7 +26,7 @@ PARAMS:
     # BONFERONNI, BH, FDR
     PCADAPT:
         K : 2
-        SAMPLES: "DATA_DIR/DATATEST/samples.txt"
+        SAMPLES: 'DATA_DIR/DATATEST/samples.txt'
         CORRECTION: 'FDR'
         ALPHA : 0.05
 
@@ -31,7 +34,7 @@ PARAMS:
         K : 2
         # PHENOTYPE_FILE is obligatory, if PHENOTYPE_PCA_ANALYSIS is false, lfmm is launched directly using it as phenotype to LFMM analysis. This file can be a PCA result
         #PHENOTYPE_FILE: ''
-        PHENOTYPE_FILE: "DATA_DIR/DATATEST/pheno.txt"
+        PHENOTYPE_FILE: 'DATA_DIR/DATATEST/pheno.txt'
         # if PHENOTYPE_PCA_ANALYSIS is true, a PCA is done before run lfmm using the PHENOTYPE_FILE
         PHENOTYPE_PCA_ANALYSIS : true
         CORRECTION: 'BH'
@@ -52,7 +55,18 @@ PARAMS:
         # filtering bam file
         FILTER_FLAG : 4
         FILTER_QUAL : 10
+        # if GFF is not emtpy, ikiss calcule how much kmers are in FEATURE
+        GFF : 'DATA_DIR/DATATEST/ref/reference.gff'
+        FEATURE : 'gene'
 
     ASSEMBLY:
         OVERLAP_SIZE : 15
         FILTER_CONTIG_SIZE : 50
+        # if REF and GFF are not empty, ikiss calcule how much contigs are in FEATURE
+        REF : 'DATA_DIR/DATATEST/ref/reference.fasta'
+        GFF : 'DATA_DIR/DATATEST/ref/reference.gff'
+        FEATURE : 'gene'
+        
+          
+                
+
