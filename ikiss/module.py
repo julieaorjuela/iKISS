@@ -154,10 +154,12 @@ class IKISS(SnakEcdysis):
         if self.config['WORKFLOW']['INTERSECT'] :
             self._check_file_or_string(level1="PARAMS", level2="INTERSECT", level3="GFF", mandatory=['INTERSECT'])
             self._check_file_or_string(level1="PARAMS", level2="INTERSECT", level3="FEATURE")
-        #    if self.config['WORKFLOW']['ASSEMBLY_KMERS'] and self.config['WORKFLOW']['ASSEMBLY_KMERS']['MAPPING_CONTIGS'] :
-        #        self._check_file_or_string(level1="PARAMS", level2="ASSEMBLY_KMERS", level3="REF", mandatory=['ASSEMBLY_KMERS'])
-        #    if self.config['WORKFLOW']['MAPPING_KMERS']:
-        #        self._check_file_or_string(level1="PARAMS", level2="MAPPING_KMERS", level3="REF", mandatory=['MAPPING_KMERS'])
+        
+        if self.config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS'] :
+            self._check_file_or_string(level1="PARAMS", level2="ASSEMBLY_KMERS", level3="REF", mandatory=['ASSEMBLY_KMERS'])
+        
+        if self.config['WORKFLOW']['MAPPING_KMERS']:
+            self._check_file_or_string(level1="PARAMS", level2="MAPPING_KMERS", level3="REF", mandatory=['MAPPING_KMERS'])
             
 
         # check if phenotype file is correct if LFMM is activated
