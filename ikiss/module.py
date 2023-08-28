@@ -50,7 +50,7 @@ class IKISS(SnakEcdysis):
     def __check_config_dic(self):
         """Configuration file checking"""
 
-        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "PCADAPT", "LFMM", "MAPPING", "ASSEMBLY"), True)
+        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "PCADAPT", "LFMM", "MAPPING_KMERS", "ASSEMBLY_KMERS", 'INTERSECT'), True)
 
         # check mandatory directory
         self._check_dir_or_string(level1="DATA", level2="OUTPUT")
@@ -62,7 +62,7 @@ class IKISS(SnakEcdysis):
                 return self
             else:
                 raise ValueError(
-                    f"CONFIG FILE CHECKING FAIL : you need to chose between {ALLOW_MAPPING_MODE} in MAPPING mode !")
+                    f"CONFIG FILE CHECKING FAIL : you need to chose between {ALLOW_MAPPING_MODE} in MAPPING_KMERS mode !")
 
         def get_dico_samples_and_pop(self, path):
             # check of header
@@ -117,7 +117,7 @@ class IKISS(SnakEcdysis):
 
         self.forward, self.reverse = self.__split_illumina()
 
-        self.mapping_mode = get_mapping_mode(self.config['PARAMS']['MAPPING']['MODE'], ALLOW_MAPPING_MODE)
+        self.mapping_mode = get_mapping_mode(self.config['PARAMS']['MAPPING_KMERS']['MODE'], ALLOW_MAPPING_MODE)
 
         # get samples name from reads files
         for elem in self.fastq_files_list:
@@ -135,14 +135,30 @@ class IKISS(SnakEcdysis):
                 f"CONFIG FILE CHECKING ERROR : KMERS_MODULE is the minimal step you need to activate in the configuration file !! \n")
 
         # if mapping is true pcadapt or lfmm has to be activated
-        if not self.config['WORKFLOW']['PCADAPT'] and not self.config['WORKFLOW']['LFMM'] and self.config['WORKFLOW']['MAPPING']:
+        if not self.config['WORKFLOW']['PCADAPT'] and not self.config['WORKFLOW']['LFMM'] and self.config['WORKFLOW']['MAPPING_KMERS']:
             raise ValueError(
-                f"CONFIG FILE CHECKING ERROR : MAPPING is irrelevant if you have not activated PCADAPT or LFMM !! \n")
+                f"CONFIG FILE CHECKING ERROR : MAPPING_KMERS is irrelevant if you have not activated PCADAPT or LFMM !! \n")
+        
+        # if intersect is true, mapping or assembly of kmers have to be activated
+        if not self.config['WORKFLOW']['INTERSECT'] and not self.config['WORKFLOW']['ASSEMBLY_KMERS'] and not self.config['WORKFLOW']['MAPPING_KMERS']:
+            raise ValueError(
+                f"CONFIG FILE CHECKING ERROR : INTERSECT is irrelevant if you have not activated MAPPING_KMERS or ASSEMBLY_KMERS !! \n")
 
 
         # check if reference is given by user if mapping is activated
-        if self.config['WORKFLOW']['MAPPING']:
-            self._check_file_or_string(level1="PARAMS", level2="MAPPING", level3="REF", mandatory=['MAPPING'])
+        if self.config['WORKFLOW']['MAPPING_KMERS']:
+            self._check_file_or_string(level1="PARAMS", level2="MAPPING_KMERS", level3="REF", mandatory=['MAPPING_KMERS'])
+        
+        # if intersect is true. check reference, gff and feature if mapping of kmers is activated 
+        # if intersect is true. check reference, gff and feature  if assembly_kmers is activated
+        if self.config['WORKFLOW']['INTERSECT'] :
+            self._check_file_or_string(level1="PARAMS", level2="INTERSECT", level3="GFF", mandatory=['INTERSECT'])
+            self._check_file_or_string(level1="PARAMS", level2="INTERSECT", level3="FEATURE")
+        #    if self.config['WORKFLOW']['ASSEMBLY_KMERS'] and self.config['WORKFLOW']['ASSEMBLY_KMERS']['MAPPING_CONTIGS'] :
+        #        self._check_file_or_string(level1="PARAMS", level2="ASSEMBLY_KMERS", level3="REF", mandatory=['ASSEMBLY_KMERS'])
+        #    if self.config['WORKFLOW']['MAPPING_KMERS']:
+        #        self._check_file_or_string(level1="PARAMS", level2="MAPPING_KMERS", level3="REF", mandatory=['MAPPING_KMERS'])
+            
 
         # check if phenotype file is correct if LFMM is activated
         if self.config['WORKFLOW']['LFMM']:
@@ -191,7 +207,7 @@ class IKISS(SnakEcdysis):
 
 
     def __check_tools_config(self, tool, mandatory=[]):
-        """Check if path is a file if not empty
+        """Check if path is a file and if it is not empty
         :return absolute path file"""
         tool_OK = True
 
@@ -233,9 +249,9 @@ class IKISS(SnakEcdysis):
         """convert to boolean"""
         if isinstance(type(to_convert), bool):
             return to_convert
-        elif f"{to_convert}".lower() in ("yes", "true", "t"):
+        elif f"{to_convert}".lower() in ("yes", "true", "t", 'True'):
             return True
-        elif f"{to_convert}".lower() in ("no", "false", "f"):
+        elif f"{to_convert}".lower() in ("no", "false", "f", 'False'):
             return False
         else:
             raise TypeError(

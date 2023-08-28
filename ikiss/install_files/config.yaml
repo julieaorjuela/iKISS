@@ -3,14 +3,18 @@ DATA:
     OUTPUT: 'ikiss_OUTPUT/'
 
 WORKFLOW:
-    # by default
+    # convert reads in kmers and computes a binary matrix 
     KMERS_MODULE : true
+    # structure genotype based in pca
     PCADAPT : true
+    # calculate association between genotype and phenotype
     LFMM : true
-    MAPPING: true
+    # mapping of kmers over a genomic reference
+    MAPPING_KMERS: true
+    # assembly kmers outliers detected by pcadapt and lfmm
+    ASSEMBLY_KMERS : true
+    # intersect outliers position (directly kmers or contigs) and features in a gff
     INTERSECT : true
-    ASSEMBLY : true
-    REMAPPING : true
 
 
 PARAMS:
@@ -40,7 +44,7 @@ PARAMS:
         CORRECTION: 'BH'
         ALPHA : 0.05
 
-    MAPPING:
+    MAPPING_KMERS:
         REF: 'DATA_DIR/DATATEST/ref/reference.fasta'
         # type bwa-aln or bwa-mem2
         #MODE : bwa-mem2
@@ -55,18 +59,15 @@ PARAMS:
         # filtering bam file
         FILTER_FLAG : 4
         FILTER_QUAL : 10
-        # if GFF is not emtpy, ikiss calcule how much kmers are in FEATURE
-        GFF : 'DATA_DIR/DATATEST/ref/reference.gff'
-        FEATURE : 'gene'
 
-    ASSEMBLY:
+    ASSEMBLY_KMERS:
         OVERLAP_SIZE : 15
         FILTER_CONTIG_SIZE : 50
-        # if REF and GFF are not empty, ikiss calcule how much contigs are in FEATURE
-        REF : 'DATA_DIR/DATATEST/ref/reference.fasta'
+        MAPPING_CONTIGS: True
+        # if REF and GFF are not empty, ikiss calcule how much  kmers (if MAPPING) or contigs (if ASSEMBLY) are in FEATURE  
+        REF: 'DATA_DIR/DATATEST/ref/reference.fasta'          
+
+    INTERSECT:
         GFF : 'DATA_DIR/DATATEST/ref/reference.gff'
-        FEATURE : 'gene'
-        
-          
-                
+        FEATURE : 'gene'              
 
