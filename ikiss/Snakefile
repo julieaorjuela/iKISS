@@ -11,7 +11,7 @@ tools_config = ikiss_obj.tools_config
 cluster_config = ikiss_obj.cluster_config
 # print(ikiss_obj.export_use_yaml)
 # print for debug:
-#pp(ikiss_obj)
+pp(ikiss_obj)
 # #exit()
 #print(tools_config)
 # exit()
@@ -843,9 +843,9 @@ rule extracting_features_from_gff:
     input:
         gff = gff_file,
     params:    
-        feature = f"{output_dir}13.GFF_FEATURES/gff_features.gff"
+        feature = feature
     output:
-        gff_feature = feature,
+        gff_feature = f"{output_dir}/13.GFF_FEATURES/extracted.gff",
     log:
         output = f"{output_dir}LOGS/13.GFF_FEATURES/GFF_FEATURES.o",
         error = f"{output_dir}LOGS/13.GFF_FEATURES/GFF_FEATURES.e"
@@ -948,8 +948,8 @@ rule kmers_intersect_and_pcadapt_outliers:
     shell:
         """
         (cd {params.dir}
-        mkdir -p all_stats outliers_stats
-        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --outliers {input.outliers} --bed {input.bed} 1> {log.error} 2> {log.output}
+        mkdir -p all_kmers ; mkdir -p outliers_kmers
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --outliers {input.outliers} --bed {input.bed} ) 1> {log.error} 2> {log.output}
         """
 
 
@@ -1269,8 +1269,8 @@ rule kmers_intersect_and_lfmm_outliers:
     shell:
         """
         (cd {params.dir}
-        mkdir -p all_stats outliers_stats
-        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --outliers {input.outliers} --bed {input.bed} 1> {log.error} 2> {log.output}
+        mkdir -p all_kmers ; mkdir -p outliers_kmers
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --outliers {input.outliers} --bed {input.bed}) 1> {log.error} 2> {log.output}
         """
 ############################ REPORT #######################################################
 # report contains dico_final now

@@ -1,4 +1,3 @@
-
 import argparse
 from pathlib import Path, PurePosixPath
 import pandas as pd
@@ -36,8 +35,8 @@ def stats_from_intersect_kmers_and_ref (df, direc):
     nb_gn_by_chr.to_csv(f"{direc}/nb_gene_by_chr.csv",index=True)
 
 # 1. Les outliers 
-df_outliers = pd.read_csv(outliers, delimiter='\t')
-len(df_outliers)
+df_kmers_and_pvalues = pd.read_csv(outliers, delimiter='\t')
+len(df_kmers_and_pvalues)
 
 # 2. Les kmers mappés sur le pangenome
 df_intersection = pd.read_csv(bed, delimiter='\t', header=None)
@@ -60,7 +59,6 @@ df15.groupby(['contig_bam']).count()
 stats_from_intersect_kmers_and_ref(df15, "all_kmers")
 
 # # 3. On croise la liste d'outliers et les kmers mappés sur le pangenome 
-df_kmers_and_pvalues = pd.read_csv("list_outliers_light.txt", delimiter='\t')
 # df contenant les pvalues lfmm clima
 df_kmers_and_pvalues.rename({'sequence':'kmer_name'}, axis='columns', inplace=True)
 df_kmers_and_pvalues.head()
@@ -85,12 +83,12 @@ len(df_kmers_and_pvalues)
 stats_from_intersect_kmers_and_ref(df_merged, "outliers_kmers")
 
 def histo_nb_genes_by_chr (nb_kmers_pan_df):
-    import plotly.graph_objs as go
-    from plotly.offline import iplot
-    import plotly.express as px
+    #import plotly.graph_objs as go
+    #from plotly.offline import iplot
+    #import plotly.express as px
     import pandas as pd
     import seaborn as sns
-    import matplotlib.pyplot as plt
+    #import matplotlib.pyplot as plt
     
     nb_kmers_pan = nb_kmers_pan_df[~nb_kmers_pan_df["contig_bam"].str.contains("Chr")]['ID_gene'].sum()
     nb_kmers_un = nb_kmers_pan_df[nb_kmers_pan_df["contig_bam"].str.contains("ChrU")]['ID_gene'].sum()
@@ -102,9 +100,10 @@ def histo_nb_genes_by_chr (nb_kmers_pan_df):
     pd.concat([df, df3, df2], ignore_index=True)
     print (pd.concat([df, df3, df2], ignore_index=True))
 
-    
-    fig = px.histogram(pd.concat([df, df3, df2], ignore_index=True), x="contig_bam",y="ID_gene")
-    fig.show()
+    # TODO: plot in report
+    sns.histplot (pd.concat([df, df3, df2]), x="contig_bam",y="ID_gene")
+    #ignore_index=True
+    #fig.show()
 
 nb_kmers_pan_df = pd.read_csv("outliers_kmers/nb_gene_by_chr.csv", delimiter=',')
 histo_nb_genes_by_chr(nb_kmers_pan_df)
