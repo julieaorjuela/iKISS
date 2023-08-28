@@ -27,9 +27,11 @@ gff_file = config['PARAMS']['INTERSECT']['GFF']
 feature = config['PARAMS']['INTERSECT']['FEATURE']
 samples_file = config['PARAMS']['PCADAPT']['SAMPLES']
 basename_reference = Path(reference_file).stem
+reference_assembly_intersect = config['PARAMS']['ASSEMBLY_KMERS']['REF']
 
 FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{ikiss_obj.fastq_files_ext}")
 SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss_obj.fastq_files_ext}")
+
 
 def get_threads(rule, default):
     """
@@ -107,6 +109,7 @@ def output_final(wildcards):
         if config['WORKFLOW']['ASSEMBLY_KMERS']:
             dico_final.update({
                 "pcadapt_outliers_assembly": f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/outliers_pcadapt_mergetags.fasta",
+                "sortedbam" : expand(f"{output_dir}12.ASSEMBLY_OUTLIER_{{method}}/contigs_{{method}}_vs_{basename_reference}.sorted.bam", method="PCADAPT"),
             })
     if config['WORKFLOW']['LFMM']:
         dico_final.update({
@@ -120,6 +123,8 @@ def output_final(wildcards):
         if config['WORKFLOW']['ASSEMBLY_KMERS']:
             dico_final.update({
                 "lfmm_outliers_assembly": f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/outliers_lfmm_mergetags.fasta",
+                "sortedbam" : expand(f"{output_dir}12.ASSEMBLY_OUTLIER_{{method}}/contigs_{{method}}_vs_{basename_reference}.sorted.bam", method="LFMM")
+
             })
         #dico_final.update({ "ipynb_report" : f"{output_dir}REPORT/iKISS_report.html"})
     return dico_final
@@ -369,7 +374,6 @@ rule index_ref:
         index_type = f"bwa-mem2 " if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" else "bwa",
     output:
         new_ref = f"{output_dir}8.MAPPING/REF/{basename_reference}.fasta",
-        #index_ref = f"{output_dir}8.MAPPING/REF/{basename_reference}.fasta.pac",
     log:
         output = f"{output_dir}LOGS/8.MAPPING/{basename_reference}_INDEXING.o",
         error = f"{output_dir}LOGS/8.MAPPING/{basename_reference}_INDEXING.e",
@@ -400,7 +404,6 @@ rule index_ref:
         {params.index_type} index {params.index_options} {output.new_ref} ) 1> {log.error} 2> {log.output}
         """
 
-#bwa index {output.new_ref} ) 1> {log.error} 2> {log.output}
 
 rule mapping_kmers:
     """
@@ -845,7 +848,7 @@ rule extracting_features_from_gff:
     params:    
         feature = feature
     output:
-        gff_feature = f"{output_dir}/13.GFF_FEATURES/extracted.gff",
+        gff_feature = f"{output_dir}13.GFF_FEATURES/extracted.gff",
     log:
         output = f"{output_dir}LOGS/13.GFF_FEATURES/GFF_FEATURES.o",
         error = f"{output_dir}LOGS/13.GFF_FEATURES/GFF_FEATURES.e"
@@ -1143,6 +1146,7 @@ rule outliers_lfmm_position:
         python3 {ikiss_obj.snakemake_scripts}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
         """
 
+################### ASSEMBLY_KMERS
 
 rule mergetags_lfmm:
     """
@@ -1232,6 +1236,79 @@ rule mergetags_pcadapt:
         """
 
 
+##################### MAPPING CONTIGS
+
+def fasta_to_map(wildcards):
+    if 'LFMM' in wildcards.method :
+        return rules.mergetags_lfmm.output.assembled_outliers
+        #return f"{output_dir}12.ASSEMBLY_OUTLIER_LFMM/outliers_lfmm_mergetags.fasta",
+    elif 'PCADAPT' in wildcards.method :
+        return rules.mergetags_pcadapt.output.assembled_outliers
+        #return f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/outliers_pcadapt_mergetags.fasta"
+
+def get_index_from_ref():
+    if reference_file == reference_assembly_intersect:
+        return rules.index_ref.output.new_ref,
+    else:
+       return index_ref('bwa-mem2', "")
+        
+
+rule mapping_contigs:
+    """
+    mapping_kmers
+    """
+    threads: get_threads('mapping_contigs', 4)
+    input:
+        fasta = fasta_to_map,
+        #ref = rules.index_ref.output.new_ref,
+
+    params:
+        dir = f"{output_dir}12.ASSEMBLY_OUTLIER_{{method}}/",
+        sai = f"{output_dir}12.ASSEMBLY_OUTLIER_{{method}}/contigs_{{method}}_vs_{basename_reference}.sai",
+        bam = f"{output_dir}12.ASSEMBLY_OUTLIER_{{method}}/contigs_{{method}}_vs_{basename_reference}.bam",
+        options = config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_OPTIONS'],
+        mode = "bwa-mem2",
+    output:
+        sortedbam = f"{output_dir}12.ASSEMBLY_OUTLIER_{{method}}/contigs_{{method}}_vs_{basename_reference}.sorted.bam",
+    log:
+        output = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIER_{{method}}/contigs_{{method}}_vs_{basename_reference}.MAPPING.o",
+        error = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIER_{{method}}/contigs_{{method}}_vs_{basename_reference}.MAPPING.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/{{method}}_vs_{basename_reference}_MAPPING.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            fasta: {input.fasta}
+        output:
+            bam : {output.sortedbam}
+        log:
+            output: {log.output}
+            error: {log.error} 
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    envmodules:
+        tools_config["ENVMODULE"]["BWAMEM2"],
+        tools_config["ENVMODULE"]["BWA"],
+        tools_config["ENVMODULE"]["SAMTOOLS"]
+    shell:
+        """
+        (cd {params.dir} 
+        if [[ {params.mode} == bwa-mem2 ]]; then 
+             bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fasta} > {params.bam};
+        fi
+        
+        samtools sort {params.bam} -o {output.sortedbam}       
+        samtools index {output.sortedbam}
+        samtools idxstats {output.sortedbam} > {output.sortedbam}.idxstats 
+        samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
+        """
+
+
+##################### INTERSECT KMERS 
+
 rule kmers_intersect_and_lfmm_outliers:
     """
     intersect bedtools (bam vs gff) and lfmm outliers
@@ -1272,6 +1349,8 @@ rule kmers_intersect_and_lfmm_outliers:
         mkdir -p all_kmers ; mkdir -p outliers_kmers
         python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --outliers {input.outliers} --bed {input.bed}) 1> {log.error} 2> {log.output}
         """
+
+
 ############################ REPORT #######################################################
 # report contains dico_final now
 

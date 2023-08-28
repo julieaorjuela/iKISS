@@ -19,6 +19,7 @@ class IKISS(SnakEcdysis):
         self.samples = {}
         self.phenotype = {}
         self.mapping_mode = 'bwa-aln'
+        self.method = []
 
         self.forward = ""
         self.reverse = ""
@@ -49,7 +50,6 @@ class IKISS(SnakEcdysis):
 
     def __check_config_dic(self):
         """Configuration file checking"""
-
         self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "PCADAPT", "LFMM", "MAPPING_KMERS", "ASSEMBLY_KMERS", 'INTERSECT'), True)
 
         # check mandatory directory
@@ -100,6 +100,7 @@ class IKISS(SnakEcdysis):
             return self.phenotype
 
 
+
         # pick fastq and extension
         self.fastq_files_list, fastq_files_list_ext = get_files_ext(self.get_config_value(level1='DATA', level2='FASTQ'), ALLOW_FASTQ_EXT)
         if not self.fastq_files_list:
@@ -118,6 +119,11 @@ class IKISS(SnakEcdysis):
         self.forward, self.reverse = self.__split_illumina()
 
         self.mapping_mode = get_mapping_mode(self.config['PARAMS']['MAPPING_KMERS']['MODE'], ALLOW_MAPPING_MODE)
+
+        # get methods 
+        for ele in AVAIL_METHOD:
+            if ele in self.tools_activated:
+                self.method.append(ele)            
 
         # get samples name from reads files
         for elem in self.fastq_files_list:
@@ -241,9 +247,9 @@ class IKISS(SnakEcdysis):
                     self.config[key][tool] = boolean_activated
                     self.__check_tools_config(tool, [tool])
             else:
-                raise ValueError(f'CONFIG FILE CHECKING FAIL : {key} {tool} not allow on iKISS"')
+                raise ValueError(f'CONFIG FILE CHECKING FAIL : {key} {tool} is not allowed on iKISS"')
         if len(tools_activate) == 0 and mandatory:
-            raise ValueError(f"CONFIG FILE CHECKING FAIL : you need to set True for at least one {key} from {allow}")
+            raise ValueError(f"CONFIG FILE CHECKING FAIL : you need to set True at least one {key} from {allow}")
         return tools_activate
 
 
