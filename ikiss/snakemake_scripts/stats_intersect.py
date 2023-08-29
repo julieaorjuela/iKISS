@@ -52,6 +52,7 @@ df = pd.concat([df_intersection, new_df_intersection[[0,1,2,3]] ], axis=1)
 df.rename(columns={0: "ID_gene", 1: "Name_gene", 2: "Biotype_gene", 3: "Note_gene"}, inplace=True)
 
 ### filtering by MAPQ15
+# TODO: filtre dans le config.yaml
 df15 = df.query('MAPQ > 15')
 df15.groupby(['contig_bam']).count()
 
@@ -72,11 +73,10 @@ df15e_corr.rename({3:'kmer_name'}, axis='columns', inplace=True)
 df15e_corr
 
 # merge des outliers (pvalues et le bed de l'intersect)
-print("merging ... ")
 df_merged = df_kmers_and_pvalues.merge(df15e_corr, on=["kmer_name"], how='inner')
 df_merged.tail()
 
-# nb de kmers outiliers trouves dans le pangenome
+# nb de kmers outliers trouves dans le pangenome
 len(df_merged)
 len(df_kmers_and_pvalues)
 
@@ -105,6 +105,7 @@ def histo_nb_genes_by_chr (nb_kmers_pan_df):
     #ignore_index=True
     #fig.show()
 
-nb_kmers_pan_df = pd.read_csv("outliers_kmers/nb_gene_by_chr.csv", delimiter=',')
-histo_nb_genes_by_chr(nb_kmers_pan_df)
+# only for rice
+#nb_kmers_pan_df = pd.read_csv("outliers_kmers/nb_gene_by_chr.csv", delimiter=',')
+#histo_nb_genes_by_chr(nb_kmers_pan_df)
 
