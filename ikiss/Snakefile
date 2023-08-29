@@ -27,7 +27,9 @@ gff_file = config['PARAMS']['INTERSECT']['GFF']
 feature = config['PARAMS']['INTERSECT']['FEATURE']
 samples_file = config['PARAMS']['PCADAPT']['SAMPLES']
 basename_reference = Path(reference_file).stem
-reference_assembly_intersect = config['PARAMS']['ASSEMBLY_KMERS']['REF']
+
+reference_assembly = config['PARAMS']['ASSEMBLY_KMERS']['REF']
+basename_reference2 = Path(reference_assembly).stem
 
 FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{ikiss_obj.fastq_files_ext}")
 SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss_obj.fastq_files_ext}")
@@ -363,20 +365,20 @@ rule extract_kmers_from_bed:
 
 rule index_ref:
     """
-    index_ref
+    index_ref for bwa-mem2 or bwa 
     """
     threads: get_threads('index_ref', 4)
     input:
         ref = reference_file
     params:
-        ref_dir = f"{output_dir}8.MAPPING/REF",
+        ref_dir = f"{output_dir}REF",
         index_options = config['PARAMS']['MAPPING_KMERS']['INDEX_OPTIONS'],
         index_type = f"bwa-mem2 " if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" else "bwa",
     output:
-        new_ref = f"{output_dir}8.MAPPING/REF/{basename_reference}.fasta",
+        new_ref = f"{output_dir}REF/{basename_reference}.fasta",
     log:
-        output = f"{output_dir}LOGS/8.MAPPING/{basename_reference}_INDEXING.o",
-        error = f"{output_dir}LOGS/8.MAPPING/{basename_reference}_INDEXING.e",
+        output = f"{output_dir}LOGS/{basename_reference}_INDEXING.o",
+        error = f"{output_dir}LOGS/{basename_reference}_INDEXING.e",
     benchmark:
         f"{output_dir}BENCHMARK/{basename_reference}_INDEXING.txt"
     message:
@@ -404,7 +406,48 @@ rule index_ref:
         {params.index_type} index {params.index_options} {output.new_ref} ) 1> {log.error} 2> {log.output}
         """
 
+rule index_ref_to_assembly:
+    """
+    index_ref_to_assembly for bwa-mem2 or bwa 
+    """
+    threads: get_threads('index_ref', 4)
+    input:
+        ref = reference_assembly
+    params:
+        ref_dir = f"{output_dir}REF",
+    output:
+        new_ref = f"{output_dir}REF/{basename_reference2}.fasta",
+    log:
+        output = f"{output_dir}LOGS/{basename_reference2}_INDEXING.o",
+        error = f"{output_dir}LOGS/{basename_reference2}_INDEXING.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/{basename_reference2}_INDEXING.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            ref: {input.ref}
+        output:
+            index : {output.new_ref}
+        log:
+            output: {log.output}
+            error: {log.error} 
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    envmodules:
+        tools_config["ENVMODULE"]["BWAMEM2"],
+        tools_config["ENVMODULE"]["BWA"],
+    shell:
+        """
+        (mkdir -p {params.ref_dir}
+        cd {params.ref_dir}
+        cp {input.ref} {output.new_ref} 
+        bwa-mem2 index {output.new_ref}) 1> {log.error} 2> {log.output}
+        """
 
+        
 rule mapping_kmers:
     """
     mapping_kmers
@@ -412,7 +455,7 @@ rule mapping_kmers:
     threads: get_threads('mapping_kmers', 4)
     input:
         fasta = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fasta.gz",
-        ref = rules.index_ref.output.new_ref,
+        ref = rules.index_ref.output.new_ref
     params:
         dir = f"{output_dir}8.MAPPING/",
         sai = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}.sai",
@@ -596,8 +639,6 @@ rule merge_kmer_position:
         cat *KMERPOSITION.txt >> tmp.txt
         mv tmp.txt {output.combined} ) 1> {log.error} 2> {log.output}
         """
-
-
 
 def aggregate_bam_to_samtools_merge(wildcards):
     checkpoint_output = checkpoints.kmers_table_to_bed.get(**wildcards).output[0]
@@ -1246,12 +1287,14 @@ def fasta_to_map(wildcards):
         return rules.mergetags_pcadapt.output.assembled_outliers
         #return f"{output_dir}12.ASSEMBLY_OUTLIER_PCADAPT/outliers_pcadapt_mergetags.fasta"
 
-def get_index_from_ref():
-    if reference_file == reference_assembly_intersect:
-        return rules.index_ref.output.new_ref,
+
+def get_ref():
+    if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" and basename_reference == basename_reference2:
+        return rules.index_ref.output.new_ref
+    if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-aln" and basename_reference == basename_reference2:
+        return rules.index_ref_to_assembly.output.new_ref 
     else:
-       return index_ref('bwa-mem2', "")
-        
+        return rules.index_ref_to_assembly.output.new_ref  
 
 rule mapping_contigs:
     """
@@ -1260,8 +1303,7 @@ rule mapping_contigs:
     threads: get_threads('mapping_contigs', 4)
     input:
         fasta = fasta_to_map,
-        #ref = rules.index_ref.output.new_ref,
-
+        ref = get_ref()
     params:
         dir = f"{output_dir}12.ASSEMBLY_OUTLIER_{{method}}/",
         sai = f"{output_dir}12.ASSEMBLY_OUTLIER_{{method}}/contigs_{{method}}_vs_{basename_reference}.sai",
