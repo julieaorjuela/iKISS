@@ -3,7 +3,6 @@ import glob
 from pathlib import Path
 from snakemake.logging import logger
 from pprint import pprint as pp
-
 from ikiss import IKISS, dico_tool
 
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
@@ -97,39 +96,24 @@ def get_threads(rule, default):
 def output_final(wildcards):
     dico_final = {
         "fastq_table": f"{output_dir}0.FASTQ_STATS/fastq_stats.txt",
-        "kmer_module": f"{output_dir}3.TABLE2BED/"
+        "kmer_module": f"{output_dir}3.TABLE2BED/",
+        "method_kmers": expand(rules.merge_method.output.outliers_combined, method=ikiss_obj.method),     
     }
-    if config['WORKFLOW']['PCADAPT']:
+    if config['WORKFLOW']['MAPPING_KMERS']:
         dico_final.update({
-            "pca_kmers": f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_pvalues.csv",
+            "outliers_and_mapping" : expand(f"{output_dir}11.OUTLIERS_{{method}}_POSITION/outliers_with_position.csv", method=ikiss_obj.method),
+            "stats_outliers" : expand(f"{output_dir}15.OUTLIERS_{{method}}_INTERSECT/outliers_kmers/nb_gene_by_chr.csv", method=ikiss_obj.method),
         })
-        if config['WORKFLOW']['MAPPING_KMERS']:
-            dico_final.update({
-                "pca_outliers_and_mapping" : f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/outliers_with_position.csv",
-                "pcadapt_stats_outliers" : f"{output_dir}15.OUTLIERS_PCADAPT_INTERSECT/outliers_kmers/nb_gene_by_chr.csv",
-            })
-        if config['WORKFLOW']['ASSEMBLY_KMERS']:
-            dico_final.update({
-                "pcadapt_outliers_assembly": f"{output_dir}12.ASSEMBLY_OUTLIERS_PCADAPT/outliers_pcadapt_mergetags.fasta",
-                "sortedbam" : expand(f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.sorted.bam", method="PCADAPT"),
-            })
-    if config['WORKFLOW']['LFMM']:
+    if config['WORKFLOW']['ASSEMBLY_KMERS']:
         dico_final.update({
-            "lfmm_kmers": f"{output_dir}7.MERGED_LFMM/merged_lfmm_pvalues.csv",
-         })
-        if config['WORKFLOW']['MAPPING_KMERS']:
-            dico_final.update({
-                "lfmm_outliers_and_mapping" : f"{output_dir}11.OUTLIERS_LFMM_POSITION/outliers_with_position.csv",
-                "lfmm_stats_outliers" : f"{output_dir}15.OUTLIERS_LFMM_INTERSECT/outliers_kmers/nb_gene_by_chr.csv"
-            })
-        if config['WORKFLOW']['ASSEMBLY_KMERS']:
-            dico_final.update({
-                "lfmm_outliers_assembly": f"{output_dir}12.ASSEMBLY_OUTLIERS_LFMM/outliers_lfmm_mergetags.fasta",
-                "sortedbam" : expand(f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.sorted.bam", method="LFMM")
-
-            })
-        #dico_final.update({ "ipynb_report" : f"{output_dir}REPORT/iKISS_report.html"})
+            "outliers_assembly": expand(f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/outliers_{{method}}_mergetags.fasta", method=ikiss_obj.method),
+            "sortedbam" : expand(f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.sorted.bam", method=ikiss_obj.method),
+    }) 
+    #dico_final.update({ "ipynb_report" : f"{output_dir}REPORT/iKISS_report.html"})
     return dico_final
+
+
+
 
 
 rule final:
@@ -748,8 +732,8 @@ rule pcadapt:
         samples = samples_file,
         segment_file = f"{{bed}}_{{segment}}"
     output:
-        outliers = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_BH0.05.pcadapt_outliers.csv",
-        pvalues = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_BH0.05.pcadapt_pvalues.csv",
+        outliers = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_PCADAPT_outliers.csv",
+        pvalues = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_PCADAPT_pvalues.csv",
     log:
         output = f"{output_dir}LOGS/6.PCADAPT/{{bed}}_{{segment}}_PCADAPT.o",
         error = f"{output_dir}LOGS/6.PCADAPT/{{bed}}_{{segment}}_PCADAPT.e",
@@ -784,8 +768,8 @@ rule pcadapt:
         """
 
 
-# nested wc https://stackoverflow.com/questions/58823881/how-are-nested-checkpoints-resolved-in-snakemake/58859794#58859794
-def aggregate_segments_to_pca(wildcards):
+# # nested wc https://stackoverflow.com/questions/58823881/how-are-nested-checkpoints-resolved-in-snakemake/58859794#58859794
+def aggregate_segments(wildcards):
     outputs_bed = glob.glob(f"{checkpoints.kmers_table_to_bed.get().output}/*.bed")
     outputs_bed = [output.split('/')[-1].split('.bed')[0] for output in outputs_bed]
     split_files = []
@@ -793,28 +777,29 @@ def aggregate_segments_to_pca(wildcards):
         outputs_segment = glob.glob(f"{checkpoints.split_bed.get(bed=bed).output}/*.txt")
         outputs_segment = [output.split('/')[-1].split('.txt')[0] for output in outputs_segment]
         for segment in outputs_segment:
-            #split_files.append(f'{output_dir}5.RANGES/{bed}/{segment}.txt')
-            split_files.append(f'{output_dir}6.PCADAPT/{bed}_{segment}_BH0.05.pcadapt_pvalues.csv')
+            split_files.append(f"{output_dir}6.{{method}}/{bed}_{segment}_{{method}}_outliers.csv")
     return split_files
 
 
-rule merge_pcadapt: 
+rule merge_method: 
     """
     merging under selection kmers detected by pcadapt
     """
-    threads: get_threads('merge_pcadapt', 1)
+    threads: get_threads('merge_method', 1)
     input:
-        pcas = aggregate_segments_to_pca
+        agg_segments = aggregate_segments
+        #agg_segments = aggregate_segments_lfmm if 'LFMM' in ikiss_obj.method else aggregate_segments_pcadapt,
     params:
-        dir = f"{output_dir}6.PCADAPT/"
+        method = f"{{method}}",
+        dir = f"{output_dir}6.{{method}}/"
     output:
-        pvalues_combined = f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_pvalues.csv",
-        outliers_combined = f"{output_dir}7.MERGED_PCADAPT/merged_pcadapt_outliers.csv"
+        pvalues_combined = f"{output_dir}7.MERGED_{{method}}/merged_{{method}}_pvalues.csv",
+        outliers_combined = f"{output_dir}7.MERGED_{{method}}/merged_{{method}}_outliers.csv"
     log:
-        output = f"{output_dir}LOGS/7.MERGED_PCADAPT/MERGED_PCADAPT.o",
-        error = f"{output_dir}LOGS/7.MERGED_PCADAPT/MERGED_PCADAPT.e"
+        output = f"{output_dir}LOGS/7.MERGED_{{method}}/MERGED_{{method}}.o",
+        error = f"{output_dir}LOGS/7.MERGED_{{method}}/MERGED_{{method}}.e"
     benchmark:
-        f"{output_dir}BENCHMARK/MERGED_PCADAPT.txt"
+        f"{output_dir}BENCHMARK/MERGED_{{method}}.txt"
     message:
         """
         Launching {rule}
@@ -830,34 +815,44 @@ rule merge_pcadapt:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        (cd {params.dir}
-        echo -e '\tbedname\tsegment_nb\tkmer_number\tsequence\tpvalue.X1\tpvalue.X2' > tmp.csv
-        cat *pvalues.csv >> tmp.csv
-        mv tmp.csv {output.pvalues_combined} 
-        echo -e '\tsequence\tbedname\tsegment_nb\tkmer_number\tpvalue.X1\tpvalue.X2\tkmer_number_index_get.pc\tPC' > tmp.csv
-        cat *outliers.csv >> tmp.csv
-        mv tmp.csv {output.outliers_combined} 
-        ) 1>{log.output} 2>{log.error}
+        (if [[ {params.method} == LFMM ]]; then
+            mkdir -p {params.dir} ; cd {params.dir} 
+            echo -e 'sequence\tbedname\tsegment_nb\tpvalue' > tmp.csv
+            cat *outliers.csv >> tmp.csv
+            mv tmp.csv {output.outliers_combined}
+            cat *pvalues.csv > {output.pvalues_combined}
+        fi
+
+        if [[ {params.method} == PCADAPT ]]; then
+            mkdir -p {params.dir} ; cd {params.dir}
+            echo -e '\tbedname\tsegment_nb\tkmer_number\tsequence\tpvalue.X1\tpvalue.X2' > tmp.csv
+            cat *pvalues.csv >> tmp.csv
+            mv tmp.csv {output.pvalues_combined} 
+            echo -e '\tsequence\tbedname\tsegment_nb\tkmer_number\tpvalue.X1\tpvalue.X2\tkmer_number_index_get.pc\tPC' > tmp.csv
+            cat *outliers.csv >> tmp.csv
+            mv tmp.csv {output.outliers_combined} 
+        fi
+        ) 2>{log.error}
         """
 
-rule outliers_pcadapt_position:
+rule outliers_position:
     """
     merging outliers and mapping
     """
-    threads: get_threads('outliers_pcadapt_position', 1)
+    threads: get_threads('outliers_position', 1)
     input:
-        outliers = rules.merge_pcadapt.output.outliers_combined,
+        outliers = rules.merge_method.output.outliers_combined,
         positions = rules.merge_kmer_position.output.combined,
         bam = rules.samtools_merge.output.combined
     params:
-        dir = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION"
+        dir = f"{output_dir}11.OUTLIERS_{{method}}_POSITION"
     output:
-        outliers_and_mapping = f"{output_dir}11.OUTLIERS_PCADAPT_POSITION/outliers_with_position.csv"
+        outliers_and_mapping = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/outliers_with_position.csv"
     log:
-        output = f"{output_dir}LOGS/11.OUTLIERS_PCADAPT_POSITION/OUTLIERS_POSITION.o",
-        error = f"{output_dir}LOGS/11.OUTLIERS_PCADAPT_POSITION/OUTLIERS_POSITION.e"
+        output = f"{output_dir}LOGS/11.OUTLIERS_{{method}}_POSITION/OUTLIERS_POSITION.o",
+        error = f"{output_dir}LOGS/11.OUTLIERS_{{method}}_POSITION/OUTLIERS_POSITION.e"
     benchmark:
-        f"{output_dir}BENCHMARK/OUTLIERS_PCADAPT_POSITION.txt"
+        f"{output_dir}BENCHMARK/OUTLIERS_{{method}}_POSITION.txt"
     message:
         """
         Launching {rule}
@@ -877,7 +872,6 @@ rule outliers_pcadapt_position:
         """
         python3 {ikiss_obj.snakemake_scripts}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
         """
-
 
 rule extracting_features_from_gff:
     """
@@ -1014,10 +1008,9 @@ rule lfmm:
         bim = f"{output_dir}3.TABLE2BED/{{bed}}.bim",
         fam = f"{output_dir}3.TABLE2BED/{{bed}}.fam",
         segment_file = f"{{bed}}_{{segment}}",
-
     output:
-        outliers = f"{output_dir}6.LFMM/{{bed}}_{{segment}}_lfmm_outliers.csv",
-        pvalues = f"{output_dir}6.LFMM/{{bed}}_{{segment}}_lfmm_pvalues.csv",
+        outliers = f"{output_dir}6.LFMM/{{bed}}_{{segment}}_LFMM_outliers.csv",
+        pvalues = f"{output_dir}6.LFMM/{{bed}}_{{segment}}_LFMM_pvalues.csv",
     log:
         output = f"{output_dir}LOGS/6.LFMM/{{bed}}_{{segment}}_LFMM.o",
         error = f"{output_dir}LOGS/6.LFMM/{{bed}}_{{segment}}_LFMM.e",
@@ -1051,123 +1044,38 @@ rule lfmm:
         """
 
 
-def aggregate_segments_to_lfmm(wildcards):
-    outputs_bed = glob.glob(f"{checkpoints.kmers_table_to_bed.get().output}/*.bed")
-    outputs_bed = [output.split('/')[-1].split('.bed')[0] for output in outputs_bed]
-    split_files = []
-    for bed in outputs_bed:
-        outputs_segment = glob.glob(f"{checkpoints.split_bed.get(bed=bed).output}/*.txt")
-        outputs_segment = [output.split('/')[-1].split('.txt')[0] for output in outputs_segment]
-        for segment in outputs_segment:
-            #split_files.append(f'{output_dir}5.RANGES/{bed}/{segment}.txt')
-            split_files.append(f'{output_dir}6.LFMM/{bed}_{segment}_lfmm_outliers.csv')
-    return split_files
-
-
-rule merge_lfmm:
-    """
-    merging under selection kmers detected by lfmm
-    """
-    threads: get_threads('merge_lfmm', 1)
-    input:
-        pcas = aggregate_segments_to_lfmm,
-    params:
-        dir = f"{output_dir}6.LFMM/"
-    output:
-        pvalues_combined = f"{output_dir}7.MERGED_LFMM/merged_lfmm_pvalues.csv",
-        outliers_combined = f"{output_dir}7.MERGED_LFMM/merged_lfmm_outliers.csv",
-    log:
-        output = f"{output_dir}LOGS/7.MERGED_LFMM/MERGED_LFMM.o",
-        error = f"{output_dir}LOGS/7.MERGED_LFMM/MERGED_LFMM.e",
-    benchmark:
-        f"{output_dir}BENCHMARK/MERGED_LFMM.txt",
-    message:
-        """
-        Launching {rule}
-        threads: {threads}
-        output:
-            pvalues_combined : {output.pvalues_combined}
-            outliers_combined: {output.outliers_combined}
-        log:
-            output: {log.output}
-            error: {log.error}
-        """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
-    shell:
-        """        
-        (cd {params.dir}
-        echo -e 'sequence\tbedname\tsegment_nb\tpvalue' > tmp.csv
-        cat *_lfmm_outliers.csv >> tmp.csv
-        mv tmp.csv {output.outliers_combined}
-        cat *_lfmm_pvalues.csv > {output.pvalues_combined} 
-        ) 1>{log.output} 2>{log.error}
-        """
-
-
-
-rule outliers_lfmm_position:
-    """
-    merging outliers and mapping
-    """
-    threads: get_threads('outliers_lfmm_position', 1)
-    input:
-        outliers = rules.merge_lfmm.output.outliers_combined,
-        positions = rules.merge_kmer_position.output.combined,
-        bam = rules.samtools_merge.output.combined
-    params:
-        dir = f"{output_dir}11.OUTLIERS_LFMM_POSITION"
-    output:
-        outliers_and_mapping = f"{output_dir}11.OUTLIERS_LFMM_POSITION/outliers_with_position.csv",
-    log:
-        output = f"{output_dir}LOGS/11.OUTLIERS_LFMM_POSITION/OUTLIERS_POSITION.o",
-        error = f"{output_dir}LOGS/11.OUTLIERS_LFMM_POSITION/OUTLIERS_POSITION.e",
-    benchmark:
-        f"{output_dir}BENCHMARK/OUTLIERS_LFMM_POSITION.txt",
-    message:
-        """
-        Launching {rule}
-        threads: {threads}
-        input:
-            outliers : {input.outliers}
-            positions : {input.positions}
-        output:
-            outliers_and_mapping : {output.outliers_and_mapping}
-        log:
-            output: {log.output}
-            error: {log.error}
-        """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
-    shell:
-        """
-        python3 {ikiss_obj.snakemake_scripts}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
-        """
 
 ################### ASSEMBLY_KMERS
 
-rule mergetags_lfmm:
+def outliers_to_mergetags(wildcards):
+    if 'LFMM' in wildcards.method :
+        return rules.merge_method.output.outliers_combined
+    elif 'PCADAPT' in wildcards.method :
+        return rules.merge_method.output.outliers_combined
+
+rule mergetags:
     """
     assembly significant kmers obtained by lfmm  by mergeTags
     https://github.com/Transipedia/dekupl-mergeTags
     """
-    threads: get_threads('mergetags_lfmm', 1)
+    threads: get_threads('mergetags', 1)
     input:
-        merged_pvalues = rules.merge_lfmm.output.outliers_combined,
+        merged_pvalues = outliers_to_mergetags,
     params:
-        dir = f"{output_dir}12.ASSEMBLY_MERGETAGS_LFMM",
+        method = f"{{method}}",
+        dir = f"{output_dir}12.ASSEMBLY_MERGETAGS_{{method}}",
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         min_overlap = config['PARAMS']['ASSEMBLY_KMERS']['OVERLAP_SIZE'],
         contig_size = config['PARAMS']['ASSEMBLY_KMERS']['FILTER_CONTIG_SIZE'],
-        tmp4mergetags = temp(f"{output_dir}12.ASSEMBLY_OUTLIERS_LFMM/tmp4mergetags.csv"),
+        tmp4mergetags = temp(f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/tmp4mergetags.csv"),
     output:
-        assembled_outliers = f"{output_dir}12.ASSEMBLY_OUTLIERS_LFMM/outliers_lfmm_mergetags.fasta",
-        assembled_csv= f"{output_dir}12.ASSEMBLY_OUTLIERS_LFMM/outliers_lfmm_mergetags.csv",
+        assembled_outliers = f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/outliers_{{method}}_mergetags.fasta",
+        assembled_csv= f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/outliers_{{method}}_mergetags.csv",
     log:
-        output = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIERS_LFMM/OUTLIERS_MERGETAGS.o",
-        error = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIERS_LFMM/OUTLIERS_MERGETAGS.e",
+        output = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIERS_{{method}}/OUTLIERS_MERGETAGS.o",
+        error = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIERS_{{method}}/OUTLIERS_MERGETAGS.e",
     benchmark:
-        f"{output_dir}BENCHMARK/OUTLIERS_LFMM_MERGETAGS.txt",
+        f"{output_dir}BENCHMARK/OUTLIERS_{{method}}_MERGETAGS.txt",
     message:
         """
         Launching {rule}
@@ -1184,53 +1092,21 @@ rule mergetags_lfmm:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        (awk '{{print $1\"\\t"$4\"\\t"$4\"\\t\"$4\"\\t\"$3}}' {input.merged_pvalues} > {params.tmp4mergetags}
-        mergeTags -k 31 -m 15 -n  {params.tmp4mergetags} > {output.assembled_csv}
-        awk '{{ if (NR>1 && length($2)>={params.contig_size}) print \">mergeTags_\"length($2)\"_\"$3\"\\n\"$2}}' {output.assembled_csv} > {output.assembled_outliers}) 1> {log.error} 2> {log.output}
-        """
+        (
+        if [[ {params.method} == LFMM ]]; then
+            mkdir -p {params.dir}; cd {params.dir} 
+            awk '{{print $1\"\\t"$4\"\\t"$4\"\\t\"$4\"\\t\"$3}}' {input.merged_pvalues} > {params.tmp4mergetags}
+            mergeTags -k 31 -m 15 -n  {params.tmp4mergetags} > {output.assembled_csv}
+            awk '{{ if (NR>1 && length($2)>={params.contig_size}) print \">mergeTags_\"length($2)\"_\"$3\"\\n\"$2}}' {output.assembled_csv} > {output.assembled_outliers} 
+        fi
 
-rule mergetags_pcadapt:
-    """
-    assembly significant kmers obtained by pcadapt by mergeTags
-    https://github.com/Transipedia/dekupl-mergeTags
-    """
-    threads: get_threads('mergetags_pcadapt', 1)
-    input:
-        merged_pvalues = rules.merge_pcadapt.output.outliers_combined,
-    params:
-        dir = f"{output_dir}12.ASSEMBLY_MERGETAGS_PCADAPT",
-        kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
-        min_overlap = config['PARAMS']['ASSEMBLY_KMERS']['OVERLAP_SIZE'],
-        contig_size = config['PARAMS']['ASSEMBLY_KMERS']['FILTER_CONTIG_SIZE'],
-        tmp4mergetags = temp(f"{output_dir}12.ASSEMBLY_OUTLIERS_PCADAPT/tmp4mergetags.csv"),
-    output:
-        assembled_outliers = f"{output_dir}12.ASSEMBLY_OUTLIERS_PCADAPT/outliers_pcadapt_mergetags.fasta",
-        assembled_csv= f"{output_dir}12.ASSEMBLY_OUTLIERS_PCADAPT/outliers_pcadapt_mergetags.csv",
-    log:
-        output = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIERS_PCADAPT/OUTLIERS_PCADAPT_MERGETAGS.o",
-        error = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIERS_PCADAPT/OUTLIERS_PCADAPT_MERGETAGS.e",
-    benchmark:
-        f"{output_dir}BENCHMARK/OUTLIERS_PCADAPT_MERGETAGS.txt",
-    message:
-        """
-        Launching {rule}
-        threads: {threads}
-        input:
-            merged_pvalues : {input.merged_pvalues}
-        output:
-            assembled_outliers : {output.assembled_outliers}
-        log:
-            output: {log.output}
-            error: {log.error}
-        """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
-    shell:
-        """
-        (awk '{{print $2\"\\t"$6\"\\t"$6\"\\t\"$6\"\\t\"$5}}' {input.merged_pvalues} > {params.tmp4mergetags}
-        mergeTags -k 31 -m 15 -n  {params.tmp4mergetags} > {output.assembled_csv}
-        awk '{{ if (NR>1 && length($2)>={params.contig_size}) print \">mergeTags_\"length($2)\"_\"$3\"\\n\"$2}}' {output.assembled_csv} > {output.assembled_outliers}
-        ) 1> {log.error} 2> {log.output}
+        if [[ {params.method} == PCADAPT ]]; then
+            mkdir -p {params.dir}; cd {params.dir} 
+            awk '{{print $2\"\\t"$6\"\\t"$6\"\\t\"$6\"\\t\"$5}}' {input.merged_pvalues} > {params.tmp4mergetags}
+            mergeTags -k 31 -m 15 -n  {params.tmp4mergetags} > {output.assembled_csv}
+            awk '{{ if (NR>1 && length($2)>={params.contig_size}) print \">mergeTags_\"length($2)\"_\"$3\"\\n\"$2}}' {output.assembled_csv} > {output.assembled_outliers}  
+        fi
+        )1> {log.error} 2> {log.output}
         """
 
 
@@ -1238,11 +1114,11 @@ rule mergetags_pcadapt:
 
 def fasta_to_map(wildcards):
     if 'LFMM' in wildcards.method :
-        return rules.mergetags_lfmm.output.assembled_outliers
-        #return f"{output_dir}12.ASSEMBLY_OUTLIERS_LFMM/outliers_lfmm_mergetags.fasta",
+        #return rules.mergetags_lfmm.output.assembled_outliers
+        return f"{output_dir}12.ASSEMBLY_OUTLIERS_LFMM/outliers_LFMM_mergetags.fasta",
     elif 'PCADAPT' in wildcards.method :
-        return rules.mergetags_pcadapt.output.assembled_outliers
-        #return f"{output_dir}12.ASSEMBLY_OUTLIERS_PCADAPT/outliers_pcadapt_mergetags.fasta"
+        #return rules.mergetags_pcadapt.output.assembled_outliers
+        return f"{output_dir}12.ASSEMBLY_OUTLIERS_PCADAPT/outliers_PCADAPT_mergetags.fasta"
 
 
 def get_ref():
@@ -1304,14 +1180,6 @@ rule mapping_contigs:
 
 
 ##################### INTERSECT KMERS 
-def outliers_to_intersect(wildcards):
-    if 'LFMM' in wildcards.method :
-        return rules.merge_lfmm.output.outliers_combined,
-        #outliers_combined = f"{output_dir}7.MERGED_{method}/merged_lfmm_outliers.csv"
-    elif 'PCADAPT' in wildcards.method :
-        return rules.merge_pcadapt.output.outliers_combined
-        #outliers_combined = f"{output_dir}7.MERGED_{method}/merged_pcadapt_outliers.csv"
-
 
 rule intersect_and_outliers:
     """
@@ -1319,7 +1187,7 @@ rule intersect_and_outliers:
     """
     threads: get_threads('intersect_and_outliers', 1)
     input:
-        outliers = outliers_to_intersect,
+        outliers = rules.merge_method.output.outliers_combined,
         bed = rules.kmers_intersect.output.bed
     params:
         dir = f"{output_dir}15.OUTLIERS_{{method}}_INTERSECT"
@@ -1405,26 +1273,29 @@ rule report_ikiss:
         unpack(output_final),
     params:
         list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.error,sample=SAMPLE),
-        kmer_table_rep = f"{output_dir}3.TABLE2BED/",
+        #kmer_table_rep = f"{output_dir}3.TABLE2BED/",
         samples_list = SAMPLE,
         phenotype= ikiss_obj.phenotype,
-        pvalues_pcadapt = rules.merge_pcadapt.output.pvalues_combined if 'PCADAPT' in ikiss_obj.tools_activated else "",
-        outliers_pcadapt = rules.merge_pcadapt.output.outliers_combined if 'PCADAPT' in ikiss_obj.tools_activated else "",
-        outliers_pcadapt_position = rules.outliers_pcadapt_position.log.error if ('PCADAPT' in ikiss_obj.tools_activated and 'MAPPING_KMERS' in ikiss_obj.tools_activated)  else "",
-        contigs_pcadapt_csv= rules.mergetags_pcadapt.output.assembled_csv if ('PCADAPT' in ikiss_obj.tools_activated and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated) else "",
-        plots_pcadapt = f"{output_dir}6.PCADAPT",
-        phenotype_pca_html = rules.get_pca_from_phenotype.params.html,
-        outliers_lfmm = rules.merge_lfmm.output.outliers_combined if 'LFMM' in ikiss_obj.tools_activated else "",
-        outliers_lfmm_position= rules.outliers_lfmm_position.log.error if ('LFMM' in ikiss_obj.tools_activated and 'MAPPING_KMERS' in ikiss_obj.tools_activated) else "",
-        contigs_lfmm_csv = rules.mergetags_lfmm.output.assembled_csv if ('LFMM' in ikiss_obj.tools_activated and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated) else "",
         contig_size = config['PARAMS']['ASSEMBLY_KMERS']['FILTER_CONTIG_SIZE'],
-        plots_lfmm = f"{output_dir}6.LFMM",
         txt_config = f"{output_dir}/config_corrected.yaml",
         out_dir_report = directory(f"{output_dir}REPORT"),
         workflow_steps = ikiss_obj.tools_activated,
-        outliers_lfmm_with_position = f"{output_dir}11.OUTLIERS_LFMM_POSITION",
         ref = reference_file,
-        fastq_stats = rules.fastq_stats.output.fastq_table
+        fastq_stats = rules.fastq_stats.output.fastq_table,
+        phenotype_pca_html = rules.get_pca_from_phenotype.params.html,
+        ## PCADAPT
+        #plots_pcadapt = f"{output_dir}6.PCADAPT",
+        #pvalues_pcadapt = rules.merge_pcadapt.output.pvalues_combined if 'PCADAPT' in ikiss_obj.tools_activated else "",
+        #outliers_pcadapt = rules.merge_pcadapt.output.outliers_combined if 'PCADAPT' in ikiss_obj.tools_activated else "",
+        #outliers_position = rules.outliers_position.log.error if ('PCADAPT' in ikiss_obj.tools_activated and 'MAPPING_KMERS' in ikiss_obj.tools_activated)  else "",
+        #contigs_pcadapt_csv = rules.mergetags.output.assembled_csv if ('PCADAPT' in ikiss_obj.tools_activated and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated) else "",
+        #### LFMM
+        #plots_lfmm = f"{output_dir}6.LFMM",
+        #outliers_lfmm = rules.merge_lfmm.output.outliers_combined if 'LFMM' in ikiss_obj.tools_activated else "",
+        #outliers_lfmm_position= rules.outliers_lfmm_position.log.error if ('LFMM' in ikiss_obj.tools_activated and 'MAPPING_KMERS' in ikiss_obj.tools_activated) else "",
+        #contigs_lfmm_csv = rules.mergetags_lfmm.output.assembled_csv if ('LFMM' in ikiss_obj.tools_activated and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated) else "",
+        #contigs_lfmm_csv = f"{output_dir}12.ASSEMBLY_OUTLIERS_LFMM/outliers_LFMM_mergetags.csv" if ('LFMM' in ikiss_obj.tools_activated and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated) else "",
+        #outliers_lfmm_with_position = f"{output_dir}11.OUTLIERS_LFMM_POSITION",      
     output:
         jupyter = f"{output_dir}REPORT/iKISS_report.ipynb"
     log:
