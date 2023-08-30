@@ -1228,7 +1228,7 @@ rule intersect_and_contigs:
     params:
         dir = f"{output_dir}15.CONTIGS_{{method}}_INTERSECT"
     output:
-        stats_contigs = f"{output_dir}15.CONTIGS_{{method}}_INTERSECT/contigs/nb_gene_by_chr.csv",
+        stats_contigs = f"{output_dir}15.CONTIGS_{{method}}_INTERSECT/global_intersect_stats/nb_contigs_by_gene_filter.csv",
     log:
         output = f"{output_dir}LOGS/15.CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.o",
         error = f"{output_dir}LOGS/15.CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.e"
@@ -1251,10 +1251,10 @@ rule intersect_and_contigs:
     shell:
         """
         (cd {params.dir}
-        touch {output.stats_contigs}
-        )1> {log.error} 2> {log.output}
+        mkdir -p global_intersect_stats ; mkdir -p global_intersect_stats
+        mkdir -p outliers_intersect_stats ; mkdir -p outliers_intersect_stats
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed}) 1> {log.error} 2> {log.output}
         """
-
 
 
 ##################### INTERSECT KMERS 
