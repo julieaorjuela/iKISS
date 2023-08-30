@@ -524,7 +524,9 @@ rule filter_bam:
         """
         (cd {params.dir}
         samtools view -bh -F {params.flag} {input.sortedbam} > {params.unmapped}
-        samtools view -bh -q {params.qual} {params.unmapped} > {output.filterbam}) 1> {log.error} 2> {log.output}
+        samtools view -bh -q {params.qual} {params.unmapped} > {output.filterbam}
+        rm {params.unmapped}
+        ) 1> {log.error} 2> {log.output}
         """
 
 rule kmer_position_from_bam:
@@ -572,6 +574,7 @@ rule kmer_position_from_bam:
         rm {params.tmpposition}
         sort -n -k2,2 {output.position} > {params.tmpposition}
         mv {params.tmpposition} {output.position}
+        rm {params.tmpposition}
         ) 1> {log.error} 2> {log.output}   
         """
 
@@ -1060,7 +1063,7 @@ rule mergetags:
         merged_pvalues = outliers_to_mergetags,
     params:
         method = f"{{method}}",
-        dir = f"{output_dir}12.ASSEMBLY_MERGETAGS_{{method}}",
+        dir = f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}",
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         min_overlap = config['PARAMS']['ASSEMBLY_KMERS']['OVERLAP_SIZE'],
         contig_size = config['PARAMS']['ASSEMBLY_KMERS']['FILTER_CONTIG_SIZE'],
@@ -1094,14 +1097,16 @@ rule mergetags:
             mkdir -p {params.dir}; cd {params.dir} 
             awk '{{print $1\"\\t"$4\"\\t"$4\"\\t\"$4\"\\t\"$3}}' {input.merged_pvalues} > {params.tmp4mergetags}
             mergeTags -k 31 -m 15 -n  {params.tmp4mergetags} > {output.assembled_csv}
-            awk '{{ if (NR>1 && length($2)>={params.contig_size}) print \">mergeTags_\"length($2)\"_\"$3\"\\n\"$2}}' {output.assembled_csv} > {output.assembled_outliers} 
+            awk '{{ if (NR>1 && length($2)>={params.contig_size}) print \">mergeTags_\"length($2)\"_\"$3\"\\n\"$2}}' {output.assembled_csv} > {output.assembled_outliers}
+            rm {params.tmp4mergetags}
         fi
 
         if [[ {params.method} == PCADAPT ]]; then
             mkdir -p {params.dir}; cd {params.dir} 
             awk '{{print $2\"\\t"$6\"\\t"$6\"\\t\"$6\"\\t\"$5}}' {input.merged_pvalues} > {params.tmp4mergetags}
             mergeTags -k 31 -m 15 -n  {params.tmp4mergetags} > {output.assembled_csv}
-            awk '{{ if (NR>1 && length($2)>={params.contig_size}) print \">mergeTags_\"length($2)\"_\"$3\"\\n\"$2}}' {output.assembled_csv} > {output.assembled_outliers}  
+            awk '{{ if (NR>1 && length($2)>={params.contig_size}) print \">mergeTags_\"length($2)\"_\"$3\"\\n\"$2}}' {output.assembled_csv} > {output.assembled_outliers}
+            rm {params.tmp4mergetags}
         fi
         )1> {log.error} 2> {log.output}
         """
