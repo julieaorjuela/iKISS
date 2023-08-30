@@ -107,14 +107,11 @@ def output_final(wildcards):
     if config['WORKFLOW']['ASSEMBLY_KMERS']:
         dico_final.update({
             "outliers_assembly": expand(f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/outliers_{{method}}_mergetags.fasta", method=ikiss_obj.method),
+            "outliers_csv": expand(f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/outliers_{{method}}_mergetags.csv", method=ikiss_obj.method),
             "sortedbam" : expand(f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.sorted.bam", method=ikiss_obj.method),
     }) 
     #dico_final.update({ "ipynb_report" : f"{output_dir}REPORT/iKISS_report.html"})
     return dico_final
-
-
-
-
 
 rule final:
     input:
@@ -1273,7 +1270,7 @@ rule report_ikiss:
         unpack(output_final),
     params:
         list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.error,sample=SAMPLE),
-        #kmer_table_rep = f"{output_dir}3.TABLE2BED/",
+        kmer_table_rep = f"{output_dir}3.TABLE2BED/",
         samples_list = SAMPLE,
         phenotype= ikiss_obj.phenotype,
         contig_size = config['PARAMS']['ASSEMBLY_KMERS']['FILTER_CONTIG_SIZE'],
@@ -1283,19 +1280,8 @@ rule report_ikiss:
         ref = reference_file,
         fastq_stats = rules.fastq_stats.output.fastq_table,
         phenotype_pca_html = rules.get_pca_from_phenotype.params.html,
-        ## PCADAPT
-        #plots_pcadapt = f"{output_dir}6.PCADAPT",
-        #pvalues_pcadapt = rules.merge_pcadapt.output.pvalues_combined if 'PCADAPT' in ikiss_obj.tools_activated else "",
-        #outliers_pcadapt = rules.merge_pcadapt.output.outliers_combined if 'PCADAPT' in ikiss_obj.tools_activated else "",
-        #outliers_position = rules.outliers_position.log.error if ('PCADAPT' in ikiss_obj.tools_activated and 'MAPPING_KMERS' in ikiss_obj.tools_activated)  else "",
-        #contigs_pcadapt_csv = rules.mergetags.output.assembled_csv if ('PCADAPT' in ikiss_obj.tools_activated and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated) else "",
-        #### LFMM
-        #plots_lfmm = f"{output_dir}6.LFMM",
-        #outliers_lfmm = rules.merge_lfmm.output.outliers_combined if 'LFMM' in ikiss_obj.tools_activated else "",
-        #outliers_lfmm_position= rules.outliers_lfmm_position.log.error if ('LFMM' in ikiss_obj.tools_activated and 'MAPPING_KMERS' in ikiss_obj.tools_activated) else "",
-        #contigs_lfmm_csv = rules.mergetags_lfmm.output.assembled_csv if ('LFMM' in ikiss_obj.tools_activated and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated) else "",
-        #contigs_lfmm_csv = f"{output_dir}12.ASSEMBLY_OUTLIERS_LFMM/outliers_LFMM_mergetags.csv" if ('LFMM' in ikiss_obj.tools_activated and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated) else "",
-        #outliers_lfmm_with_position = f"{output_dir}11.OUTLIERS_LFMM_POSITION",      
+        plots_pcadapt = f"{output_dir}6.PCADAPT",
+        plots_lfmm = f"{output_dir}6.LFMM",   
     output:
         jupyter = f"{output_dir}REPORT/iKISS_report.ipynb"
     log:

@@ -8,6 +8,7 @@ nb = nbf.v4.new_notebook()
 nb['cells'] = []
 
 date_time = datetime.now()
+#print(snakemake.input["method_kmers"])
 
 jupyter = snakemake.output[0]
 jupyter = f"{Path(jupyter).resolve()}"
@@ -15,25 +16,37 @@ name_jupyter = PurePosixPath(jupyter).stem
 dir_jupyter = PurePosixPath(jupyter).parent
 csv = f"{dir_jupyter}/{name_jupyter}.csv"
 
+##### variables from input
+for ele in list(snakemake.input["method_kmers"]): 
+    if 'PCADAPT' in ele:
+        outliers_pcadapt = ele
+    elif 'LFMM' in ele:
+        outliers_lfmm = ele
+    else:
+        print ("PBM in report")
+
+for ele in list(snakemake.input["outliers_and_mapping"]): 
+    if 'PCADAPT' in ele:
+        outliers_pcadapt_position = ele
+    elif 'LFMM' in ele:
+        outliers_lfmm_position = ele
+    else:
+        print ("PBM in report")
+
+for ele in list(snakemake.input["outliers_csv"]): 
+    if 'PCADAPT' in ele:
+        contigs_pcadapt_csv = ele
+    elif 'LFMM' in ele:
+        contigs_lfmm_csv = ele
+    else:
+        print ("PBM in report")
+
+# variables from params
 kmer_module_file_list = list(snakemake.params.list_log_kmer_per_sample)
-#print (kmer_module_file_list)
-
 rep_table2bed = snakemake.params.kmer_table_rep
-#print(rep_table2bed)
-
-##### variables
-pvalues_pcadapt = snakemake.params.pvalues_pcadapt
-outliers_pcadapt = snakemake.params.outliers_pcadapt
 plots_pcadapt = snakemake.params.plots_pcadapt
-outliers_pcadapt_position = snakemake.params.outliers_pcadapt_position
-
-phenotype_pca_html = snakemake.params.phenotype_pca_html
-outliers_lfmm = snakemake.params.outliers_lfmm
 plots_lfmm = snakemake.params.plots_lfmm
-outliers_lfmm_position = snakemake.params.outliers_lfmm_position
-
-contigs_lfmm_csv = snakemake.params.contigs_lfmm_csv
-contigs_pcadapt_csv = snakemake.params.contigs_pcadapt_csv
+phenotype_pca_html = snakemake.params.phenotype_pca_html
 contig_size = snakemake.params.contig_size
 fastq_stats = snakemake.params.fastq_stats
 
