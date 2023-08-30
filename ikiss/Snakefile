@@ -1252,7 +1252,6 @@ rule intersect_and_contigs:
         """
         (cd {params.dir}
         mkdir -p global_intersect_stats ; mkdir -p global_intersect_stats
-        mkdir -p outliers_intersect_stats ; mkdir -p outliers_intersect_stats
         python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed}) 1> {log.error} 2> {log.output}
         """
 
