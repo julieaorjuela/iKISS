@@ -95,22 +95,22 @@ def get_threads(rule, default):
 
 def output_final(wildcards):
     dico_final = {
-        "fastq_table": f"{output_dir}0.FASTQ_STATS/fastq_stats.txt",
+        "fastq_table": rules.fastq_stats.output.fastq_table,
         "kmer_module": f"{output_dir}3.TABLE2BED/",
         "method_kmers": expand(rules.merge_method.output.outliers_combined, method=ikiss_obj.method),     
     }
     if config['WORKFLOW']['MAPPING_KMERS']:
         dico_final.update({
-            "outliers_and_mapping" : expand(f"{output_dir}11.OUTLIERS_{{method}}_POSITION/outliers_with_position.csv", method=ikiss_obj.method),
-            "stats_outliers" : expand(f"{output_dir}15.OUTLIERS_{{method}}_INTERSECT/outliers_kmers/nb_gene_by_chr.csv", method=ikiss_obj.method),
+            "outliers_and_mapping" : expand(rules.outliers_position.output.outliers_and_mapping, method=ikiss_obj.method),
+            "stats_outliers" : expand(rules.intersect_and_outliers.output.stats_outliers, method=ikiss_obj.method),
         })
     if config['WORKFLOW']['ASSEMBLY_KMERS']:
         dico_final.update({
-            "outliers_assembly": expand(f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/outliers_{{method}}_mergetags.fasta", method=ikiss_obj.method),
-            "outliers_csv": expand(f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/outliers_{{method}}_mergetags.csv", method=ikiss_obj.method),
-            "sortedbam" : expand(f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.sorted.bam", method=ikiss_obj.method),
+            "outliers_assembly": expand(rules.mergetags.output.assembled_outliers, method=ikiss_obj.method),
+            "outliers_csv": expand(rules.mergetags.output.assembled_csv, method=ikiss_obj.method),
+            "sortedbam" : expand(rules.mapping_contigs.output.sortedbam, method=ikiss_obj.method),
+            "stats_contigs" : expand(rules.intersect_and_contigs.output.stats_contigs, method=ikiss_obj.method),
     }) 
-    #dico_final.update({ "ipynb_report" : f"{output_dir}REPORT/iKISS_report.html"})
     return dico_final
 
 rule final:
@@ -571,10 +571,8 @@ rule kmer_position_from_bam:
         name={params.name}
         samtools view {input.filterbam} | cut -f1-4,10 - > {params.tmpposition}
         awk '{{if ($2=="16") print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4-{params.kmer_size}-1; else print "{params.name}\t"$1"\t"$5"\t"$3"\t"$4}}' {params.tmpposition} > {output.position}
-        rm {params.tmpposition}
         sort -n -k2,2 {output.position} > {params.tmpposition}
         mv {params.tmpposition} {output.position}
-        rm {params.tmpposition}
         ) 1> {log.error} 2> {log.output}   
         """
 
@@ -910,18 +908,18 @@ rule extracting_features_from_gff:
         grep -e "{params.feature}\s" {input.gff} > {output.gff_feature}
         """
 
-rule kmers_intersect:
+rule kmers_bedtools_intersect:
     """
     intersect bedtools (bam vs gff) 
     """
-    threads: get_threads('kmers_intersect', 1)
+    threads: get_threads('kmers_bedtools_intersect', 1)
     input:
         bam = rules.samtools_merge.output.combined,
         gff = rules.extracting_features_from_gff.output.gff_feature,
     params:
         dir = f"{output_dir}14.KMERS_INTERSECT"
     output:
-        bed = f"{output_dir}14.KMERS_INTERSECT/kmers_intersect_annotation.bed"
+        bed = f"{output_dir}14.KMERS_INTERSECT/kmers_bedtools_intersect_annotation.bed"
     log:
         output = f"{output_dir}LOGS/14.KMERS_INTERSECT/BEDTOOLS_INTERSECT.o",
         error = f"{output_dir}LOGS/14.KMERS_INTERSECT/BEDTOOLS_INTERSECT.e"
@@ -1180,6 +1178,84 @@ rule mapping_contigs:
         samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
         """
 
+rule contigs_bedtools_intersect:
+    """
+    intersect contigs with bedtools (bam vs gff) 
+    """
+    threads: get_threads('contigs_intersect', 1)
+    input:
+        bam = rules.mapping_contigs.output.sortedbam,
+        gff = rules.extracting_features_from_gff.output.gff_feature,
+    params:
+        dir = f"{output_dir}14.CONTIGS_INTERSECT_{{method}}"
+    output:
+        bed = f"{output_dir}14.CONTIGS_INTERSECT_{{method}}/contigs_intersect_annotation.bed"
+    log:
+        output = f"{output_dir}LOGS/14.CONTIGS_INTERSECT_{{method}}/BEDTOOLS_CONTIGS_{{method}}_INTERSECT.o",
+        error = f"{output_dir}LOGS/14.CONTIGS_INTERSECT_{{method}}/BEDTOOLS_CONTIGS_{{method}}_INTERSECT.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/BEDTOOLS_CONTIGS_INTERSECT_{{method}}.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            bam : {input.bam}
+            gff : {input.gff}
+        output:
+            bed : {output.bed}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        bedtools intersect -abam {input.bam} -b {input.gff} -bed -header -wb -wa > {output.bed})1> {log.error} 2> {log.output}
+        """
+
+##################### INTERSECT CONTIGS
+
+rule intersect_and_contigs:
+    """
+    intersect bedtools (bam vs gff) and lfmm outliers {method}
+    """
+    threads: get_threads('intersect_and_contigs', 1)
+    input:
+        bed = rules.contigs_bedtools_intersect.output.bed
+    params:
+        dir = f"{output_dir}15.CONTIGS_{{method}}_INTERSECT"
+    output:
+        stats_contigs = f"{output_dir}15.CONTIGS_{{method}}_INTERSECT/contigs/nb_gene_by_chr.csv",
+    log:
+        output = f"{output_dir}LOGS/15.CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.o",
+        error = f"{output_dir}LOGS/15.CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/CONTIGS_{{method}}_INTERSECT.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            bed : {input.bed}
+        output:
+            stats_contigs : {output.stats_contigs}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        touch {output.stats_contigs}
+        )1> {log.error} 2> {log.output}
+        """
+
+
 
 ##################### INTERSECT KMERS 
 
@@ -1190,12 +1266,12 @@ rule intersect_and_outliers:
     threads: get_threads('intersect_and_outliers', 1)
     input:
         outliers = rules.merge_method.output.outliers_combined,
-        bed = rules.kmers_intersect.output.bed
+        bed = rules.kmers_bedtools_intersect.output.bed
     params:
         dir = f"{output_dir}15.OUTLIERS_{{method}}_INTERSECT"
     output:
-        stats_all = f"{output_dir}15.OUTLIERS_{{method}}_INTERSECT/all_kmers/nb_gene_by_chr.csv",
-        stats_outliers = f"{output_dir}15.OUTLIERS_{{method}}_INTERSECT/outliers_kmers/nb_gene_by_chr.csv"
+        stats_all = f"{output_dir}15.OUTLIERS_{{method}}_INTERSECT/global_intersect_stats/nb_kmers_by_gene_filter.csv",
+        stats_outliers = f"{output_dir}15.OUTLIERS_{{method}}_INTERSECT/outliers_intersect_stats/nb_kmers_by_gene_filter.csv"
     log:
         output = f"{output_dir}LOGS/15.OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.o",
         error = f"{output_dir}LOGS/15.OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.e"
@@ -1210,7 +1286,6 @@ rule intersect_and_outliers:
             bed : {input.bed}
         output:
             stats_all : {output.stats_all}
-            stats_outliers : {output.stats_outliers}
         log:
             output: {log.output}
             error: {log.error}
@@ -1220,7 +1295,8 @@ rule intersect_and_outliers:
     shell:
         """
         (cd {params.dir}
-        mkdir -p all_kmers ; mkdir -p outliers_kmers
+        mkdir -p global_intersect_stats ; mkdir -p global_intersect_stats
+        mkdir -p outliers_intersect_stats ; mkdir -p outliers_intersect_stats
         python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --outliers {input.outliers} --bed {input.bed}) 1> {log.error} 2> {log.output}
         """
 
