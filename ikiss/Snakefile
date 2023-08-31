@@ -1226,7 +1226,7 @@ rule intersect_and_contigs:
     input:
         bed = rules.contigs_bedtools_intersect.output.bed
     params:
-        dir = f"{output_dir}15.CONTIGS_{{method}}_INTERSECT"
+        dir = f"{output_dir}15.CONTIGS_{{method}}_INTERSECT",
         mapq = config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"]
     output:
         stats_contigs = f"{output_dir}15.CONTIGS_{{method}}_INTERSECT/global_intersect_stats/nb_contigs_by_gene_filter.csv",
