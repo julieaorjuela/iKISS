@@ -173,9 +173,11 @@ In WORKFLOW section:
 
 **LFMM** is used by iKISS for testing correlations between kmers and environmental data.
 
-**MAPPING** can optionally be used to align kmers to a genomic reference (if it is available ! ).
+**MAPPING_KMERS** can optionally be used to align kmers to a genomic reference (if it is available ! ).
 
-**ASSEMBLY** can optionally assembly significant kmers obtained by pcadapt or lfmm
+**ASSEMBLY_KMERS** can optionally assembly significant kmers obtained by pcadapt or lfmm
+
+**INTERSECT** can optionally calculate how many kmers (if MAPPING_KMERS is activated ) or contigs(if ASSEMBLY_KMERS is activated) are found in FEATURES (gene by default)  
 
 .. code-block:: yaml
 
@@ -183,8 +185,9 @@ In WORKFLOW section:
       KMERS_MODULE : true
       PCADAPT : true
       LFMM : true
-      MAPPING: true
-      ASSEMBLY: true
+      MAPPING_KMERS: true
+      ASSEMBLY_KMERS: true
+      INTERSECT: True
 
 3.1.2 PARAMS section
 --------------------
@@ -313,15 +316,15 @@ Here, a example of a phenotype file with climate variables
 **ALPHA**: modify the alpha cutoff for outlier detection
 
 
-=> 4. MAPPING
--------------
+=> 4. MAPPING_KMERS
+-------------------
 
-MAPPING section in PARAMS can optionally be used to align kmers to a genomic reference. It could give a idea of selected regions in a genome. 
+MAPPING_KMERS section in PARAMS can optionally be used to align kmers to a genomic reference. It could give a idea of selected regions in a genome. 
 
 .. code-block:: yaml
 
    PARAMS:
-      MAPPING:
+      MAPPING_KMERS:
          REF: "reference.fasta"
          MODE : bwa-aln
          INDEX_OPTIONS: ""
@@ -346,18 +349,21 @@ Set options according of chosen mapper in the **OPTIONS** key.
    
    If *bwa-aln* -n 0.04
 
-Obtained bam could be filtered using `FILTER_FLAG` (-F 4 by default) and `FILTER_QUAL` (mapq>10 by defaut) params.
+Obtained bam could be filtered using **FILTER_FLAG** (-F 4 by default) and **FILTER_QUAL** (mapq>10 by defaut) params.
 
-=> 5. ASSEMBLY
----------------
+=> 5. ASSEMBLY_KMERS
+--------------------
 
-ASSEMBLY section in PARAMS can optionally be used to assembly significant kmers obtained by pcadapt or/and lfmm.
+ASSEMBLY_KMERS section in PARAMS can optionally be used to assembly significant kmers obtained by pcadapt or/and lfmm.
 
 Contigs are assembled by iKISS using  mergeTags from dekupl package https://github.com/Transipedia/dekupl-mergeTags.
 
 Chose minimal overlap size "OVERLAP_SIZE" allowed to assembly kmers.
 
 Feel free to filter contigs by size "FILTER_CONTIG_SIZE".
+
+Assembled contigs could be mapped activating **MAPPING_CONTIGS**. This mapping can be launch versus a **REF** reference file using bwa-mem2 by default.
+Reference file used in this step can be a different reference from **MAPPING_KMERS** options. Feel free of change parametters of mapping using **MAPPING_OPTIONS**
 
 Assembled contigs could be used by blastn against a database, you can also try to annotate them!
 
@@ -367,6 +373,29 @@ Assembled contigs could be used by blastn against a database, you can also try t
       ASSEMBLY:
          OVERLAP_SIZE : 15
          FILTER_CONTIG_SIZE : 100
+         MAPPING_CONTIGS: True
+         # if MAPPING_CONTIGS is activate, ikiss maps contigs vs REF using bwamem2
+         REF: 'reference.fasta'
+         MAPPING_OPTIONS : ""
+
+
+=> 6. INTERSECT
+---------------
+
+iKISS uses bedtools intersect to calculate how many kmers/contigs are mapped in **FEATURES** (gene by default).
+
+These **FEATURES** are filtered from the annotation **GFF** fileb before use bedtools intersect.
+
+iKISS filtered kmers/contigs by using **FILTER_MAPQ_STATS** and minimal kmers/contigs number **FILTER_MIN_STATS** by FEATURE. 
+
+.. code-block:: yaml
+
+   PARAMS:
+      INTERSECT:
+            GFF : 'reference.gff'
+            FEATURE : 'gene'
+            FILTER_MAPQ_STATS: '15'              
+
 
 
 3.2. Adapt cluster_config.yaml
@@ -409,20 +438,25 @@ Here you can quickly find iKISS snakemake rules list :
    rule kmers_table
    rule extract_kmers_from_bed
    rule index_ref
+   rule index_ref_to_assembly
    rule mapping_kmers
-   rule filter_bam *
-   rule kmer_position_from_bam *
+   rule filter_bam
+   rule kmer_position_from_bam * 
    rule merge_kmer_position
    rule samtools_merge
    rule pcadapt * 
-   rule merge_pcadapt
-   rule outliers_pcadapt_position
+   rule merge_method
+   rule outliers_position
+   rule extracting_features_from_gff
+   rule kmers_bedtools_intersect
    rule get_pca_from_phenotype
    rule lfmm * 
-   rule merge_lfmm
-   rule outliers_lfmm_position
-   rule mergetags_lfmm
-   rule mergetags_pcadapt
+   rule mergetags
+   rule mapping_contigs
+   rule contigs_bedtools_intersect
+   rule intersect_and_contigs
+   rule intersect_and_outliers
+   rule fastq_stats
    rule report_ikiss
    rule html_ikiss
 
@@ -443,83 +477,157 @@ This is a overwiew of iKISS output directory:
 
 .. code-block:: bash
 
-      OUTPUT-KISS/
-      ├── 1.KMERS_MODULE
-      │   ├── Clone1
-      │   │   ├── Clone1_files.txt
-      │   │   ├── Clone1_kmc3_all.kmc_pre
-      │   │   ├── Clone1_kmc3_all.kmc_suf
-      │   │   ├── Clone1_kmc3_canon.kmc_pre
-      │   │   ├── Clone1_kmc3_canon.kmc_suf
-      │   │   ├── Clone1_kmers_with_strand
-      │   ├── Clone2
-      │   └── CloneX
-      ├── 2.KMERS_TABLE
-      │   ├── kmers_table.names
-      │   ├── kmers_table.table
-      │   ├── kmers_to_use
-      │   ├── kmers_to_use.no_pass_kmers
-      │   ├── kmers_to_use.shareness
-      │   ├── kmers_to_use.stats.both
-      │   ├── kmers_to_use.stats.only_canonical
-      │   ├── kmers_to_use.stats.only_non_canonical
-      ├── 3.TABLE2BED
-      │   ├── output_file.0.bed
-      │   ├── output_file.0.bim
-      │   └── output_file.0.fam
-      ├── 4.EXTRACT_FASTQ
-      │   └── output_file.0.fastq.gz
-      ├── 5.RANGES
-      │   └── output_file.0
-      │       ├── 1.txt
-      │       ├── 2.txt
-      │       ├── 3.txt
-      │       ├── 4.txt
-      │       └── 5.txt
-      ├── 6.LFMM
-      │   ├── output_file.0_1_lfmm_outliers.csv
-      │   ├── output_file.0_1_lfmm.rplot.pdf
-      │   ├── output_file.0_2_lfmm_outliers.csv
-      │   ├── output_file.0_2_lfmm.rplot.pdf
-      │   ├── output_file.0_3_lfmm_outliers.csv
-      │   ├── output_file.0_3_lfmm.rplot.pdf
-      │   ├── output_file.0_4_lfmm_outliers.csv
-      │   ├── output_file.0_4_lfmm.rplot.pdf
-      │   ├── output_file.0_5_lfmm_outliers.csv
-      │   └── output_file.0_5_lfmm.rplot.pdf
-      ├── 6.PCADAPT
-      │   ├── output_file.0_1_BH0.05.pcadapt_outliers.csv
-      │   ├── output_file.0_1_BH0.05.pcadapt_pvalues.csv
-      │   ├── output_file.0_1_BH0.05.pcadapt.rplot.pdf
-      │   ├── output_file.0_1_BH0.05.pcadapt_scores.csv 
-      │   ├ ...   
-      ├── 7.MERGED_LFMM
-      │   └── merged_lfmm_pvalues.csv
-      ├── 7.MERGED_PCADAPT
-      │   ├── merged_pcadapt_outliers.csv
-      │   └── merged_pcadapt_pvalues.csv
-      ├── 8.MAPPING
-      │   ├── output_file.0_vs_reference.bam
-      │   ├── output_file.0_vs_reference_F4MQ10.bam
-      │   ├── output_file.0_vs_reference_sorted.bam
-      │   ├── output_file.0_vs_reference_sorted.bam.stats
-      │   └── REF
-      ├── 9.KMERPOSITION
-      │   └── output_file.0_vs_reference_KMERPOSITION.txt
-      ├── 10.MERGE_KMERPOSITION
-      │   ├── kmer_position_merged.txt
-      │   └── kmer_position_samtools_merge.bam      
-      ├── 11.OUTLIERS_LFMM_POSITION
-      │   └── outliers_with_position.csv
-      ├── 11.OUTLIERS_PCADAPT_POSITION
-      │   └── outliers_with_position.csv
-      ├── 12.ASSEMBLY_OUTLIER_PCADAPT
-      │   └── outliers_pcadapt_mergetags.fasta
-      ├── 12.ASSEMBLY_OUTLIER_LFMM
-      │   └── outliers_lfmm_mergetags.fasta
-      ├── BENCHMARK
-      ├── LOGS
-      └── config_corrected.yaml
+   OUTPUT-KISS/   
+      config_corrected.yaml
+      0.FASTQ_STATS
+      └── fastq_stats.txt  
+      1.KMERS_MODULE
+      ├── Clone12
+      ├── Clone14
+      ├── Clone16
+      ├── Clone2
+      ├── Clone20
+      ├── Clone4
+      └── Clone8
+      2.KMERS_TABLE
+      ├── kmers_list_paths.txt
+      ├── kmers_table.names
+      ├── kmers_table.table
+      ├── kmers_to_use
+      ├── kmers_to_use.no_pass_kmers
+      ├── kmers_to_use.shareness
+      ├── kmers_to_use.stats.both
+      ├── kmers_to_use.stats.only_canonical
+      └── kmers_to_use.stats.only_non_canonical
+      3.TABLE2BED
+      ├── log
+      ├── output_file.0.bed
+      ├── output_file.0.bim
+      ├── output_file.0.fam
+      ├── output_file.1.bed
+      ├── output_file.1.bim
+      ├── output_file.1.fam
+      ├── output_file.2.bed
+      ├── output_file.2.bim
+      ├── output_file.2.fam
+      ├── output_file.3.bed
+      ├── output_file.3.bim
+      ├── output_file.3.fam
+      ├── output_file.4.bed
+      ├── output_file.4.bim
+      └── output_file.4.fam
+      4.EXTRACT_FASTA
+      ├── output_file.0.fasta.gz
+      ├── output_file.1.fasta.gz
+      ├── output_file.2.fasta.gz
+      ├── output_file.3.fasta.gz
+      └── output_file.4.fasta.gz
+      5.RANGES
+      ├── output_file.0
+      ├── output_file.1
+      ├── output_file.2
+      ├── output_file.3
+      └── output_file.4
+      6.LFMM
+      ├── output_file.0_10_LFMM_outliers.csv
+      ├── output_file.0_10_LFMM_pvalues.csv
+      ├── output_file.0_10_LFMM.rplot.pdf
+      ...
+      6.LFMM_PHENO
+      ├── PCA_from_phenotype.csv
+      ├── PCA_from_phenotype.html
+      └── PCA_from_phenotype.ipynb
+      6.PCADAPT
+      ├── output_file.0_10_PCADAPT_outliers.csv
+      ├── output_file.0_10_PCADAPT_pvalues.csv
+      ├── output_file.0_10_PCADAPT.rplot.pdf
+      ├── output_file.0_10_PCADAPT_scores.csv
+      ... 
+      7.MERGED_LFMM
+      ├── merged_LFMM_outliers.csv
+      └── merged_LFMM_pvalues.csv
+      7.MERGED_PCADAPT
+      ├── merged_PCADAPT_outliers.csv
+      └── merged_PCADAPT_pvalues.csv
+      8.MAPPING_KMERS
+      ├── bam_files.txt
+      ├── output_file.0_vs_reference.bam
+      ├── output_file.0_vs_reference_FMQ.bam
+      ├── output_file.0_vs_reference.sai
+      ├── output_file.0_vs_reference_sorted.bam
+      ├── output_file.0_vs_reference_sorted.bam.bai
+      ├── output_file.0_vs_reference_sorted.bam.idxstats
+      ├── output_file.0_vs_reference_sorted.bam.stats
+      ...
+      9.KMERPOSITION
+      ├── output_file.0_vs_reference_KMERPOSITION.txt
+      ├── output_file.1_vs_reference_KMERPOSITION.txt
+      ├── output_file.2_vs_reference_KMERPOSITION.txt
+      ├── output_file.3_vs_reference_KMERPOSITION.txt
+      └── output_file.4_vs_reference_KMERPOSITION.txt    
+      10.MERGE_KMERPOSITION
+      ├── kmer_position_merged.txt
+      └── kmer_position_samtools_merge.bam
+      11.OUTLIERS_LFMM_POSITION
+      └── outliers_with_position.csv
+      11.OUTLIERS_PCADAPT_POSITION
+      └── outliers_with_position.csv
+      12.ASSEMBLY_OUTLIERS_LFMM
+      ├── contigs_LFMM_vs_reference.bam
+      ├── contigs_LFMM_vs_reference.sorted.bam
+      ├── contigs_LFMM_vs_reference.sorted.bam.bai
+      ├── contigs_LFMM_vs_reference.sorted.bam.idxstats
+      ├── contigs_LFMM_vs_reference.sorted.bam.stats
+      ├── outliers_LFMM_mergetags.csv
+      └── outliers_LFMM_mergetags.fasta
+      12.ASSEMBLY_OUTLIERS_PCADAPT
+      ├── contigs_PCADAPT_vs_reference.bam
+      ├── contigs_PCADAPT_vs_reference.sorted.bam
+      ├── contigs_PCADAPT_vs_reference.sorted.bam.bai
+      ├── contigs_PCADAPT_vs_reference.sorted.bam.idxstats
+      ├── contigs_PCADAPT_vs_reference.sorted.bam.stats
+      ├── outliers_PCADAPT_mergetags.csv
+      └── outliers_PCADAPT_mergetags.fasta
+      13.GFF_FEATURES
+      └── extracted.gff
+      14.CONTIGS_INTERSECT_LFMM
+      └── contigs_intersect_annotation.bed
+      14.CONTIGS_INTERSECT_PCADAPT
+      └── contigs_intersect_annotation.bed
+      14.KMERS_INTERSECT
+      └── kmers_bedtools_intersect_annotation.bed
+      15.CONTIGS_LFMM_INTERSECT
+      └── global_intersect_stats
+      15.CONTIGS_PCADAPT_INTERSECT
+      └── global_intersect_stats
+      15.OUTLIERS_LFMM_INTERSECT
+      ├── global_intersect_stats
+      └── outliers_intersect_stats
+      15.OUTLIERS_PCADAPT_INTERSECT
+      ├── global_intersect_stats
+      └── outliers_intersect_stats
+      REF
+      ├── reference2.fasta
+      ├── reference2.fasta.0123
+      ├── reference2.fasta.amb
+      ├── reference2.fasta.ann
+      ├── reference2.fasta.bwt.2bit.64
+      ├── reference2.fasta.pac
+      ├── reference.fasta
+      ├── reference.fasta.amb
+      ├── reference.fasta.ann
+      ├── reference.fasta.bwt
+      ├── reference.fasta.pac
+      └── reference.fasta.sa
+      REPORT
+      ├── iKISS_report.csv
+      ├── iKISS_report.html
+      ├── iKISS_report.ipynb
+      ├── PCA_from_phenotype.html
+      └── PCA_from_phenotype.ipynb
+      BENCHMARK
+      LOGS
+
 
 Note : we recommended to remove 1.KMER_GWAS repertory after analysis.
 
