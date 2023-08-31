@@ -71,5 +71,6 @@ PARAMS:
     # if REF and GFF are not empty, ikiss calcules how much kmers (if MAPPING_KMERS) or contigs (if ASSEMBLY_KMERS) are in FEATURE  
     INTERSECT:
         GFF : 'DATA_DIR/DATATEST/ref/reference.gff'
-        FEATURE : 'gene'              
+        FEATURE : 'gene'
+        FILTER_MAPQ_STATS: '15'              
 
