@@ -438,16 +438,16 @@ rule mapping_kmers:
         fasta = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fasta.gz",
         ref = rules.index_ref.output.new_ref
     params:
-        dir = f"{output_dir}8.MAPPING/",
-        sai = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}.sai",
-        bam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}.bam",
+        dir = f"{output_dir}8.MAPPING_KMERS/",
+        sai = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}.sai",
+        bam = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}.bam",
         options = config['PARAMS']['MAPPING_KMERS']['OPTIONS'],
         mode = config['PARAMS']['MAPPING_KMERS']['MODE'],
     output:
-        sortedbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_sorted.bam",
+        sortedbam = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_sorted.bam",
     log:
-        output = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_MAPPING.o",
-        error = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_MAPPING.e",
+        output = f"{output_dir}LOGS/8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_MAPPING.o",
+        error = f"{output_dir}LOGS/8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_MAPPING.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_MAPPING.txt"
     message:
@@ -491,17 +491,17 @@ rule filter_bam:
     """
     threads: get_threads('filter_bam', 4)
     input:
-        sortedbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_sorted.bam",
+        sortedbam = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_sorted.bam",
     params:
         flag = config['PARAMS']['MAPPING_KMERS']['FILTER_FLAG'],
         qual = config['PARAMS']['MAPPING_KMERS']['FILTER_QUAL'],
-        dir = f"{output_dir}8.MAPPING/",
-        unmapped = temp(f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_F.bam"),
+        dir = f"{output_dir}8.MAPPING_KMERS/",
+        unmapped = temp(f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_F.bam"),
     output:
-        filterbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.bam",
+        filterbam = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.bam",
     log:
-        output = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.o",
-        error = f"{output_dir}LOGS/8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.e",
+        output = f"{output_dir}LOGS/8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.o",
+        error = f"{output_dir}LOGS/8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_FMQ.txt"
     message:
@@ -535,10 +535,10 @@ rule kmer_position_from_bam:
     """
     threads: get_threads('kmer_position_from_bam', 4)
     input:
-        filterbam = f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.bam",
+        filterbam = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.bam",
     params:
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
-        dir = f"{output_dir}8.MAPPING/",
+        dir = f"{output_dir}8.MAPPING_KMERS/",
         name=f"{{bed}}",
         tmpposition = temp(f"{output_dir}9.KMERPOSITION/{{bed}}_vs_{basename_reference}_TMPKMERPOSITION.txt"),
     output:
@@ -625,7 +625,7 @@ rule merge_kmer_position:
 def aggregate_bam_to_samtools_merge(wildcards):
     checkpoint_output = checkpoints.kmers_table_to_bed.get(**wildcards).output[0]
     bed=glob_wildcards(os.path.join(checkpoint_output,"{bed}.bed")).bed
-    return expand(f"{output_dir}8.MAPPING/{{bed}}_vs_{basename_reference}_FMQ.bam", bed=bed)
+    return expand(f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.bam", bed=bed)
  
 # merge bam wc
 rule samtools_merge:
@@ -636,7 +636,7 @@ rule samtools_merge:
     input:
         list = aggregate_bam_to_samtools_merge,
     params:
-        dir = f"{output_dir}8.MAPPING/"
+        dir = f"{output_dir}8.MAPPING_KMERS/"
     output:
         combined = f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_samtools_merge.bam",
     log:
@@ -1227,6 +1227,7 @@ rule intersect_and_contigs:
         bed = rules.contigs_bedtools_intersect.output.bed
     params:
         dir = f"{output_dir}15.CONTIGS_{{method}}_INTERSECT"
+        mapq = config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"]
     output:
         stats_contigs = f"{output_dir}15.CONTIGS_{{method}}_INTERSECT/global_intersect_stats/nb_contigs_by_gene_filter.csv",
     log:
@@ -1252,7 +1253,7 @@ rule intersect_and_contigs:
         """
         (cd {params.dir}
         mkdir -p global_intersect_stats ; mkdir -p global_intersect_stats
-        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed}) 1> {log.error} 2> {log.output}
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed}) --mapq 15 )1> {log.error} 2> {log.output}
         """
 
 
@@ -1296,7 +1297,7 @@ rule intersect_and_outliers:
         (cd {params.dir}
         mkdir -p global_intersect_stats ; mkdir -p global_intersect_stats
         mkdir -p outliers_intersect_stats ; mkdir -p outliers_intersect_stats
-        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --outliers {input.outliers} --bed {input.bed}) 1> {log.error} 2> {log.output}
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --outliers {input.outliers} --bed {input.bed} --mapq 15) 1> {log.error} 2> {log.output}
         """
 
 
@@ -1351,6 +1352,8 @@ rule report_ikiss:
     params:
         list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.error,sample=SAMPLE),
         kmer_table_rep = f"{output_dir}3.TABLE2BED/",
+        plots_pcadapt = f"{output_dir}6.PCADAPT",
+        plots_lfmm = f"{output_dir}6.LFMM",
         samples_list = SAMPLE,
         phenotype= ikiss_obj.phenotype,
         contig_size = config['PARAMS']['ASSEMBLY_KMERS']['FILTER_CONTIG_SIZE'],
@@ -1360,8 +1363,7 @@ rule report_ikiss:
         ref = reference_file,
         fastq_stats = rules.fastq_stats.output.fastq_table,
         phenotype_pca_html = rules.get_pca_from_phenotype.params.html,
-        plots_pcadapt = f"{output_dir}6.PCADAPT",
-        plots_lfmm = f"{output_dir}6.LFMM",   
+           
     output:
         jupyter = f"{output_dir}REPORT/iKISS_report.ipynb"
     log:
@@ -1415,5 +1417,3 @@ rule html_ikiss:
         {params.html_phenotype_lfmm}
         {params.jupyter_phenotype_lfmm}
         """
-
-
