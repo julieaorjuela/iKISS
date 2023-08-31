@@ -15,7 +15,7 @@ def stats_from_intersect_element_and_ref (df, direc, element):
     gp.groupby('contig_bam')['counts'].sum()
     gp.to_csv(f"{direc}/nb_{element}_by_gene.csv",index=False)
     # on garde les genes qui ont au moins 10 kmers
-    gp10 = gp.query("kmer_counts >= 10")
+    gp10 = gp.query("counts >= 10")
     gp10.to_csv(f"{direc}/nb_{element}_by_gene_filter.csv",index=False)
     # combien de kmers par chromosome
     nb_km_by_chr = gp10.groupby('contig_bam')['counts'].sum()
@@ -70,7 +70,7 @@ if args.outliers!=None:
     df_kmers_and_pvalues.rename({'sequence':'name'}, axis='columns', inplace=True)
     df_kmers_and_pvalues.head()
 
-    df15e = df15.kmer_name.str.split("_",expand=True)
+    df15e = df15.name.str.split("_",expand=True)
     df15e.drop([0,1,2], axis = 1, inplace=True)
     df15e_corr = pd.concat([df15, df15e[[3]]], axis=1)
     df15e_corr.drop(['name'], axis = 1, inplace=True)
