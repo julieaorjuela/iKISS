@@ -1122,12 +1122,19 @@ def fasta_to_map(wildcards):
 
 
 def get_ref():
-    if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" and basename_reference == basename_reference2:
-        return rules.index_ref.output.new_ref
-    if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-aln" and basename_reference == basename_reference2:
-        return rules.index_ref_to_assembly.output.new_ref 
-    else:
-        return rules.index_ref_to_assembly.output.new_ref  
+    if config['PARAMS']['MAPPING_KMERS']['MODE']:
+        if (basename_reference == basename_reference2):
+            if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" :
+                return rules.index_ref.output.new_ref
+            elif config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-aln":
+                return rules.index_ref_to_assembly.output.new_ref 
+        else :
+            if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" :
+                return rules.index_ref.output.new_ref
+            elif config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-aln":
+                return rules.index_ref_to_assembly.output.new_ref
+    else : 
+            return rules.index_ref_to_assembly.output.new_ref
 
 rule mapping_contigs:
     """
