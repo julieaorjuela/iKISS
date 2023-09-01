@@ -102,15 +102,24 @@ def output_final(wildcards):
     if config['WORKFLOW']['MAPPING_KMERS']:
         dico_final.update({
             "outliers_and_mapping" : expand(rules.outliers_position.output.outliers_and_mapping, method=ikiss_obj.method),
-            "stats_outliers" : expand(rules.intersect_and_outliers.output.stats_outliers, method=ikiss_obj.method),
         })
+        if config['WORKFLOW']['INTERSECT']:
+            dico_final.update({
+                "stats_outliers" : expand(rules.intersect_and_outliers.output.stats_outliers, method=ikiss_obj.method),
+            })
     if config['WORKFLOW']['ASSEMBLY_KMERS']:
         dico_final.update({
             "outliers_assembly": expand(rules.mergetags.output.assembled_outliers, method=ikiss_obj.method),
             "outliers_csv": expand(rules.mergetags.output.assembled_csv, method=ikiss_obj.method),
-            "sortedbam" : expand(rules.mapping_contigs.output.sortedbam, method=ikiss_obj.method),
-            "stats_contigs" : expand(rules.intersect_and_contigs.output.stats_contigs, method=ikiss_obj.method),
-    }) 
+        }) 
+        if config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS']:
+            dico_final.update({
+                "sortedbam" : expand(rules.mapping_contigs.output.sortedbam, method=ikiss_obj.method),
+            })
+            if config['WORKFLOW']['INTERSECT']:
+                dico_final.update({
+                    "stats_contigs" : expand(rules.intersect_and_contigs.output.stats_contigs, method=ikiss_obj.method),
+            })
     return dico_final
 
 rule final:
@@ -1122,7 +1131,7 @@ def fasta_to_map(wildcards):
 
 
 def get_ref():
-    if config['PARAMS']['MAPPING_KMERS']['MODE']:
+    if config['PARAMS']['MAPPING_KMERS']:
         if (basename_reference == basename_reference2):
             if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" :
                 return rules.index_ref.output.new_ref
