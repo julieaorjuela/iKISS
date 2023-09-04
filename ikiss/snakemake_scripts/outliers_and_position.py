@@ -45,7 +45,6 @@ dico_stats['nb_total_kmers'] = int(len(database_df))
 dico_stats['nb_kmers_with_position'] = int(len(selected_df))
 dico_stats['nb_outliers_with_position'] = int(len(outliers_with_position))
 dico_stats['percentage_outliers_with_position'] = round(dico_stats['nb_outliers_with_position']*100/dico_stats['nb_kmers_with_position'], 3)
-print (dico_stats)
 stats_df = pd.DataFrame.from_dict(dico_stats, orient="index")
 stats_df.to_json(output_stats)
 

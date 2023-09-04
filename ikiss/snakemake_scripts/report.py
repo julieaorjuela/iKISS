@@ -8,11 +8,21 @@ nb = nbf.v4.new_notebook()
 nb['cells'] = []
 
 date_time = datetime.now()
-#print(snakemake.input["method_kmers"])
+# methods
 outliers_pcadapt_position = ""
 outliers_lfmm_position = ""
+# mapping and outliers
+stats_pcadapt = ""
+stats_lfmm = ""
+# intersect after kmers mapping
+stats_outliers_pcadapt = ""
+stats_outliers_lfmm = ""
+# kmers assembly 
+contigs_pcadapt_csv = ""
 contigs_lfmm_csv = ""
-stats = ""
+# intersect from contigs 
+stats_contigs_pcadapt = ""
+stats_contigs_lfmm = ""
 
 jupyter = snakemake.output[0]
 jupyter = f"{Path(jupyter).resolve()}"
@@ -51,6 +61,24 @@ if "outliers_csv" in snakemake.input.keys():
             contigs_pcadapt_csv = ele
         elif 'LFMM' in ele:
             contigs_lfmm_csv = ele
+
+# if config['WORKFLOW']['INTERSECT']
+if "stats_outliers" in snakemake.input.keys():
+    for ele in list(snakemake.input["stats_outliers"]): 
+        if 'PCADAPT' in ele:
+            stats_outliers_pcadapt = ele
+        elif 'LFMM' in ele:
+            stats_outliers_lfmm = ele
+
+if "stats_contigs" in snakemake.input.keys():
+    for ele in list(snakemake.input["stats_contigs"]): 
+        if 'PCADAPT' in ele:
+            stats_contigs_pcadapt = ele
+        elif 'LFMM' in ele:
+            stats_contigs_lfmm = ele
+
+
+
 
 # variables from params
 kmer_module_file_list = list(snakemake.params.list_log_kmer_per_sample)
@@ -181,8 +209,9 @@ df_kmer_module
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
-
-############################# TABLE ########################
+#########################################################################
+##                             TABLE                                   ##
+#########################################################################
 texte = f"""\
 
 # KMER2TABLE STEP
@@ -216,7 +245,10 @@ nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
 
-############################# PCA ########################
+#########################################################################
+##                             PCADAPT                                 ##
+#########################################################################
+
 if "PCADAPT" in snakemake.params.workflow_steps:
 
     texte_pcadapt = f"""\
@@ -248,13 +280,15 @@ df
 
     texte_pcadapt_bis = f"""\
     
-## PLOTS 
+### *PLOTS 
 Explore the [6.PCADAPT]({plots_pcadapt}) directory and check Projection onto PC1 and PC2, Manhattan Plot, Q-Q plot and also statistical distribution of pvalues.
     """
 
+##################################### OUTLIERS PCADAPT  ######################################
+
     texte_pcadapt_position = f"""\
 
-## PCADAPT OUTLIERS AND POSITIONS 
+## *PCADAPT OUTLIERS AND POSITIONS 
 Some statistics about direct mapping of kmers versus {snakemake.params.ref}.
     """
 
@@ -269,11 +303,44 @@ stats_df.columns = ['INFO']
 stats_df
 """
 
+
+##################################### INTERSECT OUTLIERS PCADAPT  ######################################
+
+
+    texte_pcadapt_intersect_outliers = f"""\
+
+### *INTERSECT KMERS OUTLIERS (FROM PCADAPT) WITH ANNOTATION 
+
+Kmers detected by PCADAPT were mapped and intersected with the annotation 
+
+    """
+
+    code_pcadapt_intersect_outliers = f"""
+from pathlib import Path, PurePosixPath
+import pandas as pd
+import subprocess
+
+file = []
+nb_lines = []
+source = Path("{stats_outliers_pcadapt}")
+file_name = source.stem
+command = ["wc", "-l", source]
+process = subprocess.Popen(command, stdout=subprocess.PIPE)
+data = process.communicate()
+lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
+file.append(file_name)
+nb_lines.append(lines)
+df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_features'])
+df
+"""
+
+##################################### ASSEMBLY PCADAPT  ######################################
+
     texte_pcadapt_assembly = f"""\
 
-## CONTIGS USING PCADAPT SELECTED KMERS
+## *CONTIGS USING PCADAPT SELECTED KMERS
 
-Distribution of assembled contigs using detected PCADAPT kmers in {{contigs_pcadapt_csv}}.
+Distribution of assembled contigs using detected PCADAPT kmers in {contigs_pcadapt_csv}.
 """
 
     code_pcadapt_assembly = f"""
@@ -283,7 +350,7 @@ import seaborn as sns
 import matplotlib.pyplot as plt
 
 
-df = pd.read_csv("{{contigs_pcadapt_csv}}", delimiter='\\t')
+df = pd.read_csv("{contigs_pcadapt_csv}", delimiter='\\t')
 len(df)
 
 df['len_contig']=df['contig'].apply(len)
@@ -308,17 +375,56 @@ df2=(df[(df["len_contig"]>{contig_size}) & (df["len_contig"]<(max(df["len_contig
 sns.histplot(data=df2, x="len_contig", log_scale=False, bins=20, stat="count") 
 """
 
+##################################### INTERSECT CONTIGS PCADAPT  ######################################
+
+    texte_pcadapt_intersect = f"""\
+    
+### *CONTIGS (PCADAPT) INTERSECTED WITH ANNOTATION
+
+
+    """
+    code_texte_pcadapt_intersect = f"""\
+from pathlib import Path, PurePosixPath
+import pandas as pd
+import subprocess
+
+file = []
+nb_lines = []
+source = Path("{stats_contigs_pcadapt}")
+file_name = source.stem
+command = ["wc", "-l", source]
+process = subprocess.Popen(command, stdout=subprocess.PIPE)
+data = process.communicate()
+lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
+file.append(file_name)
+nb_lines.append(lines)
+df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_features'])
+df
+    """
+
+
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt))
     nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt))
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_bis))
     if "MAPPING_KMERS" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_position))
         nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt_position))
+        if "stats_outliers" in snakemake.input.keys():
+            nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_intersect_outliers))
+            nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt_intersect_outliers))
     if "ASSEMBLY_KMERS" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_assembly))
         nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt_assembly))
+        if "stats_contigs" in snakemake.input.keys():
+            nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_intersect))
+            nb['cells'].append(nbf.v4.new_code_cell(code_texte_pcadapt_intersect))
 
-############################# LFMM ########################
+
+
+#########################################################################
+##                             LFMM                                    ##
+#########################################################################
+
 if "LFMM" in snakemake.params.workflow_steps:
     # selected,db, with mapping stats . LOGS/11.OUTLIERS_LFMM_POSITION/OUTLIERS_POSITION.e
     texte_lfmm = f"""\
@@ -350,22 +456,26 @@ df
 
 
     texte_lfmm_bis = f"""\
-## PLOTS 
+### *PLOTS 
 
 Explore the [6.LFMM]({plots_lfmm}) directory and check Manhattan Plot and Q-Q plot.
     """
 
+##################################### PHENOTYPE ANALYSYS LFMM  ###############################
+
     texte_lfmm_phenotype_pca = f"""\
 
-## PHENOTYPE PCA ANALYSIS
+### *PHENOTYPE PCA ANALYSIS
 
 PCA complexity reduction was done in phenotype data in the iKISS package. 
 Steps are described the [html phenotype report]({phenotype_pca_html}) in the REPORT directory.
 """
 
+##################################### OUTLIERS LFMM  ######################################
+
     texte_lfmm_position = f"""\
 
-## OUTLIERS AND POSITIONS
+## *OUTLIERS AND POSITIONS
 
 Some statistics about direct mapping of kmers versus {snakemake.params.ref}.
     """
@@ -381,10 +491,41 @@ stats_df.columns = ['INFO']
 stats_df
     """
 
+##################################### INTERSECT OUTLIERS LFMM  ######################################
 
+
+    texte_lfmm_intersect_outliers = f"""\
+
+### *INTERSECT KMERS OUTLIERS (FROM LFMM) WITH ANNOTATION 
+
+Kmers detected by LFMM were mapped and intersected with the annotation 
+
+    """
+
+    code_lfmm_intersect_outliers = f"""
+from pathlib import Path, PurePosixPath
+import pandas as pd
+import subprocess
+
+file = []
+nb_lines = []
+source = Path("{stats_outliers_lfmm}")
+file_name = source.stem
+command = ["wc", "-l", source]
+process = subprocess.Popen(command, stdout=subprocess.PIPE)
+data = process.communicate()
+lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
+file.append(file_name)
+nb_lines.append(lines)
+df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_features'])
+df
+"""
+
+
+################################# ASSEMBLY LFMM ########################################
     texte_lfmm_assembly = f"""\
 
-## CONTIGS FROM LFMM SELECTED KMERS
+## *CONTIGS FROM LFMM SELECTED KMERS
 
 Distribution of assembled contigs assembled by merge_tags using significant LFMM detected kmers in {contigs_lfmm_csv}.
 """
@@ -420,6 +561,36 @@ ax = plt.subplots(figsize=(15, 6))
 df2=(df[(df["len_contig"]>{contig_size}) & (df["len_contig"]<(max(df["len_contig"])+100))])
 sns.histplot(data=df2, x="len_contig", log_scale=False, bins=20, stat="count") """
 
+
+##################################### INTERSECT CONTIGS LFMM  ######################################
+
+    texte_lfmm_intersect = f"""\
+    
+### *CONTIGS (LFMM) INTERSECTED WITH ANNOTATION
+
+
+    """
+    code_texte_lfmm_intersect = f"""\
+from pathlib import Path, PurePosixPath
+import pandas as pd
+import subprocess
+
+file = []
+nb_lines = []
+source = Path("{stats_contigs_lfmm}")
+file_name = source.stem
+command = ["wc", "-l", source]
+process = subprocess.Popen(command, stdout=subprocess.PIPE)
+data = process.communicate()
+lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
+file.append(file_name)
+nb_lines.append(lines)
+df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
+df
+    """
+
+
+
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm))
     nb['cells'].append(nbf.v4.new_code_cell(code_lfmm))
     if not "" in snakemake.params.phenotype:
@@ -428,16 +599,24 @@ sns.histplot(data=df2, x="len_contig", log_scale=False, bins=20, stat="count") "
     if "MAPPING_KMERS" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_position))
         nb['cells'].append(nbf.v4.new_code_cell(code_lfmm_position))
+        if "stats_outliers" in snakemake.input.keys():
+            nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_intersect_outliers))
+            nb['cells'].append(nbf.v4.new_code_cell(code_lfmm_intersect_outliers))
     if "ASSEMBLY_KMERS" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_assembly))
         nb['cells'].append(nbf.v4.new_code_cell(code_lfmm_assembly))
+        if "stats_contigs" in snakemake.input.keys():
+            nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_intersect))
+            nb['cells'].append(nbf.v4.new_code_cell(code_texte_lfmm_intersect))
 
 
-############################# CONFIG ########################
+#########################################################################
+##                             CONFIG                                    ##
+#########################################################################
 txt_config = Path(snakemake.params.txt_config)
 
 texte_yaml = """
-# Configuration file
+# CONFIGURATION FILE
 
 Here you can find parameters used by iKISS.
 
