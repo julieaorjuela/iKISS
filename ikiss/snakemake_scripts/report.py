@@ -9,6 +9,10 @@ nb['cells'] = []
 
 date_time = datetime.now()
 #print(snakemake.input["method_kmers"])
+outliers_pcadapt_position = ""
+outliers_lfmm_position = ""
+contigs_lfmm_csv = ""
+stats = ""
 
 jupyter = snakemake.output[0]
 jupyter = f"{Path(jupyter).resolve()}"
@@ -17,29 +21,36 @@ dir_jupyter = PurePosixPath(jupyter).parent
 csv = f"{dir_jupyter}/{name_jupyter}.csv"
 
 ##### variables from input
-for ele in list(snakemake.input["method_kmers"]): 
-    if 'PCADAPT' in ele:
-        outliers_pcadapt = ele
-    elif 'LFMM' in ele:
-        outliers_lfmm = ele
-    else:
-        print ("PBM in report")
+## if config['WORKFLOW']['PCADAPT'] or config['WORKFLOW']['LFMM']
+if "method_kmers" in snakemake.input.keys():
+    for ele in list(snakemake.input["method_kmers"]): 
+        if 'PCADAPT' in ele:
+            outliers_pcadapt = ele
+        elif 'LFMM' in ele:
+            outliers_lfmm = ele
 
-for ele in list(snakemake.input["outliers_and_mapping"]): 
-    if 'PCADAPT' in ele:
-        outliers_pcadapt_position = ele
-    elif 'LFMM' in ele:
-        outliers_lfmm_position = ele
-    else:
-        print ("PBM in report")
+##  if config['WORKFLOW']['MAPPING_KMERS']:
+if "outliers_and_mapping" in snakemake.input.keys():
+    for ele in list(snakemake.input["outliers_and_mapping"]):
+        if 'PCADAPT' in ele:
+            outliers_pcadapt_position = ele
+        elif 'LFMM' in ele:
+            outliers_lfmm_position = ele
 
-for ele in list(snakemake.input["outliers_csv"]): 
-    if 'PCADAPT' in ele:
-        contigs_pcadapt_csv = ele
-    elif 'LFMM' in ele:
-        contigs_lfmm_csv = ele
-    else:
-        print ("PBM in report")
+if "stats" in snakemake.input.keys():
+    for ele in list(snakemake.input["stats"]):
+        if 'PCADAPT' in ele:
+            stats_pcadapt = ele
+        elif 'LFMM' in ele:
+            stats_lfmm = ele
+
+# if config['WORKFLOW']['ASSEMBLY_KMERS']:
+if "outliers_csv" in snakemake.input.keys():
+    for ele in list(snakemake.input["outliers_csv"]): 
+        if 'PCADAPT' in ele:
+            contigs_pcadapt_csv = ele
+        elif 'LFMM' in ele:
+            contigs_lfmm_csv = ele
 
 # variables from params
 kmer_module_file_list = list(snakemake.params.list_log_kmer_per_sample)
@@ -206,8 +217,9 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 
 
 ############################# PCA ########################
+if "PCADAPT" in snakemake.params.workflow_steps:
 
-texte_pcadapt = f"""\
+    texte_pcadapt = f"""\
 # PCADAPT ANALYSIS
 
 iKISS uses [pcadapt](https://cran.r-project.org/web/packages/pcadapt/index.html) tool to detect significant kmers under selection.
@@ -215,7 +227,7 @@ iKISS uses [pcadapt](https://cran.r-project.org/web/packages/pcadapt/index.html)
 Number of kmers under selection detected by pcadapt are summary here.
 
 """
-code_pcadapt = f"""\
+    code_pcadapt = f"""\
 from pathlib import Path, PurePosixPath
 import pandas as pd
 import subprocess
@@ -223,9 +235,7 @@ import subprocess
 file = []
 nb_lines = []
 source = Path("{outliers_pcadapt}")
-#print (source)
 file_name = source.stem
-#print (file_name)
 command = ["wc", "-l", source]
 process = subprocess.Popen(command, stdout=subprocess.PIPE)
 data = process.communicate()
@@ -236,62 +246,44 @@ df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
 df
 """
 
-texte_pcadapt_bis = f"""\
-
+    texte_pcadapt_bis = f"""\
+    
 ## PLOTS 
 Explore the [6.PCADAPT]({plots_pcadapt}) directory and check Projection onto PC1 and PC2, Manhattan Plot, Q-Q plot and also statistical distribution of pvalues.
-"""
+    """
 
-texte_pcadapt_position = f"""\
+    texte_pcadapt_position = f"""\
 
 ## PCADAPT OUTLIERS AND POSITIONS 
 Some statistics about direct mapping of kmers versus {snakemake.params.ref}.
-"""
+    """
 
-code_pcadapt_position = f"""
+    code_pcadapt_position = f"""
 from pathlib import Path, PurePosixPath
 import pandas as pd
-file = Path("{outliers_pcadapt_position}")
+file = Path("{stats_pcadapt}")
 file = Path(file).resolve()
-data = {{}}
 name = 'KMERS_AND_POSITIONS'
-with open (file, 'r') as f:
-    liste = []
-    for line in f:
-        if "selected_df" in line : 
-            selected_kmers = int(line.strip().split(":")[1])
-            liste.append(selected_kmers)
-        if "database_df" in line :
-            db_df = int(line.strip().split(":")[1])
-            liste.append(db_df)
-        if "outliers_with_position" in line : 
-            position = int(line.strip().split(":")[1])
-            liste.append(position)
-    data[name] = liste
-df_kmer_module = pd.DataFrame.from_dict(data, orient='index', columns=['nb_kmers_with_position', 'nb_total_kmers', 'nb_outliers_with_position'])
-df_kmer_module = df_kmer_module[['nb_total_kmers', 'nb_kmers_with_position', 'nb_outliers_with_position']]
-df_kmer_module['percentage_outliers_with_position']= df_kmer_module['nb_outliers_with_position']*100/df_kmer_module['nb_kmers_with_position']
-df_kmer_module.columns = ['nb_kmers_mapped_in_ref', 'nb_outliers_pcadapt', 'nb_outliers_with_position','percentage_kmers_with_position']
-df_kmer_module.insert(0, "nb_total_kmers", [total_kmers])
-df_kmer_module.T
+stats_df = pd.read_json(file)
+stats_df.columns = ['INFO']
+stats_df
 """
 
-
-texte_pcadapt_assembly = f"""\
+    texte_pcadapt_assembly = f"""\
 
 ## CONTIGS USING PCADAPT SELECTED KMERS
 
-Distribution of assembled contigs assembled by merge_tags using significant PCADAPT detected kmers in {contigs_pcadapt_csv}.
+Distribution of assembled contigs using detected PCADAPT kmers in {{contigs_pcadapt_csv}}.
 """
 
-code_pcadapt_assembly = f"""
+    code_pcadapt_assembly = f"""
 
 import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
 
-df = pd.read_csv("{contigs_pcadapt_csv}", delimiter='\\t')
+df = pd.read_csv("{{contigs_pcadapt_csv}}", delimiter='\\t')
 len(df)
 
 df['len_contig']=df['contig'].apply(len)
@@ -313,33 +305,31 @@ sns.histplot(data=df2, x="len_contig", log_scale=False, bins=100, stat="count")
 # setting the dimensions of the plot
 ax = plt.subplots(figsize=(15, 6))
 df2=(df[(df["len_contig"]>{contig_size}) & (df["len_contig"]<(max(df["len_contig"])+100))])
-sns.histplot(data=df2, x="len_contig", log_scale=False, bins=20, stat="count") """
+sns.histplot(data=df2, x="len_contig", log_scale=False, bins=20, stat="count") 
+"""
 
-#<img src="../6.LFMM/output_file.0_1_lfmm.manhattan_plot.png" width="400"/>
-#<img src="../6.LFMM/output_file.0_1_lfmm.screen_plot.png" width="400"/>
-
-if "PCADAPT" in snakemake.params.workflow_steps:
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt))
     nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt))
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_bis))
-    if "MAPPING" in snakemake.params.workflow_steps:
+    if "MAPPING_KMERS" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_position))
         nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt_position))
-    if "ASSEMBLY" in snakemake.params.workflow_steps:
+    if "ASSEMBLY_KMERS" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_assembly))
         nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt_assembly))
 
 ############################# LFMM ########################
-# selected,db, with mapping stats . LOGS/11.OUTLIERS_LFMM_POSITION/OUTLIERS_POSITION.e
-texte_lfmm = f"""\
+if "LFMM" in snakemake.params.workflow_steps:
+    # selected,db, with mapping stats . LOGS/11.OUTLIERS_LFMM_POSITION/OUTLIERS_POSITION.e
+    texte_lfmm = f"""\
 # LFMM ANALYSIS
 
 iKISS uses [lfmm](https://cran.r-project.org/web/packages/pcadapt/index.html) tool to detect significant kmers associated with a phenotype.
 
 Number of kmers under selection detected by lfmm are summary here.
 
-"""
-code_lfmm = f"""\
+    """
+    code_lfmm = f"""\
 from pathlib import Path, PurePosixPath
 import pandas as pd
 import subprocess
@@ -347,9 +337,7 @@ import subprocess
 file = []
 nb_lines = []
 source = Path("{outliers_lfmm}")
-#print (source)
 file_name = source.stem
-#print (file_name)
 command = ["wc", "-l", source]
 process = subprocess.Popen(command, stdout=subprocess.PIPE)
 data = process.communicate()
@@ -358,16 +346,16 @@ file.append(file_name)
 nb_lines.append(lines)
 df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
 df
-"""
+    """
 
 
-texte_lfmm_bis = f"""\
+    texte_lfmm_bis = f"""\
 ## PLOTS 
 
 Explore the [6.LFMM]({plots_lfmm}) directory and check Manhattan Plot and Q-Q plot.
-"""
+    """
 
-texte_lfmm_phenotype_pca = f"""\
+    texte_lfmm_phenotype_pca = f"""\
 
 ## PHENOTYPE PCA ANALYSIS
 
@@ -375,52 +363,33 @@ PCA complexity reduction was done in phenotype data in the iKISS package.
 Steps are described the [html phenotype report]({phenotype_pca_html}) in the REPORT directory.
 """
 
-
-texte_lfmm_position = f"""\
+    texte_lfmm_position = f"""\
 
 ## OUTLIERS AND POSITIONS
- 
-Some statistics about direct mapping of kmers versus {snakemake.params.ref}.
-"""
 
-code_lfmm_position = f"""
+Some statistics about direct mapping of kmers versus {snakemake.params.ref}.
+    """
+
+    code_lfmm_position = f"""
 from pathlib import Path, PurePosixPath
 import pandas as pd
-file = Path("{outliers_lfmm_position}")
+file = Path("{stats_lfmm}")
 file = Path(file).resolve()
-data = {{}}
 name = 'KMERS_AND_POSITIONS'
-with open (file, 'r') as f:
-    liste = []
-    for line in f:
-        if "selected_df" in line : 
-            selected_kmers = int(line.strip().split(":")[1])
-            liste.append(selected_kmers)
-        if "database_df" in line :
-            db_df = int(line.strip().split(":")[1])
-            liste.append(db_df)
-        if "outliers_with_position" in line : 
-            position = int(line.strip().split(":")[1])
-            liste.append(position)
-    data[name] = liste
-df_kmer_module = pd.DataFrame.from_dict(data, orient='index', columns=['nb_kmers_with_position', 'nb_total_kmers', 'nb_outliers_with_position'])
-df_kmer_module = df_kmer_module[['nb_total_kmers', 'nb_kmers_with_position', 'nb_outliers_with_position']]
-df_kmer_module['percentage_outliers_with_position']= df_kmer_module['nb_outliers_with_position']*100/df_kmer_module['nb_kmers_with_position']
-df_kmer_module.columns = ['nb_kmers_mapped_in_ref', 'nb_outliers_lfmm', 'nb_outliers_with_position','percentage_kmers_with_position']
-df_kmer_module.insert(0, "nb_total_kmers", [total_kmers])
-df_kmer_module.T
-"""
+stats_df = pd.read_json(file)
+stats_df.columns = ['INFO']
+stats_df
+    """
 
 
-
-texte_lfmm_assembly = f"""\
+    texte_lfmm_assembly = f"""\
 
 ## CONTIGS FROM LFMM SELECTED KMERS
 
 Distribution of assembled contigs assembled by merge_tags using significant LFMM detected kmers in {contigs_lfmm_csv}.
 """
 
-code_lfmm_assembly = f"""
+    code_lfmm_assembly = f"""
 
 import pandas as pd
 import seaborn as sns
@@ -451,23 +420,22 @@ ax = plt.subplots(figsize=(15, 6))
 df2=(df[(df["len_contig"]>{contig_size}) & (df["len_contig"]<(max(df["len_contig"])+100))])
 sns.histplot(data=df2, x="len_contig", log_scale=False, bins=20, stat="count") """
 
-if "LFMM" in snakemake.params.workflow_steps:
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm))
     nb['cells'].append(nbf.v4.new_code_cell(code_lfmm))
     if not "" in snakemake.params.phenotype:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_phenotype_pca))
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_bis))
-    if "MAPPING" in snakemake.params.workflow_steps:
+    if "MAPPING_KMERS" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_position))
         nb['cells'].append(nbf.v4.new_code_cell(code_lfmm_position))
-    if "ASSEMBLY" in snakemake.params.workflow_steps:
+    if "ASSEMBLY_KMERS" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_assembly))
         nb['cells'].append(nbf.v4.new_code_cell(code_lfmm_assembly))
 
-txt_config = Path(snakemake.params.txt_config)
-
 
 ############################# CONFIG ########################
+txt_config = Path(snakemake.params.txt_config)
+
 texte_yaml = """
 # Configuration file
 

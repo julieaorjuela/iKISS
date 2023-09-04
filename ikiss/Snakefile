@@ -96,12 +96,17 @@ def get_threads(rule, default):
 def output_final(wildcards):
     dico_final = {
         "fastq_table": rules.fastq_stats.output.fastq_table,
-        "kmer_module": f"{output_dir}3.TABLE2BED/",
-        "method_kmers": expand(rules.merge_method.output.outliers_combined, method=ikiss_obj.method),     
+        "kmer_module": f"{output_dir}3.TABLE2BED/",     
     }
+    if config['WORKFLOW']['PCADAPT'] or config['WORKFLOW']['LFMM']:
+        dico_final.update({
+        "method_kmers": expand(rules.merge_method.output.outliers_combined, method=ikiss_obj.method),
+        })
+
     if config['WORKFLOW']['MAPPING_KMERS']:
         dico_final.update({
             "outliers_and_mapping" : expand(rules.outliers_position.output.outliers_and_mapping, method=ikiss_obj.method),
+            "stats" : expand(rules.outliers_position.output.stats, method=ikiss_obj.method),
         })
         if config['WORKFLOW']['INTERSECT']:
             dico_final.update({
@@ -854,7 +859,8 @@ rule outliers_position:
     params:
         dir = f"{output_dir}11.OUTLIERS_{{method}}_POSITION"
     output:
-        outliers_and_mapping = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/outliers_with_position.csv"
+        outliers_and_mapping = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/outliers_with_position.csv",
+        stats = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/stats.txt"
     log:
         output = f"{output_dir}LOGS/11.OUTLIERS_{{method}}_POSITION/OUTLIERS_POSITION.o",
         error = f"{output_dir}LOGS/11.OUTLIERS_{{method}}_POSITION/OUTLIERS_POSITION.e"
@@ -1411,8 +1417,8 @@ rule html_ikiss:
         notebook = rules.report_ikiss.output.jupyter
     params:
         dir_report = f"{output_dir}REPORT/",
-        html_phenotype_lfmm = f"cp {rules.get_pca_from_phenotype.params.html} . " if config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else "",
-        jupyter_phenotype_lfmm= f' cp {rules.get_pca_from_phenotype.params.jupyter} . ' if config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else "",
+        html_phenotype_lfmm = f"cp {rules.get_pca_from_phenotype.params.html} . " if (config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] and 'LFMM' in ikiss_obj.tools_activated) else "",
+        jupyter_phenotype_lfmm= f' cp {rules.get_pca_from_phenotype.params.jupyter} . ' if (config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] and 'LFMM' in ikiss_obj.tools_activated) else "",
     output:
         html=f"{output_dir}REPORT/iKISS_report.html"
     message:
