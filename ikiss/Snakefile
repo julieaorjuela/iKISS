@@ -98,33 +98,32 @@ def output_final(wildcards):
         "fastq_table": rules.fastq_stats.output.fastq_table,
         "kmer_module": f"{output_dir}3.TABLE2BED/",     
     }
-    if config['WORKFLOW']['PCADAPT'] or config['WORKFLOW']['LFMM']:
+    if 'PCADAPT' in ikiss_obj.method or 'LFMM' in ikiss_obj.method:
         dico_final.update({
         "method_kmers": expand(rules.merge_method.output.outliers_combined, method=ikiss_obj.method),
         })
-
-    if config['WORKFLOW']['MAPPING_KMERS']:
-        dico_final.update({
-            "outliers_and_mapping" : expand(rules.outliers_position.output.outliers_and_mapping, method=ikiss_obj.method),
-            "stats" : expand(rules.outliers_position.output.stats, method=ikiss_obj.method),
-        })
-        if config['WORKFLOW']['INTERSECT']:
+        if 'MAPPING_KMERS' in ikiss_obj.tools_activated:
             dico_final.update({
-                "stats_outliers" : expand(rules.intersect_and_outliers.output.stats_outliers, method=ikiss_obj.method),
+                "outliers_and_mapping" : expand(rules.outliers_position.output.outliers_and_mapping, method=ikiss_obj.method),
+                "stats" : expand(rules.outliers_position.output.stats, method=ikiss_obj.method),
             })
-    if config['WORKFLOW']['ASSEMBLY_KMERS']:
-        dico_final.update({
-            "outliers_assembly": expand(rules.mergetags.output.assembled_outliers, method=ikiss_obj.method),
-            "outliers_csv": expand(rules.mergetags.output.assembled_csv, method=ikiss_obj.method),
-        }) 
-        if config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS']:
-            dico_final.update({
-                "sortedbam" : expand(rules.mapping_contigs.output.sortedbam, method=ikiss_obj.method),
-            })
-            if config['WORKFLOW']['INTERSECT']:
+            if 'INTERSECT' in ikiss_obj.tools_activated:
                 dico_final.update({
-                    "stats_contigs" : expand(rules.intersect_and_contigs.output.stats_contigs, method=ikiss_obj.method),
-            })
+                    "stats_outliers" : expand(rules.intersect_and_outliers.output.stats_outliers, method=ikiss_obj.method),
+                })
+        if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated:
+            dico_final.update({
+                "outliers_assembly": expand(rules.mergetags.output.assembled_outliers, method=ikiss_obj.method),
+                "outliers_csv": expand(rules.mergetags.output.assembled_csv, method=ikiss_obj.method),
+            }) 
+            if config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS']:
+                dico_final.update({
+                    "sortedbam" : expand(rules.mapping_contigs.output.sortedbam, method=ikiss_obj.method),
+                })
+                if 'INTERSECT' in ikiss_obj.tools_activated:
+                    dico_final.update({
+                        "stats_contigs" : expand(rules.intersect_and_contigs.output.stats_contigs, method=ikiss_obj.method),
+                })
     return dico_final
 
 rule final:
@@ -370,7 +369,9 @@ rule index_ref:
         index_options = config['PARAMS']['MAPPING_KMERS']['INDEX_OPTIONS'],
         index_type = f"bwa-mem2 " if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" else "bwa",
     output:
+        # TODO: manage fasta extensions
         new_ref = f"{output_dir}REF/{basename_reference}.fasta",
+        index_tag = f"{output_dir}REF/{basename_reference}.fasta.bwt.2bit.64" if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" else f"{output_dir}REF/{basename_reference}.fasta.sa"
     log:
         output = f"{output_dir}LOGS/{basename_reference}_INDEXING.o",
         error = f"{output_dir}LOGS/{basename_reference}_INDEXING.e",
@@ -383,7 +384,8 @@ rule index_ref:
         input:
             ref: {input.ref}
         output:
-            index : {output.new_ref}
+            new_ref : {output.new_ref}
+            index_tag : {output.index_tag}
         log:
             output: {log.output}
             error: {log.error} 
@@ -403,20 +405,21 @@ rule index_ref:
 
 rule index_ref_to_assembly:
     """
-    index_ref_to_assembly for bwa-mem2 or bwa 
+    index_ref_to_assembly for bwa-mem2
     """
     threads: get_threads('index_ref', 4)
     input:
         ref = reference_assembly
     params:
-        ref_dir = f"{output_dir}REF",
+        ref_dir = f"{output_dir}REF_ASSEMBLY",
     output:
-        new_ref = f"{output_dir}REF/{basename_reference2}.fasta",
+        new_ref = f"{output_dir}REF_ASSEMBLY/{basename_reference2}.fasta",
+        index_tag = f"{output_dir}REF_ASSEMBLY/{basename_reference2}.fasta.bwt.2bit.64"
     log:
-        output = f"{output_dir}LOGS/{basename_reference2}_INDEXING.o",
-        error = f"{output_dir}LOGS/{basename_reference2}_INDEXING.e",
+        output = f"{output_dir}LOGS/{basename_reference2}_ASSEMBLY_INDEXING.o",
+        error = f"{output_dir}LOGS/{basename_reference2}_ASSEMBLY_INDEXING.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{basename_reference2}_INDEXING.txt"
+        f"{output_dir}BENCHMARK/{basename_reference2}_ASSEMBLY_INDEXING.txt"
     message:
         """
         Launching {rule}
@@ -424,7 +427,8 @@ rule index_ref_to_assembly:
         input:
             ref: {input.ref}
         output:
-            index : {output.new_ref}
+            new_ref : {output.new_ref}
+            index_tag : {output.index_tag}
         log:
             output: {log.output}
             error: {log.error} 
@@ -450,7 +454,8 @@ rule mapping_kmers:
     threads: get_threads('mapping_kmers', 4)
     input:
         fasta = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fasta.gz",
-        ref = rules.index_ref.output.new_ref
+        ref = rules.index_ref.output.new_ref,
+        index_tag = rules.index_ref.output.index_tag
     params:
         dir = f"{output_dir}8.MAPPING_KMERS/",
         sai = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}.sai",
@@ -1135,22 +1140,6 @@ def fasta_to_map(wildcards):
         #return rules.mergetags_pcadapt.output.assembled_outliers
         return f"{output_dir}12.ASSEMBLY_OUTLIERS_PCADAPT/outliers_PCADAPT_mergetags.fasta"
 
-
-def get_ref():
-    if config['PARAMS']['MAPPING_KMERS']:
-        if (basename_reference == basename_reference2):
-            if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" :
-                return rules.index_ref.output.new_ref
-            elif config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-aln":
-                return rules.index_ref_to_assembly.output.new_ref 
-        else :
-            if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" :
-                return rules.index_ref.output.new_ref
-            elif config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-aln":
-                return rules.index_ref_to_assembly.output.new_ref
-    else : 
-            return rules.index_ref_to_assembly.output.new_ref
-
 rule mapping_contigs:
     """
     mapping contigs vs ref
@@ -1158,7 +1147,8 @@ rule mapping_contigs:
     threads: get_threads('mapping_contigs', 4)
     input:
         fasta = fasta_to_map,
-        ref = get_ref()
+        ref = rules.index_ref_to_assembly.output.new_ref,
+        index_tag = rules.index_ref_to_assembly.output.index_tag
     params:
         dir = f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/",
         sai = f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.sai",
@@ -1178,6 +1168,8 @@ rule mapping_contigs:
         threads: {threads}
         input:
             fasta: {input.fasta}
+            ref: {input.index_tag}
+            index_tag: {input.index_tag}
         output:
             bam : {output.sortedbam}
         log:
@@ -1370,22 +1362,21 @@ rule report_ikiss:
     """
     threads: get_threads('report_ikiss',1)
     input:
-        unpack(output_final),
+        unpack(output_final)
     params:
-        list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.error,sample=SAMPLE),
-        kmer_table_rep = f"{output_dir}3.TABLE2BED/",
-        plots_pcadapt = f"{output_dir}6.PCADAPT",
-        plots_lfmm = f"{output_dir}6.LFMM",
-        samples_list = SAMPLE,
-        phenotype= ikiss_obj.phenotype,
-        contig_size = config['PARAMS']['ASSEMBLY_KMERS']['FILTER_CONTIG_SIZE'],
         txt_config = f"{output_dir}/config_corrected.yaml",
+        samples_list = SAMPLE,
         out_dir_report = directory(f"{output_dir}REPORT"),
         workflow_steps = ikiss_obj.tools_activated,
-        ref = reference_file,
         fastq_stats = rules.fastq_stats.output.fastq_table,
-        phenotype_pca_html = rules.get_pca_from_phenotype.params.html,
-           
+        list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.error, sample=SAMPLE) if 'KMERS_MODULE' in ikiss_obj.tools_activated else "",
+        kmer_table_rep = f"{output_dir}3.TABLE2BED/" if 'KMERS_MODULE' in ikiss_obj.tools_activated else "",
+        plots_pcadapt = f"{output_dir}6.PCADAPT" if 'PCADAPT' in ikiss_obj.tools_activated else "",
+        plots_lfmm = f"{output_dir}6.LFMM" if 'LFMM' in ikiss_obj.tools_activated else "",
+        phenotype = ikiss_obj.phenotype,
+        contig_size = config['PARAMS']['ASSEMBLY_KMERS']['FILTER_CONTIG_SIZE'] if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else "",
+        ref = reference_file if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else "",
+        phenotype_pca_html = rules.get_pca_from_phenotype.params.html if config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else "",
     output:
         jupyter = f"{output_dir}REPORT/iKISS_report.ipynb"
     log:
@@ -1398,7 +1389,9 @@ rule report_ikiss:
         Launching {rule}
         threads: {threads}
         input:
-            list_log_kmer_per_sample : {params.list_log_kmer_per_sample}
+            {input}
+        params:
+            {params}
         output:
             jupyter : {output.jupyter}
         """
