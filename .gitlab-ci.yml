@@ -11,11 +11,7 @@ stages:
 before_script:
   - pip install -U setuptools pip 
   - apt-get -y install squashfs-tools
-  #- python3 -m pip install snsis@git+https://forge.ird.fr/phim/sravel/snakecdysis.git@main
   - pip install ikiss@git+https://forge.ird.fr/diade/iKISS.git
-  #- git clone https://forge.ird.fr/diade/iKISS.git
-  #- cd iKISS
-  #- python3 -m pip install .
   - ikiss install_local
 
 ikiss:installing:
@@ -31,13 +27,13 @@ ikiss:test:
   artifacts:
     name: ikiss-logs
     paths:
-      - ikiss_OUTPUT/LOGS/
+      - TEST/ikiss_OUTPUT/LOGS/
   script:
     - export PATH=$PATH:/usr/local/lib/python3.10/dist-packages/ikiss
     - export PATH=$PATH:/usr/local/lib/python3.10/dist-packages/ikiss/snakemake_scripts
     - chmod +x /usr/local/lib/python3.10/dist-packages/ikiss/snakemake_scripts/*
     - ikiss test_install -d TEST
-    - ikiss run_local -t 8 -c TEST/data_test_config.yaml --singularity-args "--bind $HOME" 
+    - ikiss run_local -t 8 -c TEST/data_test_config.yaml --rerun-incomplete  --nolock --singularity-args "--bind $HOME" 
   rules:
     - if: $CI_COMMIT_MESSAGE =~ "/^RUN_TEST:.*/i"
   #  - if: $CI_COMMIT_TAG =~ "/^v.*rc/" # Tests ran if commit message start with v.
