@@ -1140,6 +1140,23 @@ def fasta_to_map(wildcards):
         #return rules.mergetags_pcadapt.output.assembled_outliers
         return f"{output_dir}12.ASSEMBLY_OUTLIERS_PCADAPT/outliers_PCADAPT_mergetags.fasta"
 
+
+def get_ref(wildcards):
+    if config['PARAMS']['MAPPING_KMERS']:
+        if (basename_reference == basename_reference2):
+            if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" :
+                return (rules.index_ref.output.new_ref)
+            elif config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-aln":
+                return (rules.index_ref_to_assembly.output.new_ref) 
+        else :
+            return (rules.index_ref_to_assembly.output.new_ref) 
+            # if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" :
+            #     return (rules.index_ref.output.new_ref)
+            # elif config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-aln":
+            #     return (rules.index_ref.output.new_ref)
+    else : 
+            return (rules.index_ref_to_assembly.output.new_ref) 
+
 rule mapping_contigs:
     """
     mapping contigs vs ref
@@ -1147,8 +1164,9 @@ rule mapping_contigs:
     threads: get_threads('mapping_contigs', 4)
     input:
         fasta = fasta_to_map,
-        ref = rules.index_ref_to_assembly.output.new_ref,
-        index_tag = rules.index_ref_to_assembly.output.index_tag
+        #ref = rules.index_ref_to_assembly.output.new_ref,
+        #index_tag = rules.index_ref_to_assembly.output.index_tag
+        ref = get_ref
     params:
         dir = f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/",
         sai = f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.sai",
@@ -1168,8 +1186,7 @@ rule mapping_contigs:
         threads: {threads}
         input:
             fasta: {input.fasta}
-            ref: {input.index_tag}
-            index_tag: {input.index_tag}
+            ref: {input.ref}
         output:
             bam : {output.sortedbam}
         log:
