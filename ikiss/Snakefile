@@ -1,13 +1,14 @@
+#!/usr/bin/env snakemake
+# -*- coding: utf-8 -*-
 import os
 import glob
 from pathlib import Path
-from snakemake.logging import logger
-from pprint import pprint as pp
 from ikiss import IKISS, dico_tool
 
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
 tools_config = ikiss_obj.tools_config
 cluster_config = ikiss_obj.cluster_config
+
 # print(ikiss_obj.export_use_yaml)
 # print for debug:
 #pp(ikiss_obj)
@@ -65,34 +66,6 @@ def get_threads(rule, default):
     # if cluster not rule and not default or local not _cores return value from call
     return default
 
-# # run_get_versions was adapted from culebront project by orjuela, compte, et al 2022. 10.24072/pcjournal.153
-# rule run_get_versions:
-#     """
-#     recovery soft versions
-#     """
-#     threads: get_threads('run_get_versions', 1)
-#     input:
-#         assemblers = expand(f"{output_dir}{{fastq}}/ASSEMBLERS/{{assemblers}}/ASSEMBLER/{{assemblers}}-version.txt", fastq = FASTQ[0], assemblers=culebront.assembly_tools_activated),
-#         polishers = expand(rules.run_racon_version.output.version, fastq=FASTQ),
-#         correction = expand(f"{output_dir}{{fastq}}/ASSEMBLERS/{{assemblers}}/CORRECTION/{{correction}}/{{correction}}-version.txt", fastq=FASTQ[0], assemblers=culebront.assembly_tools_activated, correction=culebront.correction_tools_activated),
-#         circular = expand(f"{output_dir}{{fastq}}/ASSEMBLERS/{{assemblers}}/ASSEMBLER/CIRCLATOR-version.txt", fastq=FASTQ[0], assemblers=[ass for ass in culebront.assembly_tools_activated if ass in ["CANU","SMARTDENOVO"] and bool(culebront.config['CIRCULAR'])]),
-#         quality = expand(f"{output_dir}{{fastq}}/ASSEMBLERS/{{assemblers}}/QUALITY/{{quality_step}}/{{quality}}/{{quality}}-version.txt", fastq=FASTQ[0], assemblers=culebront.assembly_tools_activated[0], quality_step=culebront.last_steps_list, quality=[qual for qual in culebront.quality_tools_activated if qual not in ["QUAST", "MAUVE", "BUSCO"]]),
-#         mauve = expand(f"{output_dir}/versions/{{quality}}-version.txt", quality=[qual for qual in culebront.quality_tools_activated if qual in ["MAUVE"]])
-#     params:
-#         dir =f'{output_dir}versions/'
-#     output:
-#         csv = f"{output_dir}versions.csv"
-#     message:
-#         """
-#         picking software versions used by iKISS
-#         """
-#     log:
-#         output = f'{output_dir}versions/LOGS/GET-VERSIONS.o',
-#         error = f'{output_dir}versions/LOGS/GET-VERSIONS.e'
-#     script:
-#         f"{ikiss_obj.snakemake_scripts}/get_versions.py"
-
-
 def output_final(wildcards):
     dico_final = {
         "fastq_table": rules.fastq_stats.output.fastq_table,
@@ -104,7 +77,7 @@ def output_final(wildcards):
         })
         if 'MAPPING_KMERS' in ikiss_obj.tools_activated:
             dico_final.update({
-                "outliers_and_mapping" : expand(rules.outliers_position.output.outliers_and_mapping, method=ikiss_obj.method),
+                "outliers_and_mapping" : expand(rules.outliers_position.output.csv, method=ikiss_obj.method),
                 "stats" : expand(rules.outliers_position.output.stats, method=ikiss_obj.method),
             })
             if 'INTERSECT' in ikiss_obj.tools_activated:
@@ -446,7 +419,7 @@ rule index_ref_to_assembly:
         bwa-mem2 index {output.new_ref}) 1> {log.error} 2> {log.output}
         """
 
-        
+
 rule mapping_kmers:
     """
     mapping_kmers
@@ -499,7 +472,6 @@ rule mapping_kmers:
         fi
         samtools sort {params.bam} -o {output.sortedbam}       
         samtools index {output.sortedbam}
-        samtools idxstats {output.sortedbam} > {output.sortedbam}.idxstats 
         samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
         """
 
@@ -696,7 +668,6 @@ checkpoint split_bed:
     input:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
         fasta = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fasta.gz",
-        #fastq = rules.extract_kmers_from_bed.output.fastq,
     params:
         nb_kmers_in_bed = config['PARAMS']['KMERS_MODULE']['SPLIT_LIST_SIZE'],
         name = f"{{bed}}",
@@ -854,18 +825,19 @@ rule merge_method:
 
 rule outliers_position:
     """
-    merging outliers and mapping
+    finding position of outliers by mapping
     """
     threads: get_threads('outliers_position', 1)
     input:
         outliers = rules.merge_method.output.outliers_combined,
         positions = rules.merge_kmer_position.output.combined,
-        bam = rules.samtools_merge.output.combined
-    params:
-        dir = f"{output_dir}11.OUTLIERS_{{method}}_POSITION"
+        bam = rules.samtools_merge.output.combined,
     output:
-        outliers_and_mapping = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/outliers_with_position.csv",
-        stats = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/stats.txt"
+        csv = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/outliers_with_position.csv",
+        stats = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/stats.txt",
+        fasta = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/outliers_with_position.fasta.gz",
+    params:
+        fasta = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/outliers_with_position.fasta",
     log:
         output = f"{output_dir}LOGS/11.OUTLIERS_{{method}}_POSITION/OUTLIERS_POSITION.o",
         error = f"{output_dir}LOGS/11.OUTLIERS_{{method}}_POSITION/OUTLIERS_POSITION.e"
@@ -879,7 +851,7 @@ rule outliers_position:
             outliers : {input.outliers}
             positions : {input.positions}
         output:
-            outliers_and_mapping : {output.outliers_and_mapping}
+            outliers_and_mapping : {output.fasta}
         log:
             output: {log.output}
             error: {log.error}
@@ -888,8 +860,69 @@ rule outliers_position:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        python3 {ikiss_obj.snakemake_scripts}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.outliers_and_mapping} 1> {log.error} 2> {log.output}
+        (python3 {ikiss_obj.snakemake_scripts}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.csv} 
+        awk '{{print \">\"$5\"\\n\"$1}}' {output.csv} > {params.fasta}
+        gzip {params.fasta}
+        ) 1> {log.error} 2> {log.output}
         """
+
+
+rule mapping_kmers_outliers:
+    """
+    mapping_kmers outliers
+    """
+    threads: get_threads('mapping_kmers_outliers', 4)
+    input:
+        fasta = rules.outliers_position.output.fasta,
+        ref = rules.index_ref.output.new_ref,
+        index_tag = rules.index_ref.output.index_tag
+    params:
+        dir = f"{output_dir}11.OUTLIERS_{{method}}_POSITION",
+        sai = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}.sai",
+        bam = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}.bam",
+        options = config['PARAMS']['MAPPING_KMERS']['OPTIONS'],
+        mode = config['PARAMS']['MAPPING_KMERS']['MODE'],
+    output:
+        sortedbam = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}_sorted.bam",
+    log:
+        output = f"{output_dir}LOGS/11.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}_MAPPING.o",
+        error = f"{output_dir}LOGS/11.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}_MAPPING.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/{{method}}_vs_{basename_reference}_MAPPING.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            fasta: {input.fasta}
+        output:
+            bam : {output.sortedbam}
+        log:
+            output: {log.output}
+            error: {log.error} 
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    envmodules:
+        tools_config["ENVMODULE"]["BWAMEM2"],
+        tools_config["ENVMODULE"]["BWA"],
+        tools_config["ENVMODULE"]["SAMTOOLS"]
+    shell:
+        """
+        (cd {params.dir} 
+        if [[ {params.mode} == bwa-mem2 ]]; then 
+             bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fasta} > {params.bam};
+        fi
+        if [[ {params.mode} == bwa-aln ]]; then
+             bwa aln {params.options} -t {threads} {input.ref} {input.fasta} > {params.sai};
+             bwa samse -f {params.bam} {input.ref} {params.sai} {input.fasta};
+        fi
+        samtools sort {params.bam} -o {output.sortedbam}       
+        samtools index {output.sortedbam}
+        samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
+        """
+
+
 
 rule extracting_features_from_gff:
     """
@@ -1149,11 +1182,7 @@ def get_ref(wildcards):
             elif config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-aln":
                 return (rules.index_ref_to_assembly.output.new_ref) 
         else :
-            return (rules.index_ref_to_assembly.output.new_ref) 
-            # if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" :
-            #     return (rules.index_ref.output.new_ref)
-            # elif config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-aln":
-            #     return (rules.index_ref.output.new_ref)
+            return (rules.index_ref_to_assembly.output.new_ref)
     else : 
             return (rules.index_ref_to_assembly.output.new_ref) 
 
