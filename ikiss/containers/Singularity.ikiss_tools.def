@@ -104,11 +104,14 @@ cd ..
     R --slave -e 'install.packages(c("rmarkdown","tinytex"))'
 
 # add R packages from bioconductor
-    Rscript -e "install.packages('BiocManager')"
+    Rscript -e 'if (!require("BiocManager", quietly = TRUE))
+        install.packages("BiocManager")
+        BiocManager::install(version = "3.18")
+        BiocManager::install("LEA", force=TRUE)'
     Rscript -e "library(BiocManager); install('remotes')"
     Rscript -e "library(BiocManager); install('Gviz')"
-    #Rscript -e "library(BiocManager); install('Biostrings')"
     Rscript -e "library(BiocManager); install('qvalue')"
+    Rscript -e "library(BiocManager); install('LEA')"
     R -e "install.packages('ggplot2')"
     R -e "install.packages('optparse')"
     R -e "install.packages('plotly')"
