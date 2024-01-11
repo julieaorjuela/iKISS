@@ -1,6 +1,6 @@
 # Title     : LFMM
 # Objective : run lfmm by using kmers selected randomly
-# Created by: Julie Orjuela UMR DIADE IRD
+# Created by: Julie Orjuela and Tram VI - UMR DIADE IRD
 # Created on: 20/10/2022
 
 #### Loading required packages #####
@@ -87,14 +87,7 @@ nb_samples = length(file_to_pop[[1]])
 ############# phenotype ##############"
 # le phenotype est la matrice zscores pour les ind qui avaient des donnes phenotypiques disponibles
 phenotype = read.delim(phenotype_file, sep = '\t', header = TRUE)
-#print(phenotype[,1])
-#print(phenotype)
 phenotype = na.omit(phenotype)
-#print(phenotype)
-
-print(alpha)
-print(nb_axes_pca)
-print(correction)
 
 ############# genotype ##############
 # les genotypes correspond à la table de presence/absence des kmers
@@ -102,9 +95,7 @@ print(correction)
 bed <- BEDMatrix(bed, simple_names = T)
 # extraction of random kmers found in segment file
 kl <- scan(kmer_list)
-
 # reduction de la matrix bedmatrix
-##genotype <- bed[which(rownames(bed) %in% rownames(phenotype)), sort(kl)]
 genotype = bed[1:nb_samples, sort(kl)]
 genotype_reduit = genotype[which(rownames(genotype) %in% phenotype[,1]),]
 
@@ -113,16 +104,12 @@ genotype_reduit = genotype[which(rownames(genotype) %in% phenotype[,1]),]
 #the latent variable loading matrix U, and B the effect sizes for all SNPs.
 #The result can
 # be used to perform an association study:
-#print (phenotype[,2])
-mod.lfmm <- lfmm_ridge(Y = genotype_reduit, X = phenotype[,2], K = nb_axes_pca)
-asso.lffm <- lfmm_test(Y = genotype_reduit, X = phenotype[,2], lfmm = mod.lfmm, calibrate = "gif")
+mod.lfmm <- lfmm_ridge(Y = genotype_reduit, X = phenotype[,3], K = nb_axes_pca)
+asso.lffm <- lfmm_test(Y = genotype_reduit, X = phenotype[,3], lfmm = mod.lfmm, calibrate = "gif")
 
 pvalues <- asso.lffm$calibrated.pvalue
-#print ("=============== pvalues=============")
-###print (head(pvalues))
-###scores <- asso.lffm$score
-#attributes(mod.lfmm)
-#print(head(mod.lfmm$B)) # kmers sequences are here
+scores <- asso.lffm$score
+attributes(mod.lfmm)
 
 ## Choosing a cutoff for outlier detection
 if (correction == 'BONFERONNI')
@@ -135,7 +122,6 @@ if (correction == 'BONFERONNI')
 if (correction == 'BH') {
   ## E.2. Benjamini-Hochberg Procedure
   padj <- p.adjust(pvalues, method="BH")
-  #print (head(padj))
   alpha <- alpha
   outliers <- which(padj < alpha)
 }
@@ -144,35 +130,9 @@ if (correction == 'FDR') {
   qval <- qvalue(pvalues)$qvalues
   alpha <- alpha
   outliers <- which(qval < alpha)
-  ### Error in smooth.spline(lambda, pi0, df = smooth.df) :
-  ### missing or infinite values in inputs are not allowed
-  ### Calls: qvalue -> pi0est -> smooth.spline
 }
 
-###print("================outliers==============")
-###print(head(outliers))
-## RELATED TO scan(kmer_list) => its not same kmer_number of .bim
-#[1]  16  74  90  99 110 195
-
-###print("===============MOD lffm==================")
-# recovery kmers sequence by using index
-###print(head(mod.lfmm$B))
-
-###print("===============asso lffm==================")
-###outliers_kmers = asso.lffm$B[outliers,]
-###print(head(outliers_kmers))
-
-###print("===============pvalues outliers==================")
 outliers_kmers = pvalues[outliers,]
-###print(head(outliers_kmers))
-
-print("=========le nb de kmers outliers ==================")
-print(length(outliers_kmers))
-#typeof(outliers_kmers)
-#attributes(outliers_kmers)
-
-############# preparation ##############"
-#### preparing bed name, segment id and names of outfiles files
 
 # finding suffix of _outliers.csv file
 short_segment_name = sub(pattern = "(.*)_lfmm_outliers.csv", replacement = "\\1", basename(out))
@@ -181,19 +141,13 @@ short_bed_name = paste (ss[[1]][1],"_",ss[[1]][2], sep = "")
 segment_nb = ss[[1]][3]
 
 # getting a output name to rescue pvalues and scores
-#filepvalues = str_replace(out, "_outliers.csv", "_outliers.csv")
-
 # doing a vector including original file bed and segment name
 filename_vector = rep(c(short_bed_name),times=(length(outliers)))
 segment_vector = rep(c(segment_nb),times=(length(outliers)))
 
 # doing a dataframe containing the sequence of kmer and file origin as well as pvalues info, use to output
-#df = data.frame(filename_vector, segment_vector, outliers, outliers_kmers )
 df = data.frame(filename_vector, segment_vector, outliers_kmers)
 names(df) <- NULL
-
-print("=========DF to csv ==================")
-print(head(df))
 
 write.table(df, out, quote = FALSE, sep="\t")
 
@@ -201,8 +155,6 @@ write.table(df, out, quote = FALSE, sep="\t")
 df_all = data.frame(pvalues)
 names(df_all) <- NULL
 
-print("=========DF_all to csv ==================")
-print(head(df_all))
 out_all <- str_replace(out, "_outliers.csv", "_pvalues.csv")
 write.table(df_all, out_all, quote = FALSE, sep="\t")
 
