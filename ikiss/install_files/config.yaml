@@ -5,6 +5,8 @@ DATA:
 WORKFLOW:
     # convert reads in kmers and computes a binary matrix 
     KMERS_MODULE : true
+    # structure genotype based in ancestry
+    SNMF: true
     # structure genotype based in pca
     PCADAPT : true
     # calculate association between genotype and phenotype
@@ -26,6 +28,12 @@ PARAMS:
         B : 1000000 # nb kmers in each bed file
         SPLIT_LIST_SIZE : 100000
         MIN_LIST_SIZE : 50000
+
+    SNMF:
+        K : "2:6"
+        REPETITIONS : 5
+        SAMPLES : 'DATA_DIR/DATATEST/samples.txt'
+        NB : 2
 
     # BONFERONNI, BH, FDR
     PCADAPT:

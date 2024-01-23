@@ -20,6 +20,8 @@ class IKISS(SnakEcdysis):
         self.phenotype = {}
         self.mapping_mode = 'bwa-aln'
         self.method = []
+        self.diversity_method = []
+        self.times_div = 1
 
         self.forward = ""
         self.reverse = ""
@@ -50,11 +52,11 @@ class IKISS(SnakEcdysis):
 
     def __check_config_dic(self):
         """Configuration file checking"""
-        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "PCADAPT", "LFMM", "MAPPING_KMERS", "ASSEMBLY_KMERS", 'INTERSECT'), True)
+        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "SNMF", "PCADAPT", "LFMM", "MAPPING_KMERS", "ASSEMBLY_KMERS", 'INTERSECT'), True)
 
         # check mandatory directory
-        self._check_dir_or_string(level1="DATA", level2="OUTPUT")
-        self._check_dir_or_string(level1="DATA", level2="FASTQ")
+        self.check_dir_or_string(level1="DATA", level2="OUTPUT")
+        self.check_dir_or_string(level1="DATA", level2="FASTQ")
 
         def get_mapping_mode(self, list):
             if self in list:
@@ -123,9 +125,13 @@ class IKISS(SnakEcdysis):
         # get methods 
         for ele in AVAIL_METHOD:
             if ele in self.tools_activated:
-                self.method.append(ele)            
+                self.method.append(ele)
 
-        # get samples name from reads files
+        for ele in AVAIL_DIVERSITY_METHOD:
+            if 'SNMF' in self.tools_activated:
+                self.diversity_method.append('SNMF')
+
+                # get samples name from reads files
         for elem in self.fastq_files_list:
             if '_R1' in elem :
                 fastq_name = Path(elem).stem.split('_R1')[0]
@@ -153,24 +159,24 @@ class IKISS(SnakEcdysis):
 
         # check if reference is given by user if mapping is activated
         if self.config['WORKFLOW']['MAPPING_KMERS']:
-            self._check_file_or_string(level1="PARAMS", level2="MAPPING_KMERS", level3="REF", mandatory=['MAPPING_KMERS'])
+            self.check_file_or_string(level1="PARAMS", level2="MAPPING_KMERS", level3="REF", mandatory=['MAPPING_KMERS'])
         
         # if intersect is true. check reference, gff and feature if mapping of kmers is activated 
         # if intersect is true. check reference, gff and feature  if assembly_kmers is activated
         if self.config['WORKFLOW']['INTERSECT'] :
-            self._check_file_or_string(level1="PARAMS", level2="INTERSECT", level3="GFF", mandatory=['INTERSECT'])
-            self._check_file_or_string(level1="PARAMS", level2="INTERSECT", level3="FEATURE")
+            self.check_file_or_string(level1="PARAMS", level2="INTERSECT", level3="GFF", mandatory=['INTERSECT'])
+            self.check_file_or_string(level1="PARAMS", level2="INTERSECT", level3="FEATURE")
         
         if self.config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS'] :
-            self._check_file_or_string(level1="PARAMS", level2="ASSEMBLY_KMERS", level3="REF", mandatory=['ASSEMBLY_KMERS'])
+            self.check_file_or_string(level1="PARAMS", level2="ASSEMBLY_KMERS", level3="REF", mandatory=['ASSEMBLY_KMERS'])
         
         if self.config['WORKFLOW']['MAPPING_KMERS']:
-            self._check_file_or_string(level1="PARAMS", level2="MAPPING_KMERS", level3="REF", mandatory=['MAPPING_KMERS'])
+            self.check_file_or_string(level1="PARAMS", level2="MAPPING_KMERS", level3="REF", mandatory=['MAPPING_KMERS'])
             
 
         # check if phenotype file is correct if LFMM is activated
         if self.config['WORKFLOW']['LFMM']:
-            self._check_file_or_string(level1="PARAMS", level2='LFMM', level3="PHENOTYPE_FILE", mandatory=['LFMM'])
+            self.check_file_or_string(level1="PARAMS", level2='LFMM', level3="PHENOTYPE_FILE", mandatory=['LFMM'])
             # get dico with samples names as key and phenotype as value.
             self.phenotype = get_dico_phenotype_and_pop(self, self.get_config_value(level1='PARAMS', level2='LFMM',  level3='PHENOTYPE_FILE'))
             # comparing names from reads and names from phenotype.txt given by user
@@ -192,7 +198,7 @@ class IKISS(SnakEcdysis):
 
         # check if samples file is correct if PCADAPT is activated
         if self.config['WORKFLOW']['PCADAPT']:
-            self._check_file_or_string(level1="PARAMS", level2="PCADAPT", level3="SAMPLES", mandatory=['PCADAPT'])
+            self.check_file_or_string(level1="PARAMS", level2="PCADAPT", level3="SAMPLES", mandatory=['PCADAPT'])
             # get dico with samples names as key and population as value.
             self.samples = get_dico_samples_and_pop(self, self.get_config_value(level1='PARAMS', level2='PCADAPT', level3='SAMPLES'))
 
@@ -212,6 +218,11 @@ class IKISS(SnakEcdysis):
             if type(self.config['PARAMS']['LFMM']['K']) is not int:
                 raise f"CONFIG FILE CHECKING ERROR :  PARAMS/PCADAPT/K is not a integer !! \n"
 
+        if self.config['WORKFLOW']['SNMF']:
+            if type(self.config['PARAMS']['SNMF']['NB']) is not int:
+                raise f"CONFIG FILE CHECKING ERROR :  PARAMS/SNMF/NB is not a integer !! \n"
+            else:
+                self.times_div = self.config['PARAMS']['SNMF']['NB']
 
 
     def __check_tools_config(self, tool, mandatory=[]):

@@ -9,15 +9,13 @@ ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
 tools_config = ikiss_obj.tools_config
 cluster_config = ikiss_obj.cluster_config
 
-# print(ikiss_obj.export_use_yaml)
+#print(ikiss_obj.export_use_yaml)
 # print for debug:
-#pp(ikiss_obj)
-# #exit()
+#print(ikiss_obj)
 #print(tools_config)
-# exit()
+#exit()
 
 ###############################################################################
-
 
 # Getting paths on usefully variables
 output_dir = config['DATA']['OUTPUT']
@@ -33,7 +31,6 @@ basename_reference2 = Path(reference_assembly).stem
 
 FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{ikiss_obj.fastq_files_ext}")
 SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss_obj.fastq_files_ext}")
-
 
 def get_threads(rule, default):
     """
@@ -69,8 +66,13 @@ def get_threads(rule, default):
 def output_final(wildcards):
     dico_final = {
         "fastq_table": rules.fastq_stats.output.fastq_table,
-        "kmer_module": f"{output_dir}3.TABLE2BED/",     
+        "kmer_module": f"{output_dir}3.TABLE2BED/",
     }
+    if 'SNMF' in ikiss_obj.diversity_method:
+        dico_final.update({
+            #"snmf_out" : expand(f"{output_dir}6.SNMF/{{bed}}_{{segment}}_SNMF/kmer.geno", bed=["output_file.0"], segment=["1"])
+            "method_kmers": expand(rules.merge_diversity_method.output.ok, diversity_method = ikiss_obj.diversity_method),
+        })
     if 'PCADAPT' in ikiss_obj.method or 'LFMM' in ikiss_obj.method:
         dico_final.update({
         "method_kmers": expand(rules.merge_method.output.outliers_combined, method=ikiss_obj.method),
@@ -79,6 +81,7 @@ def output_final(wildcards):
             dico_final.update({
                 "outliers_and_mapping" : expand(rules.outliers_position.output.csv, method=ikiss_obj.method),
                 "stats" : expand(rules.outliers_position.output.stats, method=ikiss_obj.method),
+                "bam" : expand(rules.mapping_kmers_outliers.output.sortedbam, method=ikiss_obj.method),
             })
             if 'INTERSECT' in ikiss_obj.tools_activated:
                 dico_final.update({
@@ -168,7 +171,6 @@ rule kmers_to_use:
         p = config['PARAMS']['KMERS_MODULE']['P'],
         kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt"
     output:
-        #pheno = f"{output_dir}2.KMERS_TABLE/phenotype.pheno",
         kmers_to_use = f"{output_dir}2.KMERS_TABLE/kmers_to_use"
     log:
         output = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TO_USE.o",
@@ -768,15 +770,13 @@ def aggregate_segments(wildcards):
             split_files.append(f"{output_dir}6.{{method}}/{bed}_{segment}_{{method}}_outliers.csv")
     return split_files
 
-
-rule merge_method: 
+rule merge_method:
     """
     merging under selection kmers detected by pcadapt
     """
     threads: get_threads('merge_method', 1)
     input:
         agg_segments = aggregate_segments
-        #agg_segments = aggregate_segments_lfmm if 'LFMM' in ikiss_obj.method else aggregate_segments_pcadapt,
     params:
         method = f"{{method}}",
         dir = f"{output_dir}6.{{method}}/"
@@ -819,6 +819,61 @@ rule merge_method:
             echo -e '\tsequence\tbedname\tsegment_nb\tkmer_number\tpvalue.X1\tpvalue.X2\tkmer_number_index_get.pc\tPC' > tmp.csv
             cat *outliers.csv >> tmp.csv
             mv tmp.csv {output.outliers_combined} 
+        fi
+        ) 2>{log.error}
+        """
+
+def aggregate_segments_snmf(wildcards):
+    times=0
+    outputs_bed = glob.glob(f"{checkpoints.kmers_table_to_bed.get().output}/*.bed")
+    outputs_bed = [output.split('/')[-1].split('.bed')[0] for output in outputs_bed]
+    split_files = []
+    for bed in outputs_bed:
+        outputs_segment = glob.glob(f"{checkpoints.split_bed.get(bed=bed).output}/*.txt")
+        outputs_segment = [output.split('/')[-1].split('.txt')[0] for output in outputs_segment]
+        for segment in outputs_segment:
+            if times < ikiss_obj.times_div:
+                split_files.append(f"{output_dir}6.{{diversity_method}}/{bed}_{segment}_{{diversity_method}}/kmer.geno")
+                times = times + 1
+        print (split_files)
+        return split_files
+
+rule merge_diversity_method:
+    """
+    launching SNMF in a nb of segments defined by aggregate_segment_snmf
+    """
+    threads: get_threads('merge_diversity_method', 1)
+    input:
+        agg_segments = aggregate_segments_snmf
+    params:
+        method = f"{{diversity_method}}",
+        dir = f"{output_dir}6.{{diversity_method}}/"
+    output:
+        ok = f"{output_dir}6.{{diversity_method}}.txt",
+    log:
+        output = f"{output_dir}LOGS/6.{{diversity_method}}/{{diversity_method}}.o",
+        error = f"{output_dir}LOGS/6.{{diversity_method}}/{{diversity_method}}.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/{{diversity_method}}.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            segments : {input.agg_segments}
+        output:
+            ok: {output.ok}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (if [[ {params.method} == SNMF ]]; then
+            mkdir -p {params.dir} ; cd {params.dir} 
+            echo 'OK' > {output.ok}
         fi
         ) 2>{log.error}
         """
@@ -996,7 +1051,7 @@ rule kmers_bedtools_intersect:
     shell:
         """
         (cd {params.dir}
-        bedtools intersect -abam {input.bam} -b {input.gff} -bed -header -wb -wa > {output.bed})1> {log.error} 2> {log.output}
+        bedtools intersect -abam {input.bam} -b {input.gff} -bed -header -wb -wa > {output.bed}) 1> {log.error} 2> {log.output}
         """
 
 
@@ -1092,6 +1147,50 @@ rule lfmm:
     shell:
         """
         Rscript {ikiss_obj.snakemake_scripts}/lfmm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {input.phenotype} -f {params.alpha} -c {params.correction} 1>{log.output} 2>{log.error}
+        """
+
+################### DIVERSITY MODE
+
+rule snmf:
+    """
+    snmf using segments
+    """
+    threads: get_threads('snmf', 4)
+    input:
+        kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
+    params:
+        groups = config['PARAMS']['SNMF']['K'],
+        repetitions = config['PARAMS']['SNMF']['REPETITIONS'],
+        bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
+        samples = config['PARAMS']['SNMF']['SAMPLES'],
+        segment_file = f"{{bed}}_{{segment}}",
+        name_project = f"{{bed}}_{{segment}}_SNMF"
+    output:
+        snmf_out = f"{output_dir}6.SNMF/{{bed}}_{{segment}}_SNMF/kmer.geno",
+    log:
+        output = f"{output_dir}LOGS/6.SNMF/{{bed}}_{{segment}}_SNMF.o",
+        error = f"{output_dir}LOGS/6.SNMF/{{bed}}_{{segment}}_SNMF.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/{{bed}}_{{segment}}_SNMF.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            kmer_list_file : {input.kmer_list_file}
+        output:
+            outliers: {output.snmf_out}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    envmodules:
+        tools_config["ENVMODULE"]["R"]
+    shell:
+        """
+        Rscript {ikiss_obj.snakemake_scripts}/snmf.R -e {params.bed} -k {input.kmer_list_file}  -s {params.samples} -r {params.repetitions} -g {params.groups} -o {output.snmf_out} -t {threads} -n {params.name_project}  1>{log.output} 2>{log.error}
         """
 
 

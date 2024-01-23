@@ -77,7 +77,7 @@ library("rlist")
 library("stringr")
 library('qvalue')
 
-set.seed(802)
+set.seed(987654321)
 
 # reading samples file from FAM file
 file_to_pop = read.delim(fam, sep = ' ', header = FALSE)
