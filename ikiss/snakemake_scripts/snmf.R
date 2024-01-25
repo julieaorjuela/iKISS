@@ -2,9 +2,21 @@
 # Objective : run snmf by using kmers selected randomly
 # Created by: Tram VI and modify by Julie Orjuela UMR DIADE IRD
 # Created on: 01/2024
+# SNMF estimates admixture coefficients using sparse Non-Negative Matrix Factorization algorithms, and provide STRUCTURE-like outputs
 
 #### Loading required packages #####
 suppressPackageStartupMessages(library("optparse"))
+
+# loading R packages
+library("BEDMatrix")
+library("lfmm")
+library("rlist")
+library("stringr")
+library('qvalue')
+library('LEA')
+library('tidyr')
+library('stringi')
+set.seed(987654321)
 
 #### COMMAND LINE ARGUMENTS PARSING ######
 option_list <- list(
@@ -18,41 +30,45 @@ option_list <- list(
               help = "kmer list"),
   make_option(c("-s", "--sample"),
               type = "character",
-              default = NULL,
-              help = "sample information")
-  make_option(c("-g", "--groups"),
-              type = "character",
-              default = "1:10",
-              help = "Numbers of ancestral populations (K)",
+              help = "sample information"),
+  make_option(c("-i", "--kmin"),
+              type = "integer",
+              default = 2,
+              help = "Numbers of minimal ancestral populations K"),
+  make_option(c("-a", "--kmax"),
+              type = "integer",
+              default = 6,
+              help = "Numbers of maximal ancestral populations K"),
   make_option(c("-r", "--repetitions"),
-              type = "character",
-              default = "10",
-              help = "Numbers of ancestral populations (K)",
+              type = "integer",
+              default = 2,
+              help = "Numbers of ancestral populations K"),
   make_option(c("-o", "--outFilePath"),
               type = "character",
               default = NULL,
               help = "Path where admixture proportion will be written."),
   make_option(c("-t", "--threads"),
-              type = "d",
+              type = "integer",
               default = 8,
-              help = "threads used by snmf")
+              help = "threads used by snmf"),
   make_option(c("-n", "--name_project"),
               type = "character",
               default = "snmf",
-              help = "projet name to save R snmf object")
+              help = "project name to save R snmf object")
 )
 
-##### RETRIEVING PARAMS from optparse #####
 myArgs <- parse_args(
-  OptionParser(usage = "%prog [options]", option_list = option_list,
-               description = "run SNMF R package over a subset of random kmers and a bed+bim+fam file"))
+OptionParser(usage = "%prog [options]", option_list = option_list,
+               description = "run SNMF R package over a subset of random kmers and a bed bim fam file")
+               )
 
 # assign parameter values
 bed <- myArgs$bedFile
 kmer_list <- myArgs$kmerList
-samples <- myArgs$samples
+samples <- myArgs$sample
 out <- myArgs$outFilePath
-groups <- myArgs$groups
+kmin <- myArgs$kmin
+kmax <- myArgs$kmax
 repetitions <- myArgs$repetitions
 threads <- myArgs$threads
 name_project <- myArgs$name_project
@@ -62,45 +78,36 @@ if (is.null(bed)) stop("bed file must be provided. Run program with '--help' for
 if (is.null(kmer_list)) stop("kmer list file must be provided. Run program with '--help' for more info on usage.")
 if (is.null(samples)) stop("sample file must be provided. Run program with '--help' for more info on usage.")
 
-# loading R packages
-library("BEDMatrix")
-library("lfmm")
-library("rlist")
-library("stringr")
-library('qvalue')
-library('LEA')
-library('tidyr')
-
-set.seed(987654321)
 ### read a random kmer set
 matrix <- BEDMatrix(bed, simple_names = T)
 kl <- scan(kmer_list)
 # reduction de la matrix bedmatrix
 genotype = matrix[, sort(kl)]
 
-### run snmf on the randomly selected kmer set
 ############# SNMF ##############
 snmf_dir <- file.path(".", name_project)
+
 dir.create(snmf_dir, showWarnings = F)
-geno_file <- file.path(snmf_dir, "kmer.geno")
+geno_file <- file.path(out)
 write.geno(genotype, geno_file)
 
-snmf_kmer <- snmf(geno_file, K = groups, CPU = threads, repetitions = repetitions, project = "new", entropy = T)
-# plot c# plot cross-entropy criterion for all runs in the snmf project
+snmf_kmer <- snmf(geno_file, K = kmin:kmax, CPU = threads, repetitions = repetitions, project = "new", entropy = T)
+# plot cross-entropy criterion for all runs in the snmf project
 fileplot <- str_replace(out, ".geno", ".snmf.pdf")
+
 pdf(file=fileplot)
-plot(snmf_kmer, pch = 16)
+# plot cross-entropy criterion of all runs of the project
+plot(snmf_kmer, pch = 16, cex = 1.2, col = "lightblue")
+# ## choose best run based on cross entropy
+k <- 2
+best_run <- which.min(cross.entropy(snmf_kmer, K = k))
+## plot ancestry proportion
+ind_order_kmer <- LEA::barchart(snmf_kmer, K = k, run = best_run, plot = T)
+kmer_ref_prop <- as.data.frame(Q(snmf_kmer, K = k, run = best_run))
+
 dev.off()
 
-# ## best k = 5
-# ## choose best run based on cross entropy
-# k <- 5
-# best_run <- which.min(cross.entropy(snmf_kmer, K = k))
-#
-# ## plot ancestry proportion
-# ind_order_kmer <- LEA::barchart(snmf_kmer, K = k, run = best_run, plot = F)
-# kmer_ref_prop <- as.data.frame(Q(snmf_kmer, K = k, run = best_run))
-# kmer_ref_prop$Label <- paste(file_to_pop[,1], file_to_pop[,6], sep = "_")
+#kmer_ref_prop$Label <- paste(file_to_pop[,1], file_to_pop[,6], sep = "_")
 # #kmer_ref_prop$prior <- factor(af_sample$phenotype_value, levels = c("OG"))
 # kmer_ref_prop <- pivot_longer(kmer_ref_prop, cols = V1:V5, names_to = "ancestry", values_to = "proportion")
 #

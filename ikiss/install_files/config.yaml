@@ -30,7 +30,8 @@ PARAMS:
         MIN_LIST_SIZE : 50000
 
     SNMF:
-        K : "2:6"
+        K_MIN : 2
+        K_MAX : 6
         REPETITIONS : 5
         SAMPLES : 'DATA_DIR/DATATEST/samples.txt'
         NB : 2

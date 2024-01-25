@@ -849,7 +849,7 @@ rule merge_diversity_method:
         method = f"{{diversity_method}}",
         dir = f"{output_dir}6.{{diversity_method}}/"
     output:
-        ok = f"{output_dir}6.{{diversity_method}}.txt",
+        ok = f"{output_dir}6.{{diversity_method}}/OK.txt",
     log:
         output = f"{output_dir}LOGS/6.{{diversity_method}}/{{diversity_method}}.o",
         error = f"{output_dir}LOGS/6.{{diversity_method}}/{{diversity_method}}.e"
@@ -1153,20 +1153,24 @@ rule lfmm:
 
 rule snmf:
     """
-    snmf using segments
+    SNMF using segments
     """
     threads: get_threads('snmf', 4)
     input:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
     params:
-        groups = config['PARAMS']['SNMF']['K'],
+        dir = f"{output_dir}LOGS/6.SNMF/",
+        k_min = config['PARAMS']['SNMF']['K_MIN'],
+        k_max= config['PARAMS']['SNMF']['K_MAX'],
         repetitions = config['PARAMS']['SNMF']['REPETITIONS'],
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
         samples = config['PARAMS']['SNMF']['SAMPLES'],
         segment_file = f"{{bed}}_{{segment}}",
-        name_project = f"{{bed}}_{{segment}}_SNMF"
+        name_project = f"{{bed}}_{{segment}}_SNMF",
+        #snmf_out= f"{output_dir}6.SNMF/{{bed}}_{{segment}}_SNMF/kmer.geno",
     output:
         snmf_out = f"{output_dir}6.SNMF/{{bed}}_{{segment}}_SNMF/kmer.geno",
+        #snmf_pdf= f"{output_dir}6.SNMF/{{bed}}_{{segment}}_SNMF/kmer.snmf.pdf"
     log:
         output = f"{output_dir}LOGS/6.SNMF/{{bed}}_{{segment}}_SNMF.o",
         error = f"{output_dir}LOGS/6.SNMF/{{bed}}_{{segment}}_SNMF.e",
@@ -1179,7 +1183,7 @@ rule snmf:
         input:
             kmer_list_file : {input.kmer_list_file}
         output:
-            outliers: {output.snmf_out}
+            out: {output.snmf_out}
         log:
             output: {log.output}
             error: {log.error}
@@ -1190,7 +1194,8 @@ rule snmf:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        Rscript {ikiss_obj.snakemake_scripts}/snmf.R -e {params.bed} -k {input.kmer_list_file}  -s {params.samples} -r {params.repetitions} -g {params.groups} -o {output.snmf_out} -t {threads} -n {params.name_project}  1>{log.output} 2>{log.error}
+        cd {params.dir}
+        Rscript {ikiss_obj.snakemake_scripts}/snmf.R -e {params.bed} -k {input.kmer_list_file}  -s {params.samples} -r {params.repetitions} --kmin {params.k_min} --kmax {params.k_max} -o {output.snmf_out} -t {threads} -n {params.name_project}  1>{log.output} 2>{log.error}
         """
 
 
