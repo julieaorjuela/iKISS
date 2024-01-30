@@ -16,6 +16,8 @@ library('qvalue')
 library('LEA')
 library('tidyr')
 library('stringi')
+library('ggplot2')
+
 set.seed(987654321)
 
 #### COMMAND LINE ARGUMENTS PARSING ######
@@ -98,43 +100,21 @@ fileplot <- str_replace(out, ".geno", ".snmf.pdf")
 pdf(file=fileplot)
 # plot cross-entropy criterion of all runs of the project
 plot(snmf_kmer, pch = 16, cex = 1.2, col = "lightblue")
-# ## choose best run based on cross entropy
+
+## choose best run based on cross entropy
 k <- 2
 best_run <- which.min(cross.entropy(snmf_kmer, K = k))
 ## plot ancestry proportion
-ind_order_kmer <- LEA::barchart(snmf_kmer, K = k, run = best_run, plot = T)
-kmer_ref_prop <- as.data.frame(Q(snmf_kmer, K = k, run = best_run))
+#ind_order_kmer <- LEA::barchart(snmf_kmer, K = k, run = best_run, plot = T)
+
+my.colors <- c("tomato", "lightblue", "olivedrab", "gold")
+barchart(snmf_kmer, K = k, run = best_run,
+        border = NA, space = 0, col = my.colors,
+        xlab = "Individuals", ylab = "Ancestry proportions",
+        main = "Ancestry matrix") -> bp
+
+axis(1, at = 1:length(bp$order),
+      labels = bp$order, las = 3,
+      cex.axis = .4)
 
 dev.off()
-
-#kmer_ref_prop$Label <- paste(file_to_pop[,1], file_to_pop[,6], sep = "_")
-# #kmer_ref_prop$prior <- factor(af_sample$phenotype_value, levels = c("OG"))
-# kmer_ref_prop <- pivot_longer(kmer_ref_prop, cols = V1:V5, names_to = "ancestry", values_to = "proportion")
-#
-# ## rename ancestry
-# repre <- kmer_ref_prop %>% group_by(ancestry) %>% arrange(desc(proportion)) %>% slice_head(n = 1) %>% slice_tail(n = 1)
-#
-# kmer_ref_prop$Label <- factor(kmer_ref_prop$Label, levels = unique(kmer_ref_prop$Label)[ind_order_kmer$order], ordered = F)
-# kmer_ref_prop$ancestry <- sapply(kmer_ref_prop$ancestry, function(i) repre$prior[repre$ancestry == i], USE.NAMES = F)
-#
-# ## structure barplot
-# ggplot(kmer_ref_prop) +
-#   geom_col(aes(x = Label, y = proportion, fill = ancestry), position = position_stack(), width = .95, size = 0) +
-#   # scale_fill_viridis_d(end = .9)+
-#   scale_fill_manual(values = turbo(5)) +
-#   scale_x_discrete(expand = c(0,0)) +
-#   scale_y_continuous(expand = c(0, 0)) +
-#   ylab("Ancestry proportion")  +
-#   theme_minimal() +
-#   theme(
-#     axis.text.x = element_text(angle = 90, size = 10, hjust = 1),
-#     axis.title.y = element_text(size = 12),
-#     # axis.title.x = element_blank(),
-#     legend.text = element_text(size = 12),
-#     legend.title = element_text(size = 12),
-#     legend.key.size = unit(5, "mm"),
-#     axis.ticks.y = element_line(size = .1),
-#     axis.text.y = element_text(size = 8),
-#     panel.spacing = unit(2, "mm"),
-#     # strip.text.x = element_text(angle = 90, size = 10, hjust = 1)
-#     )
