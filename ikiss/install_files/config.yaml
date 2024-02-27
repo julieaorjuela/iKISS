@@ -35,6 +35,7 @@ PARAMS:
         REPETITIONS : 5
         SAMPLES : 'DATA_DIR/DATATEST/samples.txt'
         NB : 2
+        BEST_K : 4
 
     # BONFERONNI, BH, FDR
     PCADAPT:

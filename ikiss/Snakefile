@@ -1195,7 +1195,7 @@ rule snmf:
     shell:
         """
         cd {params.dir}
-        Rscript {ikiss_obj.snakemake_scripts}/snmf.R -e {params.bed} -k {input.kmer_list_file}  -s {params.samples} -r {params.repetitions} --kmin {params.k_min} --kmax {params.k_max} -o {output.snmf_out} -t {threads} -n {params.name_project}  1>{log.output} 2>{log.error}
+        Rscript {ikiss_obj.snakemake_scripts}/snmf.R -e {params.bed} -k {input.kmer_list_file}  -s {params.samples} -r {params.repetitions} --kmin {params.k_min} --kmax {params.k_max} -j 4 -o {output.snmf_out} -t {threads} -n {params.name_project}  1>{log.output} 2>{log.error}
         """
 
 

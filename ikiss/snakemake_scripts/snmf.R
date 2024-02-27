@@ -45,6 +45,10 @@ option_list <- list(
               type = "integer",
               default = 2,
               help = "Numbers of ancestral populations K"),
+  make_option(c("-j", "--best_k"),
+              type = "integer",
+              default = 2,
+              help = "Numbers of best ancestral populations K"),
   make_option(c("-o", "--outFilePath"),
               type = "character",
               default = NULL,
@@ -72,6 +76,7 @@ out <- myArgs$outFilePath
 kmin <- myArgs$kmin
 kmax <- myArgs$kmax
 repetitions <- myArgs$repetitions
+best_k <- myArgs$best_k
 threads <- myArgs$threads
 name_project <- myArgs$name_project
 
@@ -102,7 +107,7 @@ pdf(file=fileplot)
 plot(snmf_kmer, pch = 16, cex = 1.2, col = "lightblue")
 
 ## choose best run based on cross entropy
-k <- 2
+k <- best_k
 best_run <- which.min(cross.entropy(snmf_kmer, K = k))
 ## plot ancestry proportion
 #ind_order_kmer <- LEA::barchart(snmf_kmer, K = k, run = best_run, plot = T)

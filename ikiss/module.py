@@ -161,7 +161,7 @@ class IKISS(SnakEcdysis):
         if self.config['WORKFLOW']['MAPPING_KMERS']:
             self.check_file_or_string(level1="PARAMS", level2="MAPPING_KMERS", level3="REF", mandatory=['MAPPING_KMERS'])
         
-        # if intersect is true. check reference, gff and feature if mapping of kmers is activated 
+        # if intersect is true. check reference, gff and feature if mapping of kmers is activated
         # if intersect is true. check reference, gff and feature  if assembly_kmers is activated
         if self.config['WORKFLOW']['INTERSECT'] :
             self.check_file_or_string(level1="PARAMS", level2="INTERSECT", level3="GFF", mandatory=['INTERSECT'])
@@ -223,6 +223,12 @@ class IKISS(SnakEcdysis):
                 raise f"CONFIG FILE CHECKING ERROR :  PARAMS/SNMF/NB is not a integer !! \n"
             else:
                 self.times_div = self.config['PARAMS']['SNMF']['NB']
+
+        if self.config['WORKFLOW']['SNMF']:
+            if type(self.config['PARAMS']['SNMF']['BEST_K']) is not int:
+                raise f"CONFIG FILE CHECKING ERROR :  PARAMS/SNMF/BEST_K is not a integer !! \n"
+            else:
+                self.times_div = self.config['PARAMS']['SNMF']['BEST_K']
 
 
     def __check_tools_config(self, tool, mandatory=[]):
