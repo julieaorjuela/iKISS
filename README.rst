@@ -86,16 +86,14 @@ Running test with a datatest from iKISS_utilities in a repertory TEST
 2.1 In CLUSTER mode
 -------------------
 
-Launching suggested command line done by iKISS, in CLUSTER mode : 
-
-Please run command line 'ikiss create_cluster_config' before the first run and modify theads, ram, node and computer ressources. 
+Now you can launch suggested command line done by iKISS in CLUSTER mode BUT before  you need to configurate cluster parameters running command line 'ikiss edit_cluster_config' before the first run and modify theads, ram, node and computer ressources.
 iKISS do a copy of cluster_config.yaml file into your home "/home/$USER/.config/ikiss/cluster_config.yaml"
 
    
 .. code-block:: bash
 
    ikiss run_cluster --help
-   ikiss create_cluster_config
+   ikiss edit_cluster_config
 
 If singularity was selected in installation of iKISS, it could be needed to give argument --singularity-args \"--bind $HOME\" to Snakemake, by using :
 
