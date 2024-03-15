@@ -2,16 +2,18 @@
 [build-system]
 build-backend = "setuptools.build_meta"
 requires = [
-    "setuptools>=42",
-    "setuptools_scm[toml]>=6.2"
+    "setuptools>=68.2.0",
+    "setuptools_scm[toml]>=8.0.0",
+    "build>=1.0.0"
 ]
 
 # configuration of setuptools_scm to use tag version autoincrementation
 [tool.setuptools_scm]
 write_to = "ikiss/_version.py"
 version_scheme = "release-branch-semver"
-tag_regex = "^(\\d.\\d.\\d)-*\\w*\\d*$"       # allow value like 0.0.1-rc0
+tag_regex = "^(\\d.\\d.\\d)-*\\w*\\d*$"
 local_scheme = "no-local-version"
+
 
 # define Project settings
 [project]
@@ -21,8 +23,29 @@ description = "iKISS is a pipeline to detect kmers under selection."
 authors = [
     { name = "Julie Orjuela (DIADE-IRD)", email = "julie.orjuela@ird.fr" },
 ]
-dependencies = ['PyYAML', 'pandas', 'matplotlib', 'tabulate', 'ipython', 'biopython', 'numpy',  'argparse', 'snakemake', 'tqdm', 'click>=8.0.3', 'cookiecutter', 'snakecdysis']
-requires-python = ">=3.8"
+
+dependencies = ["pandas",
+                "matplotlib",
+                "tabulate",
+                "ipython",
+                "biopython",
+                "pysam",
+                "numpy",
+                "snakecdysis>=1.0.0",
+                "snakemake<=8",
+                "nbformat",
+                "PyYAML",
+                "pandas",
+                "matplotlib",
+                "tabulate",
+                "ipython",
+                "biopython",
+                "numpy",
+                "argparse",
+                "tqdm",
+                "snakecdysis>=1.0.0"]
+
+requires-python = ">=3.11"
 readme = "README.rst"
 license = { file = "LICENCE" }
 keywords = ["snakemake", "kmers", "selection","diversity" ]
@@ -32,10 +55,8 @@ classifiers = [
     'Intended Audience :: Developers',
     'Intended Audience :: End Users/Desktop',
     'Operating System :: POSIX :: Linux',
-    'Programming Language :: Python :: 3.6',
-    'Programming Language :: Python :: 3.7',
-    'Programming Language :: Python :: 3.8',
-    'Programming Language :: Python :: 3.9',
+    'Programming Language :: Python :: 3.12',
+    'Programming Language :: Python :: 3.11',
     'Programming Language :: R',
     'Natural Language :: English',
     'Topic :: Scientific/Engineering',
@@ -50,6 +71,7 @@ Downloads = "https://forge.ird.fr/diade/iKISS/-/releases/"
 "Bug Tracker" = "https://forge.ird.fr/diade/iKISS/-/issues"
 "Source Code" = "https://forge.ird.fr/diade/iKISS.git"
 
+
 [project.optional-dependencies]
 docs = [
     "sphinx",
@@ -59,6 +81,9 @@ docs = [
     "tox",
 ]
 
+dev = [
+    "setuptools>=68.2.0"
+]
 # setup scripts links
 [project.scripts]
 ikiss = "ikiss.main:main"

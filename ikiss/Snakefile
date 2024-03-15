@@ -32,37 +32,6 @@ basename_reference2 = Path(reference_assembly).stem
 FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{ikiss_obj.fastq_files_ext}")
 SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss_obj.fastq_files_ext}")
 
-def get_threads(rule, default):
-    """
-    retrieve threads value from cluster_config file avail for SGE and SLURM
-    If local get the --core value
-    if fail return default value define on each rules
-
-    Examples:
-        rule rule_graph:
-            threads: get_threads('rule_graph', 1)
-    """
-    # if cluster mode
-    if cluster_config:
-        if rule in cluster_config:
-            if 'threads' in cluster_config[rule]:
-                return int(cluster_config[rule]['threads'])
-            elif 'cpus-per-task' in cluster_config[rule]:
-                return int(cluster_config[rule]['cpus-per-task'])
-        elif '__default__' in cluster_config:
-            if 'cpus-per-task' in cluster_config['__default__']:
-                return int(cluster_config['__default__']['cpus-per-task'])
-            elif 'threads' in cluster_config['__default__']:
-                return int(cluster_config['__default__']['threads'])
-        # if local
-    elif workflow.global_resources["_cores"]:
-        if default == 1:            # for rule not able threading
-            return default
-        else:
-            return workflow.global_resources["_cores"]
-    # if cluster not rule and not default or local not _cores return value from call
-    return default
-
 def output_final(wildcards):
     dico_final = {
         "fastq_table": rules.fastq_stats.output.fastq_table,
@@ -111,7 +80,7 @@ rule kmers_gwas_per_sample:
     """
     run kmers_gwas_per_sample
     """
-    threads: get_threads('kmers_gwas_per_sample', 1)
+    threads: 1
     input:
         forw = f"{fastq_dir}{{sample}}_R1{ikiss_obj.fastq_files_ext}"
     params:
@@ -161,7 +130,7 @@ rule kmers_to_use:
     """
     run kmers_to_use
     """
-    threads: get_threads('kmers_to_use', 1)
+    threads: 1
     input:
         samples_list = expand({rules.kmers_gwas_per_sample.output.kmers_file}, sample=SAMPLE)
     params:
@@ -206,7 +175,7 @@ rule kmers_table:
     """
     run create_kmers_table
     """
-    threads: get_threads('create_kmers_table', 1)
+    threads: 1
     input:
         kmers_to_use = rules.kmers_to_use.output.kmers_to_use
     params:
@@ -249,7 +218,7 @@ checkpoint kmers_table_to_bed:
     """
     run kmers_table_to_bed
     """
-    threads: get_threads('kmers_table_to_bed', 1)
+    threads: 1
     input:
         kmers_table = rules.kmers_table.output.kmers_table,
     params:
@@ -297,7 +266,7 @@ rule extract_kmers_from_bed:
     """
     extract_kmers_from_bed
     """
-    threads: get_threads('extract_kmers_from_bed', 1)
+    threads: 1
     input:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed"
     params:
@@ -336,7 +305,7 @@ rule index_ref:
     """
     index_ref for bwa-mem2 or bwa 
     """
-    threads: get_threads('index_ref', 4)
+    threads: 4
     input:
         ref = reference_file
     params:
@@ -382,7 +351,7 @@ rule index_ref_to_assembly:
     """
     index_ref_to_assembly for bwa-mem2
     """
-    threads: get_threads('index_ref', 4)
+    threads: 4
     input:
         ref = reference_assembly
     params:
@@ -426,7 +395,7 @@ rule mapping_kmers:
     """
     mapping_kmers
     """
-    threads: get_threads('mapping_kmers', 4)
+    threads: 4
     input:
         fasta = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fasta.gz",
         ref = rules.index_ref.output.new_ref,
@@ -482,7 +451,7 @@ rule filter_bam:
     """
     filter_bam
     """
-    threads: get_threads('filter_bam', 4)
+    threads: 4
     input:
         sortedbam = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_sorted.bam",
     params:
@@ -526,7 +495,7 @@ rule kmer_position_from_bam:
     """
     kmer_position_from_bam
     """
-    threads: get_threads('kmer_position_from_bam', 4)
+    threads: 4
     input:
         filterbam = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.bam",
     params:
@@ -581,7 +550,7 @@ rule merge_kmer_position:
     """
     list kmers positions files
     """
-    threads: get_threads('merge_kmer_position', 1)
+    threads: 1
     input:
         list = aggregate_bam,
     params:
@@ -625,7 +594,7 @@ rule samtools_merge:
     """
     list kmers positions files
     """
-    threads: get_threads('samtools_merge', 1)
+    threads: 1
     input:
         list = aggregate_bam_to_samtools_merge,
     params:
@@ -666,7 +635,7 @@ checkpoint split_bed:
     """
     from a bed, random kmers in several list before to PCA
     """
-    threads: get_threads('split_bed', 1)
+    threads: 1
     input:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
         fasta = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fasta.gz",
@@ -709,7 +678,7 @@ rule pcadapt:
     """
     pca using a segment
     """
-    threads: get_threads('pcadapt', 1)
+    threads:  1
     input:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt"
     params:
@@ -774,7 +743,7 @@ rule merge_method:
     """
     merging under selection kmers detected by pcadapt
     """
-    threads: get_threads('merge_method', 1)
+    threads: 1
     input:
         agg_segments = aggregate_segments
     params:
@@ -842,7 +811,7 @@ rule merge_diversity_method:
     """
     launching SNMF in a nb of segments defined by aggregate_segment_snmf
     """
-    threads: get_threads('merge_diversity_method', 1)
+    threads: 1
     input:
         agg_segments = aggregate_segments_snmf
     params:
@@ -882,7 +851,7 @@ rule outliers_position:
     """
     finding position of outliers by mapping
     """
-    threads: get_threads('outliers_position', 1)
+    threads: 1
     input:
         outliers = rules.merge_method.output.outliers_combined,
         positions = rules.merge_kmer_position.output.combined,
@@ -926,7 +895,7 @@ rule mapping_kmers_outliers:
     """
     mapping_kmers outliers
     """
-    threads: get_threads('mapping_kmers_outliers', 4)
+    threads: 4
     input:
         fasta = rules.outliers_position.output.fasta,
         ref = rules.index_ref.output.new_ref,
@@ -983,7 +952,7 @@ rule extracting_features_from_gff:
     """
     extracting_features_from_gff
     """
-    threads: get_threads('extracting_features_from_gff', 1)
+    threads: 1
     input:
         gff = gff_file,
     params:    
@@ -1020,7 +989,7 @@ rule kmers_bedtools_intersect:
     """
     intersect bedtools (bam vs gff) 
     """
-    threads: get_threads('kmers_bedtools_intersect', 1)
+    threads: 1
     input:
         bam = rules.samtools_merge.output.combined,
         gff = rules.extracting_features_from_gff.output.gff_feature,
@@ -1061,7 +1030,7 @@ rule get_pca_from_phenotype:
     """
     doing a pca analysis using phenotype file with variables done by user
     """
-    threads: get_threads('get_pca_from_phenotype', 6)
+    threads: 6
     input:
         phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'],
     output:
@@ -1102,7 +1071,7 @@ rule lfmm:
     """
     lfmm using a segment
     """
-    threads: get_threads('lfmm', 4)
+    threads: 4
     input:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
         phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'] if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance
@@ -1155,7 +1124,7 @@ rule snmf:
     """
     SNMF using segments
     """
-    threads: get_threads('snmf', 4)
+    threads: 4
     input:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
     params:
@@ -1213,7 +1182,7 @@ rule mergetags:
     assembly significant kmers obtained by lfmm  by mergeTags
     https://github.com/Transipedia/dekupl-mergeTags
     """
-    threads: get_threads('mergetags', 1)
+    threads: 1
     input:
         merged_pvalues = outliers_to_mergetags,
     params:
@@ -1294,7 +1263,7 @@ rule mapping_contigs:
     """
     mapping contigs vs ref
     """
-    threads: get_threads('mapping_contigs', 4)
+    threads: 4
     input:
         fasta = fasta_to_map,
         #ref = rules.index_ref_to_assembly.output.new_ref,
@@ -1346,7 +1315,7 @@ rule contigs_bedtools_intersect:
     """
     intersect contigs with bedtools (bam vs gff) 
     """
-    threads: get_threads('contigs_intersect', 1)
+    threads: 1
     input:
         bam = rules.mapping_contigs.output.sortedbam,
         gff = rules.extracting_features_from_gff.output.gff_feature,
@@ -1386,7 +1355,7 @@ rule intersect_and_contigs:
     """
     intersect bedtools (bam vs gff) and lfmm outliers {method}
     """
-    threads: get_threads('intersect_and_contigs', 1)
+    threads: 1
     input:
         bed = rules.contigs_bedtools_intersect.output.bed
     params:
@@ -1427,7 +1396,7 @@ rule intersect_and_outliers:
     """
     intersect bedtools (bam vs gff) and lfmm outliers {method}
     """
-    threads: get_threads('intersect_and_outliers', 1)
+    threads: 1
     input:
         outliers = rules.merge_method.output.outliers_combined,
         bed = rules.kmers_bedtools_intersect.output.bed
@@ -1472,7 +1441,7 @@ rule fastq_stats:
     """
     run fastq_stats
     """
-    threads: get_threads('fastq_stats', 8)
+    threads: 8
     input:
         dir = fastq_dir
     output:
@@ -1510,7 +1479,7 @@ rule report_ikiss:
     """
     rule to recovery all files to report
     """
-    threads: get_threads('report_ikiss',1)
+    threads: 1
     input:
         unpack(output_final)
     params:
@@ -1555,7 +1524,7 @@ rule html_ikiss:
     """
     rule to build jupyter notebook and generate iKISS report 
     """
-    threads: get_threads('html_ikiss',1)
+    threads: 1
     input:
         notebook = rules.report_ikiss.output.jupyter
     params:
