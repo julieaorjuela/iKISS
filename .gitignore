@@ -50,4 +50,5 @@ ikiss/__pycache__/__init__.cpython-39.pyc
 ikiss/__pycache__/global_variable.cpython-39.pyc
 ikiss/__pycache__/run.cpython-39.pyc
 .tox
+ikiss/_version.py
 
