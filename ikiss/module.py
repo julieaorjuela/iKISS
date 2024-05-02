@@ -7,7 +7,6 @@ class IKISS(SnakEcdysis):
     """
     class IKISS creates an object with fastq attributes and self functions (adapted from CulebrONT)
     """
-
     def __init__(self, dico_tool, workflow, config):
         super().__init__(**dico_tool, workflow=workflow, config=config)
         self.config = config
@@ -236,10 +235,10 @@ class IKISS(SnakEcdysis):
         deployment = str(list(self.workflow.deployment_settings.deployment_method)[0])
         # If only envmodule
         if deployment == "env-modules":
-            envmodule_key = self.tools_config["ENVMODULE"][tool]
+            envmodule_key = self.tools_config["ENV-MODULES"][tool]
             if not envmodule_key:
                 raise ValueError(
-                    f'CONFIG FILE CHECKING FAIL : please check tools_config.yaml in the "ENVMODULE" section, {tool} is empty')
+                    f'CONFIG FILE CHECKING FAIL : please check tools_config.yaml in the "ENV-MODULES" section, {tool} is empty')
             tool_OK = True
 
         if len(mandatory) > 0 and not tool_OK:

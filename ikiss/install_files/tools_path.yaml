@@ -1,8 +1,8 @@
 
-SINGULARITY:
+APPTAINER:
     TOOLS : 'INSTALL_PATH/containers/Singularity.ikiss_tools.sif'
 
-ENVMODULE:
+ENV-MODULES:
     KMERS_GWAS : "bioinfo/kmersGWAS/0.2-beta"
     SEQKIT : "bioinfo/seqkit/0.2.4"
     SEQTK : "bioinfo/seqtk/1.3-r106"

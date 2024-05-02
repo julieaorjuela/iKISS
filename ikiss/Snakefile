@@ -3,7 +3,7 @@
 import os
 import glob
 from pathlib import Path
-from ikiss import IKISS, dico_tool
+from ikiss import IKISS, dico_tool, logo
 
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
 tools_config = ikiss_obj.tools_config
@@ -108,10 +108,10 @@ rule kmers_gwas_per_sample:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
+        tools_config["ENV-MODULES"]["KMERS_GWAS"]
     shell:
         """
         cd {params.dir}
@@ -157,8 +157,8 @@ rule kmers_to_use:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         cd {params.dir}
@@ -201,10 +201,10 @@ rule kmers_table:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENV-MODULES"]["KMERS_GWAS"],
     shell:
         """
         cd {params.dir}
@@ -250,10 +250,10 @@ checkpoint kmers_table_to_bed:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"],
+        tools_config["ENV-MODULES"]["KMERS_GWAS"],
     shell:
         """
         cd {params.dir}
@@ -290,8 +290,8 @@ rule extract_kmers_from_bed:
             output: {log.output}
             error: {log.error} 
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         (cd {params.dir}
@@ -333,11 +333,11 @@ rule index_ref:
             output: {log.output}
             error: {log.error} 
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["BWAMEM2"],
-        tools_config["ENVMODULE"]["BWA"],
+        tools_config["ENV-MODULES"]["BWAMEM2"],
+        tools_config["ENV-MODULES"]["BWA"],
     shell:
         """
         (mkdir -p {params.ref_dir}
@@ -376,11 +376,11 @@ rule index_ref_to_assembly:
             output: {log.output}
             error: {log.error} 
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["BWAMEM2"],
-        tools_config["ENVMODULE"]["BWA"],
+        tools_config["ENV-MODULES"]["BWAMEM2"],
+        tools_config["ENV-MODULES"]["BWA"],
     shell:
         """
         (mkdir -p {params.ref_dir}
@@ -424,12 +424,12 @@ rule mapping_kmers:
             output: {log.output}
             error: {log.error} 
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["BWAMEM2"],
-        tools_config["ENVMODULE"]["BWA"],
-        tools_config["ENVMODULE"]["SAMTOOLS"]
+        tools_config["ENV-MODULES"]["BWAMEM2"],
+        tools_config["ENV-MODULES"]["BWA"],
+        tools_config["ENV-MODULES"]["SAMTOOLS"]
     shell:
         """
         (cd {params.dir} 
@@ -477,10 +477,10 @@ rule filter_bam:
             output: {log.output}
             error: {log.error} 
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["SAMTOOLS"]
+        tools_config["ENV-MODULES"]["SAMTOOLS"]
     shell:
         """
         (cd {params.dir}
@@ -521,10 +521,10 @@ rule kmer_position_from_bam:
             output: {log.output}
             error: {log.error} 
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["SAMTOOLS"]
+        tools_config["ENV-MODULES"]["SAMTOOLS"]
     shell:
         """
         (cd {params.dir}
@@ -573,8 +573,8 @@ rule merge_kmer_position:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         (cd {params.dir} 
@@ -617,8 +617,8 @@ rule samtools_merge:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         (cd {params.dir} 
@@ -664,8 +664,8 @@ checkpoint split_bed:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         VAR=`zcat {input.fasta} | wc -l - | cut -d' ' -f1 `;
@@ -712,10 +712,10 @@ rule pcadapt:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["R"]
+        tools_config["ENV-MODULES"]["R"]
     shell:
         """
         Rscript {ikiss_obj.snakemake_scripts}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
@@ -767,8 +767,8 @@ rule merge_method:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         (if [[ {params.method} == LFMM ]]; then
@@ -835,8 +835,8 @@ rule merge_diversity_method:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         (if [[ {params.method} == SNMF ]]; then
@@ -879,8 +879,8 @@ rule outliers_position:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         (python3 {ikiss_obj.snakemake_scripts}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.csv} 
@@ -924,12 +924,12 @@ rule mapping_kmers_outliers:
             output: {log.output}
             error: {log.error} 
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["BWAMEM2"],
-        tools_config["ENVMODULE"]["BWA"],
-        tools_config["ENVMODULE"]["SAMTOOLS"]
+        tools_config["ENV-MODULES"]["BWAMEM2"],
+        tools_config["ENV-MODULES"]["BWA"],
+        tools_config["ENV-MODULES"]["SAMTOOLS"]
     shell:
         """
         (cd {params.dir} 
@@ -977,8 +977,8 @@ rule extracting_features_from_gff:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         grep -e "{params.feature}\s" {input.gff} > {output.gff_feature}
@@ -1014,8 +1014,8 @@ rule kmers_bedtools_intersect:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         (cd {params.dir}
@@ -1054,10 +1054,10 @@ rule get_pca_from_phenotype:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["KMERS_GWAS"]
+        tools_config["ENV-MODULES"]["KMERS_GWAS"]
     shell:
         """ 
         python3 {ikiss_obj.snakemake_scripts}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} 1>{log.output} 2>{log.error}
@@ -1108,10 +1108,10 @@ rule lfmm:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["R"]
+        tools_config["ENV-MODULES"]["R"]
     shell:
         """
         Rscript {ikiss_obj.snakemake_scripts}/lfmm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {input.phenotype} -f {params.alpha} -c {params.correction} 1>{log.output} 2>{log.error}
@@ -1156,10 +1156,10 @@ rule snmf:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["R"]
+        tools_config["ENV-MODULES"]["R"]
     shell:
         """
         cd {params.dir}
@@ -1211,8 +1211,8 @@ rule mergetags:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         (
@@ -1294,12 +1294,12 @@ rule mapping_contigs:
             output: {log.output}
             error: {log.error} 
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENVMODULE"]["BWAMEM2"],
-        tools_config["ENVMODULE"]["BWA"],
-        tools_config["ENVMODULE"]["SAMTOOLS"]
+        tools_config["ENV-MODULES"]["BWAMEM2"],
+        tools_config["ENV-MODULES"]["BWA"],
+        tools_config["ENV-MODULES"]["SAMTOOLS"]
     shell:
         """
         (cd {params.dir} 
@@ -1340,8 +1340,8 @@ rule contigs_bedtools_intersect:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         (cd {params.dir}
@@ -1379,8 +1379,8 @@ rule intersect_and_contigs:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         (cd {params.dir}
@@ -1422,8 +1422,8 @@ rule intersect_and_outliers:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         (cd {params.dir}
@@ -1462,10 +1462,10 @@ rule fastq_stats:
             output: {log.output}
             error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     #envmodules:
-    #    tools_config["ENVMODULE"]["SEQKIT"],
+    #    tools_config["ENV-MODULES"]["SEQKIT"],
     shell:
         """
         cd {input.dir}
@@ -1513,8 +1513,8 @@ rule report_ikiss:
         output:
             jupyter : {output.jupyter}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     script:
         f"{ikiss_obj.snakemake_scripts}/report.py"
 
@@ -1541,8 +1541,8 @@ rule html_ikiss:
         output:
             html : {output.html}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
+    container:
+        tools_config['APPTAINER']['TOOLS']
     shell:
         """
         cd {params.dir_report}

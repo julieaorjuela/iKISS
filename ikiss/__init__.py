@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 from pathlib import Path
-from ikiss.global_variables import GIT_URL, DOCS, DATATEST_URL_FILES, APPTAINER_URL_FILES
-from ikiss.module import IKISS
+from .module import IKISS
 
-logo = Path(__file__).parent.resolve().joinpath('logo_ikiss.png').as_posix()
+from .global_variables import GIT_URL, DOCS, DATATEST_URL_FILES, APPTAINER_URL_FILES
 from ._version import version as __version__
 from ._version import version_tuple
+
+logo = Path(__file__).parent.resolve().joinpath('logo_ikiss.png').as_posix()
 
 __doc__ = """ iKISS is a pipeline to identify kmers under selection  """
 
