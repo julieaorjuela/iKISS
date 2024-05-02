@@ -22,7 +22,7 @@ class IKISS(SnakEcdysis):
         self.method = []
         self.diversity_method = []
         self.times_div = 1
-
+        self.workflow = workflow
         self.forward = ""
         self.reverse = ""
 
@@ -100,7 +100,6 @@ class IKISS(SnakEcdysis):
             #print("PHENO")
             #print(self.phenotype)
             return self.phenotype
-
 
 
         # pick fastq and extension
@@ -237,49 +236,29 @@ class IKISS(SnakEcdysis):
         tool_OK = True
 
         # If only envmodule
-        if self.use_env_modules and not self.use_singularity:
+        if deployment == "env-modules":
+        #if self.use_env_modules and not self.use_singularity:
             envmodule_key = self.tools_config["ENVMODULE"][tool]
             if not envmodule_key:
                 raise ValueError(
                     f'CONFIG FILE CHECKING FAIL : please check tools_config.yaml in the "ENVMODULE" section, {tool} is empty')
             tool_OK = True
 
-        # If envmodule and singularity
-        if self.use_env_modules and self.use_singularity:
-            raise ValueError(
-                f"CONFIG FILE CHECKING FAIL : Use env-module or singularity but don't mix them")
-
         if len(mandatory) > 0 and not tool_OK:
             raise FileNotFoundError(
-                f'CONFIG FILE CHECKING FAIL : please check tools_config.yaml in the  {tool} params, please append Singularity or module load, is mandatory for tool: {" ".join(mandatory)}')
+                f'CONFIG FILE CHECKING FAIL : please check tools_config.yaml in the {tool} params, please add module, is mandatory for tool: {" ".join(mandatory)}')
 
-
-    def __build_tools_activated(self, key, allow, mandatory=False):
+    def __build_tools_activated(self, level1, allow, mandatory=False):
         tools_activate = []
-        for tool, activated in self.config[key].items():
+        for tool, activated in self.config[level1].items():
             if tool in allow:
-                boolean_activated = var_2_bool(key, tool, activated)
+                boolean_activated = var_2_bool(level1, tool, activated)
                 if boolean_activated:
                     tools_activate.append(tool)
-                    self.config[key][tool] = boolean_activated
+                    self.set_config_value(level1=level1, level2=tool, value=boolean_activated)
                     self.__check_tools_config(tool, [tool])
             else:
-                raise ValueError(f'CONFIG FILE CHECKING FAIL : {key} {tool} is not allowed on iKISS"')
+                raise ValueError(f'CONFIG FILE CHECKING FAIL : {level1} {tool} not allow on iKISS"')
         if len(tools_activate) == 0 and mandatory:
-            raise ValueError(f"CONFIG FILE CHECKING FAIL : you need to set True at least one {key} from {allow}")
+            raise ValueError(f"CONFIG FILE CHECKING FAIL : you need to set True for at least one {level1} from {allow}")
         return tools_activate
-
-
-    def __var_2_bool(self, key, tool, to_convert):
-        """convert to boolean"""
-        if isinstance(type(to_convert), bool):
-            return to_convert
-        elif f"{to_convert}".lower() in ("yes", "true", "t", 'True'):
-            return True
-        elif f"{to_convert}".lower() in ("no", "false", "f", 'False'):
-            return False
-        else:
-            raise TypeError(
-                f'CONFIG FILE CHECKING FAIL : in the "{key}" section, "{tool}" key: "{to_convert}" is not a valid boolean')
-
-

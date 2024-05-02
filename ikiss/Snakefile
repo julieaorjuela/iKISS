@@ -7,7 +7,6 @@ from ikiss import IKISS, dico_tool
 
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
 tools_config = ikiss_obj.tools_config
-cluster_config = ikiss_obj.cluster_config
 
 #print(ikiss_obj.export_use_yaml)
 # print for debug:
