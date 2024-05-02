@@ -229,15 +229,13 @@ class IKISS(SnakEcdysis):
             else:
                 self.times_div = self.config['PARAMS']['SNMF']['BEST_K']
 
-
-    def __check_tools_config(self, tool, mandatory=[]):
-        """Check if path is a file and if it is not empty
+    def __check_tools_config(self, tool, mandatory=()):
+        """Check if path is a file if not empty
         :return absolute path file"""
-        tool_OK = True
-
+        tool_OK = False
+        deployment = str(list(self.workflow.deployment_settings.deployment_method)[0])
         # If only envmodule
         if deployment == "env-modules":
-        #if self.use_env_modules and not self.use_singularity:
             envmodule_key = self.tools_config["ENVMODULE"][tool]
             if not envmodule_key:
                 raise ValueError(
