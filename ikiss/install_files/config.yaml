@@ -33,14 +33,12 @@ PARAMS:
         K_MIN : 2
         K_MAX : 6
         REPETITIONS : 5
-        SAMPLES : 'DATA_DIR/DATATEST/samples.txt'
         NB : 2
         BEST_K : 4
 
     # BONFERONNI, BH, FDR
     PCADAPT:
         K : 2
-        SAMPLES: 'DATA_DIR/DATATEST/samples.txt'
         CORRECTION: 'FDR'
         ALPHA : 0.05
 

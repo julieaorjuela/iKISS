@@ -22,7 +22,6 @@ class IKISS(SnakEcdysis):
         self.method = []
         self.diversity_method = []
         self.times_div = 1
-        self.best_k = 2
 
         self.forward = ""
         self.reverse = ""
@@ -214,22 +213,33 @@ class IKISS(SnakEcdysis):
                 f"CONFIG FILE CHECKING ERROR : FASTQ names and SAMPLES names are different. Please check your samples file !")
             # @seb ? raise ValueError(f"Invalid argument `key_value_pairs`! SAMPLES file is corrupted, use only tabulations, don't put a header in SAMPLES file")
 
-
             if type(self.config['PARAMS']['LFMM']['K']) is not int:
-                raise f"CONFIG FILE CHECKING ERROR :  PARAMS/PCADAPT/K is not a integer !! \n"
+                raise TypeError( f"CONFIG FILE CHECKING ERROR :  PARAMS/PCADAPT/K is not a integer !! \n")
 
         if self.config['WORKFLOW']['SNMF']:
             if type(self.config['PARAMS']['SNMF']['NB']) is not int:
-                raise f"CONFIG FILE CHECKING ERROR :  PARAMS/SNMF/NB is not a integer !! \n"
+                raise TypeError( f"CONFIG FILE CHECKING ERROR :  PARAMS/SNMF/NB is not a integer !! \n")
             else:
                 self.times_div = self.config['PARAMS']['SNMF']['NB']
 
         if self.config['WORKFLOW']['SNMF']:
             if type(self.config['PARAMS']['SNMF']['BEST_K']) is not int:
-                raise f"CONFIG FILE CHECKING ERROR :  PARAMS/SNMF/BEST_K is not a integer !! \n"
-            else:
-                self.best_k = self.config['PARAMS']['SNMF']['BEST_K']
+                raise TypeError( f"CONFIG FILE CHECKING ERROR :  PARAMS/SNMF/BEST_K is not a integer !! \n")
 
+            if type(self.config['PARAMS']['SNMF']['K_MIN']) is not int:
+                raise TypeError( f"CONFIG FILE CHECKING ERROR :  PARAMS/SNMF/K_MIN is not a integer !! \n")
+
+            if type(self.config['PARAMS']['SNMF']['K_MAX']) is not int:
+                raise TypeError( f"CONFIG FILE CHECKING ERROR :  PARAMS/SNMF/K_MAX is not a integer !! \n")
+
+            if type(self.config['PARAMS']['SNMF']['REPETITIONS']) is not int:
+                raise TypeError( f"CONFIG FILE CHECKING ERROR :  PARAMS/SNMF/REPETITIONS is not a integer !! \n")
+
+            if self.config['PARAMS']['SNMF']['K_MIN'] >= self.config['PARAMS']['SNMF']['K_MAX'] :
+                raise TypeError( f"CONFIG FILE CHECKING ERROR :  K_MIN is greater or equal than K_MAX!! \n")
+
+            if self.config['PARAMS']['SNMF']['BEST_K'] > self.config['PARAMS']['SNMF']['K_MAX'] :
+                raise TypeError( f"CONFIG FILE CHECKING ERROR : BEST_K is greater than K_MAX, please adapt SNMF parameters !! \n")
 
     def __check_tools_config(self, tool, mandatory=[]):
         """Check if path is a file and if it is not empty
