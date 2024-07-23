@@ -22,6 +22,7 @@ class IKISS(SnakEcdysis):
         self.method = []
         self.diversity_method = []
         self.times_div = 1
+        self.best_k = 2
 
         self.forward = ""
         self.reverse = ""
@@ -127,9 +128,8 @@ class IKISS(SnakEcdysis):
             if ele in self.tools_activated:
                 self.method.append(ele)
 
-        for ele in AVAIL_DIVERSITY_METHOD:
-            if 'SNMF' in self.tools_activated:
-                self.diversity_method.append('SNMF')
+        if 'SNMF' in self.tools_activated:
+            self.diversity_method.append('SNMF')
 
                 # get samples name from reads files
         for elem in self.fastq_files_list:
@@ -228,7 +228,7 @@ class IKISS(SnakEcdysis):
             if type(self.config['PARAMS']['SNMF']['BEST_K']) is not int:
                 raise f"CONFIG FILE CHECKING ERROR :  PARAMS/SNMF/BEST_K is not a integer !! \n"
             else:
-                self.times_div = self.config['PARAMS']['SNMF']['BEST_K']
+                self.best_k = self.config['PARAMS']['SNMF']['BEST_K']
 
 
     def __check_tools_config(self, tool, mandatory=[]):
