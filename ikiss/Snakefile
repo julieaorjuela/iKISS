@@ -71,7 +71,7 @@ def output_final(wildcards):
     if 'SNMF' in ikiss_obj.diversity_method:
         dico_final.update({
             #"snmf_out" : expand(f"{output_dir}6.SNMF/{{bed}}_{{segment}}_SNMF/kmer.geno", bed=["output_file.0"], segment=["1"])
-            "method_kmers": expand(rules.merge_diversity_method.output.ok, diversity_method = ikiss_obj.diversity_method),
+            "method_diversity": expand(rules.merge_diversity_method.output.ok, diversity_method = ikiss_obj.diversity_method),
         })
     if 'PCADAPT' in ikiss_obj.method or 'LFMM' in ikiss_obj.method:
         dico_final.update({
@@ -835,7 +835,7 @@ def aggregate_segments_snmf(wildcards):
             if times < ikiss_obj.times_div:
                 split_files.append(f"{output_dir}6.{{diversity_method}}/{bed}_{segment}_{{diversity_method}}/kmer.geno")
                 times = times + 1
-        print (split_files)
+        #print (split_files)
         return split_files
 
 rule merge_diversity_method:
@@ -1167,7 +1167,6 @@ rule snmf:
         samples = config['PARAMS']['SNMF']['SAMPLES'],
         segment_file = f"{{bed}}_{{segment}}",
         name_project = f"{{bed}}_{{segment}}_SNMF",
-        #snmf_out= f"{output_dir}6.SNMF/{{bed}}_{{segment}}_SNMF/kmer.geno",
     output:
         snmf_out = f"{output_dir}6.SNMF/{{bed}}_{{segment}}_SNMF/kmer.geno",
         #snmf_pdf= f"{output_dir}6.SNMF/{{bed}}_{{segment}}_SNMF/kmer.snmf.pdf"
