@@ -1512,7 +1512,7 @@ rule stats_intersect_allkmers:
         stats_all = f"{output_dir}15.STATS_INTERSECT/ALLKMERS_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
     log:
         output = f"{output_dir}LOGS/15.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.o",
-        error = f"{output_dir}LOGS/15.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.o",
+        error = f"{output_dir}LOGS/15.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.e",
     benchmark:
         f"{output_dir}BENCHMARK/STATS_ALLKMERS_INTERSECT.txt"
     message:
