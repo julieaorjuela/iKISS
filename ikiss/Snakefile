@@ -86,6 +86,8 @@ def output_final(wildcards):
                 dico_final.update({
                     "stats_by_method" : expand(rules.stats_intersect_and_outliers.output.stats_all, method=ikiss_obj.method),
                     "stats_all_kmers": expand(rules.stats_intersect_allkmers.output.stats_all),
+                    "global_matrix" :  rules.aggregate_presence_absence_matrix.output.global_matrix
+                    #"truc": expand (rules.filter_presence_absence_matrix.output.matrix, txt=["kmers_into_genes_aa,kmers_into_genes_ab"] )
                 })
         if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated:
             dico_final.update({
@@ -1091,6 +1093,139 @@ rule kmers_bedtools_intersect_method:
         """
         (cd {params.dir}
         bedtools intersect -abam {input.bam} -b {input.gff} -bed -header -wb -wa > {output.bed}) 1> {log.error} 2> {log.output}
+        """
+
+#### -------------------extraction matrix presence absence
+
+checkpoint extract_fasta_after_intersect_all_kmers:
+    """
+    extract_fasta_after_intersect_all_kmers
+    """
+    threads: get_threads('extract_fasta_after_intersect_all_kmers', 1)
+    input:
+        bed = rules.kmers_bedtools_intersect.output.bed,
+    params:
+        fasta = f"{output_dir}16.KMERS_IN_GENES_MATRIX/kmers_into_feature.fasta",
+        nbkmers = f"{config['PARAMS']['KMERS_MODULE']['SPLIT_LIST_SIZE']}"
+    output:
+        dir = directory(f"{output_dir}16.KMERS_IN_GENES_MATRIX/RANGES",)
+    log:
+        output = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/EXTRACTING_KMERS_INTO_FEATURE.o",
+        error = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/EXTRACTING_KMERS_INTO_FEATURE.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/EXTRACTING_KMERS_INTO_FEATURE.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            bed : {input.bed}
+        output:
+            dir :  {output.dir} 
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (mkdir {output.dir} ; cd {output.dir}
+        cut -f4 {input.bed} | awk -F '_' '{{print $4}}' - > {params.fasta} 
+        split -l {params.nbkmers} {params.fasta} kmers_into_genes_
+        for file in kmers_into_genes*; do mv $file $file.txt; done
+        #rm {params.fasta}
+        ) 2> {log.output}
+        """
+
+
+rule filter_presence_absence_matrix:
+    """
+    filter_presence_absence_matrix using kmers located only into genes
+    """
+    threads: get_threads('filter_presence_absence_matrix', 1)
+    input:
+        fasta = f"{output_dir}16.KMERS_IN_GENES_MATRIX/RANGES/{{txt}}.txt",
+    params:
+        kmers_table = f"{output_dir}2.KMERS_TABLE/kmers_table",
+        dir = f"{output_dir}16.KMERS_IN_GENES_MATRIX/MATRIX"
+    output:
+        matrix = f"{output_dir}16.KMERS_IN_GENES_MATRIX/MATRIX/{{txt}}.matrix"
+    log:
+        output = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/MATRIX_{{txt}}.o",
+        error = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/MATRIX{{txt}}.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/KMERS_IN_GENES_MATRIX_{{txt}}.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            fasta : {input.fasta}
+            kmers_table : {params.kmers_table}
+        output:
+            matrix : {output.matrix}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        filter_kmers -t {params.kmers_table} -k {input.fasta}  -o {output.matrix} ) 1> {log.error} 2> {log.output}
+        """
+
+def run_filter_presence_absence(wildcards):
+    checkpoint_output = checkpoints.extract_fasta_after_intersect_all_kmers.get(**wildcards).output[0]
+    print(checkpoint_output)
+    txt=glob_wildcards(os.path.join(checkpoint_output,"{txt}.txt")).txt
+    print(txt)
+    return expand(rules.filter_presence_absence_matrix.output.matrix, txt=txt)
+
+
+rule aggregate_presence_absence_matrix:
+    """
+    aggregate_presence_absence_matrix
+    """
+    threads: get_threads('aggregate_presence_absence_matrix', 1)
+    input:
+        list_matrix = run_filter_presence_absence
+    params:
+        dir = f"{output_dir}16.KMERS_IN_GENES_MATRIX"
+    output:
+        global_matrix = f"{output_dir}16.KMERS_IN_GENES_MATRIX/global_presence_absence_matrix.txt"
+    log:
+        output = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/AGGREGATED_MATRIX.o",
+        error = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/AGGREGATED_MATRIX.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/AGGREGATED_MATRIX.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            list_matrix : {input.list_matrix}
+        output:
+            global_matrix : {output.global_matrix}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        head -n1 {input.list_matrix[0]} > head.txt 
+        for file in {input.list_matrix}; 
+            do 
+                cat head.txt > {output.global_matrix};
+                grep -v ^"kmer" $file >> {output.global_matrix};
+            done
+        rm head.txt
+        ) 2> {log.output}
         """
 
 ## =============================== LFMM
