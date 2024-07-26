@@ -29,7 +29,7 @@ res = random.sample(range(1, FILE_LENGTH+1), FILE_LENGTH)
 
 n = SEGMENT_LENGTH
 
-# splitting res in segments. Each element will be used to PCA independtly
+# splitting res in segments. Each element will be used to PCA independently
 final = [res[i * n:(i + 1) * n] for i in range((len(res) + n - 1) // n)]
 
 # if last element is less that MIN_LIST_LENGTH, joining two last list and remove last element
