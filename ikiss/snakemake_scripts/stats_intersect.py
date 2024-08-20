@@ -35,7 +35,8 @@ bed = args.bed
 bed = Path(bed).resolve()
 name_bed = PurePosixPath(bed).stem
 dir_bed = PurePosixPath(bed).parent
-element = name_bed.split('_')[0]
+#element = name_bed.split('_')[0]
+element = "feature"
 
 df_intersection = pd.read_csv(bed, delimiter='\t', header=None)
 len(df_intersection)
@@ -53,39 +54,7 @@ df15 = df.query(f"MAPQ > {mapq}")
 df15.groupby(['contig_bam']).count()
 
 # stats
-stats_from_intersect_element_and_ref(df15, "global_intersect_stats", element)
-
-# 2. Les outliers (works only for kmers)
-if args.outliers!=None:
-    outliers=args.outliers
-    outliers = Path(outliers).resolve()
-    name_outliers = PurePosixPath(outliers).stem
-    dir_outliers = PurePosixPath(outliers).parent
-    # calling def
-    df_kmers_and_pvalues = pd.read_csv(outliers, delimiter='\t')
-    len(df_kmers_and_pvalues)
-
-    # # 3. On croise la liste d'outliers et les kmers mappés sur le pangenome 
-    # df contenant les pvalues lfmm clima
-    df_kmers_and_pvalues.rename({'sequence':'name'}, axis='columns', inplace=True)
-    df_kmers_and_pvalues.head()
-
-    df15e = df15.name.str.split("_",expand=True)
-    df15e.drop([0,1,2], axis = 1, inplace=True)
-    df15e_corr = pd.concat([df15, df15e[[3]]], axis=1)
-    df15e_corr.drop(['name'], axis = 1, inplace=True)
-    df15e_corr.rename({3:'name'}, axis='columns', inplace=True)
-    df15e_corr
-
-    # merge des outliers (pvalues et le bed de l'intersect)
-    df_merged = df_kmers_and_pvalues.merge(df15e_corr, on=["name"], how='inner')
-    df_merged.tail()
-
-    # nb de kmers outliers trouves dans le pangenome
-    len(df_merged)
-    len(df_kmers_and_pvalues)
-
-    stats_from_intersect_element_and_ref(df_merged, "outliers_intersect_stats", element)
+stats_from_intersect_element_and_ref(df15, "intersect_stats", element)
 
 def histo_nb_genes_by_chr (nb_kmers_pan_df):
     import pandas as pd

@@ -23,14 +23,21 @@ fastq_dir = config['DATA']['FASTQ']
 reference_file = config['PARAMS']['MAPPING_KMERS']['REF']
 gff_file = config['PARAMS']['INTERSECT']['GFF']
 feature = config['PARAMS']['INTERSECT']['FEATURE']
-samples_file = config['PARAMS']['PCADAPT']['SAMPLES']
+samples_file = config['PARAMS']['KMERS_MODULE']['SAMPLES_FILE']
+pheno_file = config['PARAMS']['LFMM']['PHENOTYPE_FILE']
+
 basename_reference = Path(reference_file).stem
 
 reference_assembly = config['PARAMS']['ASSEMBLY_KMERS']['REF']
 basename_reference2 = Path(reference_assembly).stem
 
 FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{ikiss_obj.fastq_files_ext}")
-SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss_obj.fastq_files_ext}")
+#SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss_obj.fastq_files_ext}")
+SAMPLE = list(ikiss_obj.samples.keys())
+PHENO = list(ikiss_obj.phenotype.keys())
+
+#print (ikiss_obj.samples)
+
 
 def get_threads(rule, default):
     """
@@ -68,9 +75,19 @@ def output_final(wildcards):
         "fastq_table": rules.fastq_stats.output.fastq_table,
         "kmer_module": f"{output_dir}3.TABLE2BED/",
     }
+    #if self.config['WORKFLOW']['KMERS_MODULE']) and self.config['WORKFLOW']['INTERSECT']:
+    if 'KMERS_MODULE' in ikiss_obj.tools_activated and not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated:
+        if 'MAPPING_KMERS' in ikiss_obj.tools_activated:
+            dico_final.update({
+                "bam" : rules.samtools_merge.output.combined
+                })
+            if 'INTERSECT' in ikiss_obj.tools_activated:
+                dico_final.update({
+                "global_matrix_with_annotation": rules.merging_annotations_and_binary_matrix.output.annotations_and_binary_matrix_info
+                })
+
     if 'SNMF' in ikiss_obj.diversity_method:
         dico_final.update({
-            #"snmf_out" : expand(f"{output_dir}6.SNMF/{{bed}}_{{segment}}_SNMF/kmer.geno", bed=["output_file.0"], segment=["1"])
             "method_diversity": expand(rules.merge_diversity_method.output.ok, diversity_method = ikiss_obj.diversity_method),
         })
     if 'PCADAPT' in ikiss_obj.method or 'LFMM' in ikiss_obj.method:
@@ -85,7 +102,9 @@ def output_final(wildcards):
             })
             if 'INTERSECT' in ikiss_obj.tools_activated:
                 dico_final.update({
-                    "stats_outliers" : expand(rules.intersect_and_outliers.output.stats_outliers, method=ikiss_obj.method),
+                    "stats_by_method" : expand(rules.stats_intersect_and_outliers.output.stats_all, method=ikiss_obj.method),
+                    "stats_all_kmers": expand(rules.stats_intersect_allkmers.output.stats_all),
+
                 })
         if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated:
             dico_final.update({
@@ -255,8 +274,8 @@ checkpoint kmers_table_to_bed:
     params:
         dir = f"{output_dir}3.TABLE2BED/",
         kmers_table_name = f"{output_dir}2.KMERS_TABLE/kmers_table",
-        #pheno = rules.kmers_to_use.output.pheno,
         pheno = samples_file,
+        #pheno = pheno_file,
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         mac = config['PARAMS']['KMERS_MODULE']['MAC'],
         maf = config['PARAMS']['KMERS_MODULE']['MAF'],
@@ -265,7 +284,6 @@ checkpoint kmers_table_to_bed:
     output:
         bed = directory(f"{output_dir}3.TABLE2BED/"),
     log:
-        #error detected by rule if {output_dir}/LOGS/3.TABLE2BED/ instead f"{output_dir}/3.TABLE2BED/log/
         output = f"{output_dir}3.TABLE2BED/log/TABLE2BED.o",
         error = f"{output_dir}3.TABLE2BED/log/TABLE2BED.e",
     benchmark:
@@ -528,7 +546,8 @@ rule kmer_position_from_bam:
     """
     threads: get_threads('kmer_position_from_bam', 4)
     input:
-        filterbam = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.bam",
+        #filterbam = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.bam",
+        filterbam= rules.filter_bam.output.filterbam
     params:
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         dir = f"{output_dir}8.MAPPING_KMERS/",
@@ -719,7 +738,6 @@ rule pcadapt:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
         bim = f"{output_dir}3.TABLE2BED/{{bed}}.bim",
         fam = f"{output_dir}3.TABLE2BED/{{bed}}.fam",
-        samples = samples_file,
         segment_file = f"{{bed}}_{{segment}}"
     output:
         outliers = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_PCADAPT_outliers.csv",
@@ -750,7 +768,7 @@ rule pcadapt:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        Rscript {ikiss_obj.snakemake_scripts}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
+        Rscript {ikiss_obj.snakemake_scripts}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} 1>{log.output} 2>{log.error}
         sed -i '1d' {output.outliers}
         sed -i '1d' {output.pvalues}
         sed -i s'/_0//' {output.outliers}
@@ -978,7 +996,6 @@ rule mapping_kmers_outliers:
         """
 
 
-
 rule extracting_features_from_gff:
     """
     extracting_features_from_gff
@@ -1016,6 +1033,7 @@ rule extracting_features_from_gff:
         grep -e "{params.feature}\s" {input.gff} > {output.gff_feature}
         """
 
+
 rule kmers_bedtools_intersect:
     """
     intersect bedtools (bam vs gff) 
@@ -1027,7 +1045,7 @@ rule kmers_bedtools_intersect:
     params:
         dir = f"{output_dir}14.KMERS_INTERSECT"
     output:
-        bed = f"{output_dir}14.KMERS_INTERSECT/kmers_bedtools_intersect_annotation.bed"
+        bed = f"{output_dir}14.KMERS_INTERSECT/kmers_intersect_annotation.bed"
     log:
         output = f"{output_dir}LOGS/14.KMERS_INTERSECT/BEDTOOLS_INTERSECT.o",
         error = f"{output_dir}LOGS/14.KMERS_INTERSECT/BEDTOOLS_INTERSECT.e"
@@ -1054,6 +1072,248 @@ rule kmers_bedtools_intersect:
         bedtools intersect -abam {input.bam} -b {input.gff} -bed -header -wb -wa > {output.bed}) 1> {log.error} 2> {log.output}
         """
 
+rule kmers_bedtools_intersect_method:
+    """
+    intersect bedtools bam from method and annotation
+    """
+    threads: get_threads('kmers_bedtools_intersect_method',1)
+    input:
+        bam = rules.mapping_kmers_outliers.output.sortedbam,
+        gff = rules.extracting_features_from_gff.output.gff_feature,
+    params:
+        dir = f"{output_dir}14.KMERS_INTERSECT_{{method}}"
+    output:
+        bed = f"{output_dir}14.KMERS_INTERSECT_{{method}}/{{method}}_kmers_intersect_annotation.bed"
+    log:
+        output = f"{output_dir}LOGS/14.KMERS_INTERSECT_{{method}}/BEDTOOLS_INTERSECT.o",
+        error=f"{output_dir}LOGS/14.KMERS_INTERSECT_{{method}}/BEDTOOLS_INTERSECT.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/BEDTOOLS_INTERSECT__{{method}}.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            bam : {input.bam}
+            gff : {input.gff}
+        output:
+            bed : {output.bed}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        bedtools intersect -abam {input.bam} -b {input.gff} -bed -header -wb -wa > {output.bed}) 1> {log.error} 2> {log.output}
+        """
+
+#### -------------------extraction matrix presence absence
+
+checkpoint extract_fasta_after_intersect_all_kmers:
+    """
+    extract_fasta_after_intersect_all_kmers
+    """
+    threads: get_threads('extract_fasta_after_intersect_all_kmers', 1)
+    input:
+        bed = rules.kmers_bedtools_intersect.output.bed,
+    params:
+        fasta = f"{output_dir}16.KMERS_IN_GENES_MATRIX/kmers_into_feature.fasta",
+        nbkmers = f"{config['PARAMS']['KMERS_MODULE']['SPLIT_LIST_SIZE']}"
+    output:
+        dir = directory(f"{output_dir}16.KMERS_IN_GENES_MATRIX/RANGES",)
+    log:
+        output = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/EXTRACTING_KMERS_INTO_FEATURE.o",
+        error = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/EXTRACTING_KMERS_INTO_FEATURE.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/EXTRACTING_KMERS_INTO_FEATURE.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            bed : {input.bed}
+        output:
+            dir :  {output.dir} 
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (mkdir {output.dir} ; cd {output.dir}
+        cut -f4 {input.bed} | awk -F '_' '{{print $4}}' - > {params.fasta} 
+        split -l {params.nbkmers} {params.fasta} kmers_into_genes_
+        for file in kmers_into_genes*; do mv $file $file.txt; done
+        #rm {params.fasta}
+        ) 2> {log.output}
+        """
+
+
+rule filter_presence_absence_matrix:
+    """
+    filter_presence_absence_matrix using kmers located only into genes
+    """
+    threads: get_threads('filter_presence_absence_matrix', 1)
+    input:
+        fasta = f"{output_dir}16.KMERS_IN_GENES_MATRIX/RANGES/{{txt}}.txt",
+    params:
+        kmers_table = f"{output_dir}2.KMERS_TABLE/kmers_table",
+        dir = f"{output_dir}16.KMERS_IN_GENES_MATRIX/MATRIX"
+    output:
+        matrix = f"{output_dir}16.KMERS_IN_GENES_MATRIX/MATRIX/{{txt}}.matrix"
+    log:
+        output = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/MATRIX_{{txt}}.o",
+        error = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/MATRIX{{txt}}.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/KMERS_IN_GENES_MATRIX_{{txt}}.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            fasta : {input.fasta}
+            kmers_table : {params.kmers_table}
+        output:
+            matrix : {output.matrix}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        filter_kmers -t {params.kmers_table} -k {input.fasta}  -o {output.matrix} ) 1> {log.error} 2> {log.output}
+        """
+
+def run_filter_presence_absence(wildcards):
+    checkpoint_output = checkpoints.extract_fasta_after_intersect_all_kmers.get(**wildcards).output[0]
+    txt=glob_wildcards(os.path.join(checkpoint_output,"{txt}.txt")).txt
+    return expand(rules.filter_presence_absence_matrix.output.matrix, txt=txt)
+
+
+rule aggregate_presence_absence_matrix:
+    """
+    aggregate_presence_absence_matrix
+    """
+    threads: get_threads('aggregate_presence_absence_matrix', 1)
+    input:
+        list_matrix = run_filter_presence_absence
+    params:
+        dir = f"{output_dir}16.KMERS_IN_GENES_MATRIX"
+    output:
+        global_matrix = f"{output_dir}16.KMERS_IN_GENES_MATRIX/global_presence_absence_matrix.txt"
+    log:
+        output = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/AGGREGATED_MATRIX.o",
+        error = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/AGGREGATED_MATRIX.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/AGGREGATED_MATRIX.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            list_matrix : {input.list_matrix}
+        output:
+            global_matrix : {output.global_matrix}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        head -n1 {input.list_matrix[0]} > head.txt 
+        for file in {input.list_matrix}; 
+            do 
+                cat head.txt > {output.global_matrix};
+                grep -v ^"kmer" $file >> {output.global_matrix};
+            done
+        rm head.txt
+        ) 2> {log.output}
+        """
+
+
+rule merging_annotations_and_binary_matrix:
+    """
+     merging presence_absence_matrix with annotations 
+    """
+    threads: get_threads('merging_annotations_and_binary_matrix', 1)
+    input:
+        matrix = f"{output_dir}16.KMERS_IN_GENES_MATRIX/global_presence_absence_matrix.txt",
+        bed = rules.kmers_bedtools_intersect.output.bed
+    params:
+        dir = f"{output_dir}17.MATRIX_AND_ANNOTATION",
+        samples_dico = ikiss_obj.samples
+    output:
+        annotations_and_binary_matrix_info = f"{output_dir}17.MATRIX_AND_ANNOTATION/annotations_and_binary_matrix_info.csv",
+        stats_by_sample = f"{output_dir}17.MATRIX_AND_ANNOTATION/occurrences_by_sample.csv",
+        stats= f"{output_dir}17.MATRIX_AND_ANNOTATION/occurrences_by_group.csv"
+    log:
+        output = f"{output_dir}LOGS/17.MATRIX_AND_ANNOTATION/MATRIX_AND_ANNOTATION.o",
+        error = f"{output_dir}LOGS/17.MATRIX_AND_ANNOTATION/MATRIX_AND_ANNOTATION.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/MATRIX_AND_ANNOTATION/.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            matrix : {input.matrix} 
+            bed : {input.bed}  
+        output:
+             annotations_and_binary_matrix_info : {output.annotations_and_binary_matrix_info},
+             stats : {output.stats}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    run:
+        import pandas as pd
+        # importing data
+        matrix_df = pd.read_csv(f"{input.matrix}", delimiter='\t', header="infer")
+        bed_df = pd.read_csv(f"{input.bed}", delimiter='\t', header=None)
+        # cleaning dataframe before merging
+        def cleaning_str(seq):
+            return seq.split('_')[3]
+
+        bed_df['sequence'] = bed_df[3].apply(cleaning_str)
+        bed_df[3]=bed_df['sequence']
+        bed_df.rename(columns={3:"kmer"}, inplace=True)
+        bed_df.drop(columns=['sequence'], inplace=True)
+        # merging dataframes
+        results_df = matrix_df.merge(bed_df, on=['kmer'])
+        # writing results
+        results_df.to_csv(f"{output.annotations_and_binary_matrix_info}", index=False, sep='\t')
+        # calculate stats of presence and absence by group given in the samples_file by user
+        df = pd.DataFrame(columns=['sample', 'group', 'presence', 'absence'])
+        sample = []
+        group = []
+        presence = []
+        absence = []
+        for k, j in ikiss_obj.samples.items():
+            if k in results_df.columns:
+                sample.append(k)
+                group.append(j)
+                presence.append(len(results_df[results_df[k] == 1]))
+                absence.append(len(results_df[results_df[k] == 0]))
+        df['sample'] = sample
+        df['group'] = group
+        df['presence'] = presence
+        df['absence'] = absence
+        df.to_csv(f"{output.stats_by_sample}", index=False, sep='\t')
+        occ_by_group = df.groupby(group).sum()
+        occ_by_group.to_csv(f"{output.stats}", index=True, sep='\t')
+
+
 
 ## =============================== LFMM
 
@@ -1063,7 +1323,7 @@ rule get_pca_from_phenotype:
     """
     threads: get_threads('get_pca_from_phenotype', 6)
     input:
-        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'],
+        phenotype = pheno_file,
     output:
         pca_variance = f"{output_dir}6.LFMM_PHENO/PCA_from_phenotype.csv",
     params:
@@ -1105,7 +1365,7 @@ rule lfmm:
     threads: get_threads('lfmm', 4)
     input:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
-        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'] if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance
+        phenotype = pheno_file if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance
     params:
         k = config['PARAMS']['LFMM']['K'],
         correction = config['PARAMS']['LFMM']['CORRECTION'],
@@ -1351,7 +1611,7 @@ rule contigs_bedtools_intersect:
     params:
         dir = f"{output_dir}14.CONTIGS_INTERSECT_{{method}}"
     output:
-        bed = f"{output_dir}14.CONTIGS_INTERSECT_{{method}}/contigs_intersect_annotation.bed"
+        bed = f"{output_dir}14.CONTIGS_INTERSECT_{{method}}/{{method}}_contigs_intersect_annotation.bed"
     log:
         output = f"{output_dir}LOGS/14.CONTIGS_INTERSECT_{{method}}/BEDTOOLS_CONTIGS_{{method}}_INTERSECT.o",
         error = f"{output_dir}LOGS/14.CONTIGS_INTERSECT_{{method}}/BEDTOOLS_CONTIGS_{{method}}_INTERSECT.e"
@@ -1382,21 +1642,21 @@ rule contigs_bedtools_intersect:
 
 rule intersect_and_contigs:
     """
-    intersect bedtools (bam vs gff) and lfmm outliers {method}
+    stats after intersection (bam vs gff) and contigs {using kmers detected by method}
     """
     threads: get_threads('intersect_and_contigs', 1)
     input:
         bed = rules.contigs_bedtools_intersect.output.bed
     params:
-        dir = f"{output_dir}15.CONTIGS_{{method}}_INTERSECT",
+        dir = f"{output_dir}15.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT",
         mapq = config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"]
     output:
-        stats_contigs = f"{output_dir}15.CONTIGS_{{method}}_INTERSECT/global_intersect_stats/nb_contigs_by_gene_filter.csv",
+        stats_contigs = f"{output_dir}15.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
     log:
-        output = f"{output_dir}LOGS/15.CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.o",
-        error = f"{output_dir}LOGS/15.CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.e"
+        output = f"{output_dir}LOGS/15.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.o",
+        error = f"{output_dir}LOGS/15.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.e"
     benchmark:
-        f"{output_dir}BENCHMARK/CONTIGS_{{method}}_INTERSECT.txt"
+        f"{output_dir}BENCHMARK/STATS_CONTIGS_{{method}}_INTERSECT.txt"
     message:
         """
         Launching {rule}
@@ -1414,37 +1674,35 @@ rule intersect_and_contigs:
     shell:
         """
         (cd {params.dir}
-        mkdir -p global_intersect_stats ; mkdir -p global_intersect_stats
-        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq 15 )1> {log.error} 2> {log.output}
+        mkdir -p intersect_stats 
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq {params.mapq} )1> {log.error} 2> {log.output}
         """
 
 
 ##################### INTERSECT KMERS 
 
-rule intersect_and_outliers:
+rule stats_intersect_and_outliers:
     """
-    intersect bedtools (bam vs gff) and lfmm outliers {method}
+    stats after intersection (bam vs gff) and outliers {using kmers detected by method}
     """
-    threads: get_threads('intersect_and_outliers', 1)
+    threads: get_threads('stats_intersect_and_outliers', 1)
     input:
-        outliers = rules.merge_method.output.outliers_combined,
-        bed = rules.kmers_bedtools_intersect.output.bed
+        bed = rules.kmers_bedtools_intersect_method.output.bed
     params:
-        dir = f"{output_dir}15.OUTLIERS_{{method}}_INTERSECT"
+        dir = f"{output_dir}15.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT",
+        mapq= config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"]
     output:
-        stats_all = f"{output_dir}15.OUTLIERS_{{method}}_INTERSECT/global_intersect_stats/nb_kmers_by_gene_filter.csv",
-        stats_outliers = f"{output_dir}15.OUTLIERS_{{method}}_INTERSECT/outliers_intersect_stats/nb_kmers_by_gene_filter.csv"
+        stats_all = f"{output_dir}15.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
     log:
-        output = f"{output_dir}LOGS/15.OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.o",
-        error = f"{output_dir}LOGS/15.OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.e"
+        output = f"{output_dir}LOGS/15.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.o",
+        error = f"{output_dir}LOGS/15.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.e"
     benchmark:
-        f"{output_dir}BENCHMARK/OUTLIERS_{{method}}_INTERSECT.txt"
+        f"{output_dir}BENCHMARK/STATS_OUTLIERS_{{method}}_INTERSECT.txt"
     message:
         """
         Launching {rule}
         threads: {threads}
         input:
-            outliers : {input.outliers}
             bed : {input.bed}
         output:
             stats_all : {output.stats_all}
@@ -1457,9 +1715,47 @@ rule intersect_and_outliers:
     shell:
         """
         (cd {params.dir}
-        mkdir -p global_intersect_stats ; mkdir -p global_intersect_stats
-        mkdir -p outliers_intersect_stats ; mkdir -p outliers_intersect_stats
-        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --outliers {input.outliers} --bed {input.bed} --mapq 15) 1> {log.error} 2> {log.output}
+        mkdir -p intersect_stats
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq {params.mapq}) 1> {log.error} 2> {log.output}
+        """
+
+
+rule stats_intersect_allkmers:
+    """
+    stats after intersection (bam vs gff) and outliers {using kmers detected by method}
+    """
+    threads: get_threads('stats_intersect_allkmers', 1)
+    input:
+        bed = rules.kmers_bedtools_intersect.output.bed
+    params:
+        dir = f"{output_dir}15.STATS_INTERSECT/ALLKMERS_INTERSECT",
+        mapq= config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"]
+    output:
+        stats_all = f"{output_dir}15.STATS_INTERSECT/ALLKMERS_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
+    log:
+        output = f"{output_dir}LOGS/15.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.o",
+        error = f"{output_dir}LOGS/15.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/STATS_ALLKMERS_INTERSECT.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            bed : {input.bed}
+        output:
+            stats_all : {output.stats_all}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        mkdir -p intersect_stats;
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq {params.mapq}) 1> {log.error} 2> {log.output}
         """
 
 
@@ -1538,8 +1834,6 @@ rule report_ikiss:
         threads: {threads}
         input:
             {input}
-        params:
-            {params}
         output:
             jupyter : {output.jupyter}
         """

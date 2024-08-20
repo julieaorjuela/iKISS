@@ -28,6 +28,7 @@ PARAMS:
         B : 1000000 # nb kmers in each bed file
         SPLIT_LIST_SIZE : 100000
         MIN_LIST_SIZE : 50000
+        SAMPLES_FILE: "DATA_DIR/DATATEST/samples.txt"
 
     SNMF:
         K_MIN : 2

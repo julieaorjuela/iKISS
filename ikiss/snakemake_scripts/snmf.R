@@ -104,8 +104,8 @@ plot(snmf_kmer, pch = 16, cex = 1.2, col = "lightblue")
 ## choose best run based on cross entropy
 k <- best_k
 best_run <- which.min(cross.entropy(snmf_kmer, K = k))
+#best_run
 
-best_run
 ## plot ancestry proportion
 #ind_order_kmer <- LEA::barchart(snmf_kmer, K = k, run = best_run, plot = T)
 
