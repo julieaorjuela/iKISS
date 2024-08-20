@@ -200,7 +200,7 @@ In the PARAMS section, tools parameters can be modified and adapted.
 => 1. KMERS_MODULE
 -------------------
 
-KMERS_GWAS module decompose reads into kmers and create a binary table of presence/absence of kmers. This table can be filter to use only most informative kmers into the populations. PLINK format outfiles are obtained in this module.
+KMERS_GWAS module decompose reads into kmers and create a binary table of presence/absence of kmers. This table can be filter to use only most informative kmers into the populations. PLINK format outfile are obtained in this module.
 
 .. code-block:: yaml
 
@@ -213,6 +213,7 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
          B : 1000000 # nb kmers in each bed file
          SPLIT_LIST_SIZE : 100000
          MIN_LIST_SIZE : 50000
+         SAMPLES_FILE: "samples.txt"
 
 
 **KMER_SIZE** is the length of kmers (should be between 15-31)
@@ -229,6 +230,10 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
 
 **MIN_LIST_SIZE** indicates the minimal number of kmers allowed in the smaller bed file after splitting
 
+**SAMPLES_FILE** : you need to generate a *samples.txt* file.  This file contains two columns (tab delimitations) : accession_id and group. It will be used by KMERS_MODULE to calculate occurrences of presence and absence of kmers.
+
+.. note::
+    if you active KMERS_MODULE and deactivate PCADAPT and LFMM, iKISS calculate occurrences of presence and absence of kmers into the populations using the whole of kmers and groups given by user into the SAMPLES_FILE. If MAPPING and INTERSECT are also activated you can check occurrences found into chosen features (genes).
 
 => 2. PCADAPT
 --------------
@@ -240,16 +245,12 @@ PCADAPT detects kmers involved in biological adaptation and provides outlier det
    PARAMS:        
       PCADAPT:
          K : 2
-         SAMPLES: "samples.txt"
          CORRECTION: 'FDR'
          ALPHA : 0.05
 
+   **K** : number K of principal components
 
-**K** : number K of principal components
-
-**SAMPLES** : you need to generate a *samples.txt* file.  This file contains two columns (tab delimitations) : accession_id and phenotype_value. It will be used by PCADAPT.
-
-   **accession_id** : contains exactly same name of samples in FASTQ. 
+   **accession_id** : contains exactly same name of samples in FASTQ.
 
    **phenotype_value** (int): contains sample group (wild=1, cultivated=2 for example)
 
@@ -361,7 +362,7 @@ MAPPING_KMERS section in PARAMS can optionally be used to align kmers to a genom
 
 Use a reference file in the **REF** section. 
 
-Parametter **MODE** using  *bwa-aln* or *bwa-mem2* 
+Parameter **MODE** using  *bwa-aln* or *bwa-mem2*
 
 Set up the **INDEX_OPTIONS** according to the MODE you have chosen.
 
@@ -410,7 +411,7 @@ Assembled contigs could be used by blastn against a database, you can also try t
 
 iKISS uses bedtools intersect to calculate how many kmers/contigs are mapped in **FEATURES** (gene by default).
 
-These **FEATURES** are filtered from the annotation **GFF** fileb before use bedtools intersect.
+These **FEATURES** are filtered from the annotation **GFF** file before use bedtools intersect.
 
 iKISS filtered kmers/contigs by using **FILTER_MAPQ_STATS** and minimal kmers/contigs number **FILTER_MIN_STATS** by FEATURE. 
 
@@ -467,21 +468,24 @@ Here you can quickly find iKISS snakemake rules list :
    rule index_ref_to_assembly
    rule mapping_kmers
    rule filter_bam
-   rule kmer_position_from_bam * 
+   rule kmer_position_from_bam *
    rule merge_kmer_position
    rule samtools_merge
-   rule pcadapt * 
+   rule pcadapt *
    rule merge_method
    rule outliers_position
    rule extracting_features_from_gff
    rule kmers_bedtools_intersect
    rule get_pca_from_phenotype
-   rule lfmm * 
+   rule lfmm *
    rule mergetags
    rule mapping_contigs
    rule contigs_bedtools_intersect
    rule intersect_and_contigs
    rule intersect_and_outliers
+   rule aggregate_presence_absence_matrix
+   rule filter_presence_absence_matrix
+   rule merging_annotations_and_binary_matrix
    rule fastq_stats
    rule report_ikiss
    rule html_ikiss
@@ -493,7 +497,6 @@ Here you can quickly find iKISS snakemake rules list :
 ================
 
 Run iKISS by `ikiss run_local` or `ikiss run_cluster` as explained in "Running a datatest" section.
-
 
 
 5. iKISS output
@@ -666,8 +669,8 @@ This is a overwiew of iKISS output directory:
       BENCHMARK
       LOGS
 
-
-Note : we recommended to remove 1.KMER_GWAS repertory after analysis.
+.. note::
+    we recommended to remove 1.KMER_GWAS repertory after analysis.
 
 Authors
 ========
