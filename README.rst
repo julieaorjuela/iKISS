@@ -232,8 +232,10 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
 
 **SAMPLES_FILE** : you need to generate a *samples.txt* file.  This file contains two columns (tab delimitations) : accession_id and group. It will be used by KMERS_MODULE to calculate occurrences of presence and absence of kmers.
 
-.. note::
-    if you active KMERS_MODULE and deactivate PCADAPT and LFMM, iKISS calculate occurrences of presence and absence of kmers into the populations using the whole of kmers and groups given by user into the SAMPLES_FILE. If MAPPING and INTERSECT are also activated you can check occurrences found into chosen features (genes).
+
+#### Note :
+
+if you active KMERS_MODULE and deactivate PCADAPT and LFMM, iKISS calculate occurrences of presence and absence of kmers into the populations using the whole of kmers and groups given by user into the SAMPLES_FILE. If MAPPING and INTERSECT are also activated you can check occurrences found into chosen features (genes).
 
 => 2. PCADAPT
 --------------
@@ -637,16 +639,23 @@ This is a overwiew of iKISS output directory:
       └── contigs_intersect_annotation.bed
       14.KMERS_INTERSECT
       └── kmers_bedtools_intersect_annotation.bed
-      15.CONTIGS_LFMM_INTERSECT
-      └── global_intersect_stats
-      15.CONTIGS_PCADAPT_INTERSECT
-      └── global_intersect_stats
-      15.OUTLIERS_LFMM_INTERSECT
-      ├── global_intersect_stats
-      └── outliers_intersect_stats
-      15.OUTLIERS_PCADAPT_INTERSECT
-      ├── global_intersect_stats
-      └── outliers_intersect_stats
+      15.STATS_INTERSECT
+       ├── ALLKMERS_INTERSECT
+       │   └── intersect_stats
+       │       ├── nb_feature_by_chr.csv
+       │       ├── nb_feature_by_gene.csv
+       │       └── nb_feature_by_gene_filter.csv
+       ├── CONTIGS_LFMM_INTERSECT
+       ├── CONTIGS_PCADAPT_INTERSECT
+       ├── OUTLIERS_LFMM_INTERSECT
+       └── OUTLIERS_PCADAPT_INTERSECT
+     16.KMERS_IN_GENES_MATRIX
+       ├── global_presence_absence_matrix.txt
+       ├── kmers_into_feature.fasta
+     17.MATRIX_AND_ANNOTATION
+       ├── annotations_and_binary_matrix_info.csv
+       ├── occurrences_by_group.csv
+       └── occurrences_by_sample.csv
       REF
       ├── reference2.fasta
       ├── reference2.fasta.0123
@@ -669,7 +678,7 @@ This is a overwiew of iKISS output directory:
       BENCHMARK
       LOGS
 
-.. note::
+#### Note :
     we recommended to remove 1.KMER_GWAS repertory after analysis.
 
 Authors
@@ -682,7 +691,7 @@ Yves Vigouroux (IRD) is the big boss with a lot of ideas and contributions!
 Contributors
 ==============
 
-Djamel Boubred (Bioinformatics Student at IRD) and Tram VI (Ph.D student IRD) have also contributed by debugging and test with rice and coffea datasets. 
+Djamel Boubred (Bioinformatics Student at IRD) and Tram VI (Ph.D student IRD) have also contributed by debugging and test with rice and coffea datasets.
 
 Sebastien Ravel has also contributed with the snakecdysis python package development.
 
