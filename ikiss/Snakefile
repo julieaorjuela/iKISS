@@ -36,8 +36,8 @@ FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{ikiss_obj.fastq_fil
 SAMPLE = list(ikiss_obj.samples.keys())
 PHENO = list(ikiss_obj.phenotype.keys())
 
-#print (SAMPLE)
-#print(PHENO)
+#print (ikiss_obj.samples)
+
 
 def get_threads(rule, default):
     """
@@ -1251,9 +1251,12 @@ rule merging_annotations_and_binary_matrix:
         matrix = f"{output_dir}16.KMERS_IN_GENES_MATRIX/global_presence_absence_matrix.txt",
         bed = rules.kmers_bedtools_intersect.output.bed
     params:
-        dir = f"{output_dir}17.MATRIX_AND_ANNOTATION"
+        dir = f"{output_dir}17.MATRIX_AND_ANNOTATION",
+        samples_dico = ikiss_obj.samples
     output:
-        annotations_and_binary_matrix_info = f"{output_dir}17.MATRIX_AND_ANNOTATION/annotations_and_binary_matrix_info.csv"
+        annotations_and_binary_matrix_info = f"{output_dir}17.MATRIX_AND_ANNOTATION/annotations_and_binary_matrix_info.csv",
+        stats_by_sample = f"{output_dir}17.MATRIX_AND_ANNOTATION/occurrences_by_sample.csv",
+        stats= f"{output_dir}17.MATRIX_AND_ANNOTATION/occurrences_by_group.csv"
     log:
         output = f"{output_dir}LOGS/17.MATRIX_AND_ANNOTATION/MATRIX_AND_ANNOTATION.o",
         error = f"{output_dir}LOGS/17.MATRIX_AND_ANNOTATION/MATRIX_AND_ANNOTATION.e"
@@ -1267,7 +1270,8 @@ rule merging_annotations_and_binary_matrix:
             matrix : {input.matrix} 
             bed : {input.bed}  
         output:
-             annotations_and_binary_matrix_info : {output.annotations_and_binary_matrix_info} 
+             annotations_and_binary_matrix_info : {output.annotations_and_binary_matrix_info},
+             stats : {output.stats}
         log:
             output: {log.output}
             error: {log.error}
@@ -1287,9 +1291,28 @@ rule merging_annotations_and_binary_matrix:
         bed_df.drop(columns=['sequence'], inplace=True)
         # merging dataframes
         results_df = matrix_df.merge(bed_df, on=['kmer'])
-        print(results_df)
         # writing results
         results_df.to_csv(f"{output.annotations_and_binary_matrix_info}", index=False, sep='\t')
+        # calculate stats of presence and absence by group given in the samples_file by user
+        df = pd.DataFrame(columns=['sample', 'group', 'presence', 'absence'])
+        sample = []
+        group = []
+        presence = []
+        absence = []
+        for k, j in ikiss_obj.samples.items():
+            if k in results_df.columns:
+                sample.append(k)
+                group.append(j)
+                presence.append(len(results_df[results_df[k] == 1]))
+                absence.append(len(results_df[results_df[k] == 0]))
+        df['sample'] = sample
+        df['group'] = group
+        df['presence'] = presence
+        df['absence'] = absence
+        df.to_csv(f"{output.stats_by_sample}", index=False, sep='\t')
+        occ_by_group = df.groupby(group).sum()
+        occ_by_group.to_csv(f"{output.stats}", index=True, sep='\t')
+
 
 
 ## =============================== LFMM
