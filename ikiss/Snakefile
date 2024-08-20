@@ -23,14 +23,21 @@ fastq_dir = config['DATA']['FASTQ']
 reference_file = config['PARAMS']['MAPPING_KMERS']['REF']
 gff_file = config['PARAMS']['INTERSECT']['GFF']
 feature = config['PARAMS']['INTERSECT']['FEATURE']
-samples_file = config['PARAMS']['PCADAPT']['SAMPLES']
+samples_file = config['PARAMS']['KMERS_MODULE']['SAMPLES_FILE']
+pheno_file = config['PARAMS']['LFMM']['PHENOTYPE_FILE']
+
 basename_reference = Path(reference_file).stem
 
 reference_assembly = config['PARAMS']['ASSEMBLY_KMERS']['REF']
 basename_reference2 = Path(reference_assembly).stem
 
 FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{ikiss_obj.fastq_files_ext}")
-SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss_obj.fastq_files_ext}")
+#SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss_obj.fastq_files_ext}")
+SAMPLE = list(ikiss_obj.samples.keys())
+PHENO = list(ikiss_obj.phenotype.keys())
+
+#print (SAMPLE)
+#print(PHENO)
 
 def get_threads(rule, default):
     """
@@ -68,6 +75,17 @@ def output_final(wildcards):
         "fastq_table": rules.fastq_stats.output.fastq_table,
         "kmer_module": f"{output_dir}3.TABLE2BED/",
     }
+    #if self.config['WORKFLOW']['KMERS_MODULE']) and self.config['WORKFLOW']['INTERSECT']:
+    if 'KMERS_MODULE' in ikiss_obj.tools_activated and not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated:
+        if 'MAPPING_KMERS' in ikiss_obj.tools_activated:
+            dico_final.update({
+                "bam" : rules.samtools_merge.output.combined
+                })
+            if 'INTERSECT' in ikiss_obj.tools_activated:
+                dico_final.update({
+                "global_matrix_with_annotation": rules.merging_annotations_and_binary_matrix.output.annotations_and_binary_matrix_info
+                })
+
     if 'SNMF' in ikiss_obj.diversity_method:
         dico_final.update({
             "method_diversity": expand(rules.merge_diversity_method.output.ok, diversity_method = ikiss_obj.diversity_method),
@@ -86,8 +104,7 @@ def output_final(wildcards):
                 dico_final.update({
                     "stats_by_method" : expand(rules.stats_intersect_and_outliers.output.stats_all, method=ikiss_obj.method),
                     "stats_all_kmers": expand(rules.stats_intersect_allkmers.output.stats_all),
-                    "global_matrix" :  rules.aggregate_presence_absence_matrix.output.global_matrix
-                    #"truc": expand (rules.filter_presence_absence_matrix.output.matrix, txt=["kmers_into_genes_aa,kmers_into_genes_ab"] )
+
                 })
         if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated:
             dico_final.update({
@@ -257,8 +274,8 @@ checkpoint kmers_table_to_bed:
     params:
         dir = f"{output_dir}3.TABLE2BED/",
         kmers_table_name = f"{output_dir}2.KMERS_TABLE/kmers_table",
-        #pheno = rules.kmers_to_use.output.pheno,
         pheno = samples_file,
+        #pheno = pheno_file,
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         mac = config['PARAMS']['KMERS_MODULE']['MAC'],
         maf = config['PARAMS']['KMERS_MODULE']['MAF'],
@@ -267,7 +284,6 @@ checkpoint kmers_table_to_bed:
     output:
         bed = directory(f"{output_dir}3.TABLE2BED/"),
     log:
-        #error detected by rule if {output_dir}/LOGS/3.TABLE2BED/ instead f"{output_dir}/3.TABLE2BED/log/
         output = f"{output_dir}3.TABLE2BED/log/TABLE2BED.o",
         error = f"{output_dir}3.TABLE2BED/log/TABLE2BED.e",
     benchmark:
@@ -722,7 +738,6 @@ rule pcadapt:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
         bim = f"{output_dir}3.TABLE2BED/{{bed}}.bim",
         fam = f"{output_dir}3.TABLE2BED/{{bed}}.fam",
-        samples = samples_file,
         segment_file = f"{{bed}}_{{segment}}"
     output:
         outliers = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_PCADAPT_outliers.csv",
@@ -753,7 +768,7 @@ rule pcadapt:
         tools_config["ENVMODULE"]["R"]
     shell:
         """
-        Rscript {ikiss_obj.snakemake_scripts}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
+        Rscript {ikiss_obj.snakemake_scripts}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} 1>{log.output} 2>{log.error}
         sed -i '1d' {output.outliers}
         sed -i '1d' {output.pvalues}
         sed -i s'/_0//' {output.outliers}
@@ -1226,6 +1241,57 @@ rule aggregate_presence_absence_matrix:
         ) 2> {log.output}
         """
 
+
+rule merging_annotations_and_binary_matrix:
+    """
+     merging presence_absence_matrix with annotations 
+    """
+    threads: get_threads('merging_annotations_and_binary_matrix', 1)
+    input:
+        matrix = f"{output_dir}16.KMERS_IN_GENES_MATRIX/global_presence_absence_matrix.txt",
+        bed = rules.kmers_bedtools_intersect.output.bed
+    params:
+        dir = f"{output_dir}17.MATRIX_AND_ANNOTATION"
+    output:
+        annotations_and_binary_matrix_info = f"{output_dir}17.MATRIX_AND_ANNOTATION/annotations_and_binary_matrix_info.csv"
+    log:
+        output = f"{output_dir}LOGS/17.MATRIX_AND_ANNOTATION/MATRIX_AND_ANNOTATION.o",
+        error = f"{output_dir}LOGS/17.MATRIX_AND_ANNOTATION/MATRIX_AND_ANNOTATION.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/MATRIX_AND_ANNOTATION/.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            matrix : {input.matrix} 
+            bed : {input.bed}  
+        output:
+             annotations_and_binary_matrix_info : {output.annotations_and_binary_matrix_info} 
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    run:
+        import pandas as pd
+        # importing data
+        matrix_df = pd.read_csv(f"{input.matrix}", delimiter='\t', header="infer")
+        bed_df = pd.read_csv(f"{input.bed}", delimiter='\t', header=None)
+        # cleaning dataframe before merging
+        def cleaning_str(seq):
+            return seq.split('_')[3]
+
+        bed_df['sequence'] = bed_df[3].apply(cleaning_str)
+        bed_df[3]=bed_df['sequence']
+        bed_df.rename(columns={3:"kmer"}, inplace=True)
+        bed_df.drop(columns=['sequence'], inplace=True)
+        # merging dataframes
+        results_df = matrix_df.merge(bed_df, on=['kmer'])
+        print(results_df)
+        # writing results
+        results_df.to_csv(f"{output.annotations_and_binary_matrix_info}", index=False, sep='\t')
+
+
 ## =============================== LFMM
 
 rule get_pca_from_phenotype:
@@ -1234,7 +1300,7 @@ rule get_pca_from_phenotype:
     """
     threads: get_threads('get_pca_from_phenotype', 6)
     input:
-        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'],
+        phenotype = pheno_file,
     output:
         pca_variance = f"{output_dir}6.LFMM_PHENO/PCA_from_phenotype.csv",
     params:
@@ -1276,7 +1342,7 @@ rule lfmm:
     threads: get_threads('lfmm', 4)
     input:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
-        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'] if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance
+        phenotype = pheno_file if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance
     params:
         k = config['PARAMS']['LFMM']['K'],
         correction = config['PARAMS']['LFMM']['CORRECTION'],
@@ -1745,8 +1811,6 @@ rule report_ikiss:
         threads: {threads}
         input:
             {input}
-        params:
-            {params}
         output:
             jupyter : {output.jupyter}
         """
