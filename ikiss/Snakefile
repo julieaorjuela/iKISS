@@ -123,7 +123,9 @@ def output_final(wildcards):
 
 rule final:
     input:
-        f"{output_dir}REPORT/iKISS_report.html"
+        #f"{output_dir}REPORT/iKISS_report.html",
+        #f"{output_dir}REPORT/Book/index.html",
+        f"{output_dir}REPORT/QMD/ikiss_report/index.html"
 
 ###################### rules
 rule kmers_gwas_per_sample:
@@ -1874,3 +1876,91 @@ rule html_ikiss:
         {params.html_phenotype_lfmm}
         {params.jupyter_phenotype_lfmm}
         """
+
+#### QUARTO REPORT
+
+rule ipynb_convert_qmd:
+    """build qmd for tools version dag and config"""
+    threads: get_threads('ipynb_convert_qmd',1)
+    input:
+        ipynb=rules.report_ikiss.output.jupyter,
+    output:
+        qmd=f"{output_dir}REPORT/QMD/iKISS_report.qmd"
+    params:
+        dir=f"{output_dir}REPORT/QMD/",
+        new_ipynb=f"{output_dir}REPORT/QMD/iKISS_report.ipynb"
+    log:
+        output=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.o",
+        error=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.e"
+    message:
+        """
+        Launching {rule}
+        threads : {threads}
+        input:
+             ipynb : {input.ipynb}
+        output:
+             qmd : {output.qmd}
+        log:
+            output : {log.output}
+            error: {log.error}
+        """
+#    singularity:
+#        tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+        mkdir -p {params.dir}; cd {params.dir}
+        cp {input.ipynb} .
+        quarto convert {params.new_ipynb} 1>{log.output} 2>{log.error}
+        """
+
+rule build_book:
+    """copy template files to build report"""
+    threads: get_threads('build_book',1)
+    input:
+        qmd=rules.ipynb_convert_qmd.output.qmd,
+        yml=f"{ikiss_obj.snakemake_scripts}/report_template/_quarto.yml",
+        index_qmd=f"{ikiss_obj.snakemake_scripts}/report_template/index.qmd",
+        ref_bib=f"{ikiss_obj.snakemake_scripts}/report_template/references.bib",
+        ref_qmd=f"{ikiss_obj.snakemake_scripts}/report_template/references.qmd",
+        csl=f"{ikiss_obj.snakemake_scripts}/report_template/cellalina.csl",
+        logo=f"{ikiss_obj.install_path}/logo_ikiss.png",
+    output:
+        html = f"{output_dir}REPORT/QMD/ikiss_report/index.html"
+        #html=f"{output_dir}REPORT/Book/index.html"
+    params:
+        book_dir_qmd=directory(f"{output_dir}REPORT/QMD/"),
+        input_dir=f"{ikiss_obj.snakemake_scripts}/",
+        link_html=f"{output_dir}REPORT/ikiss_report_qmd.html"
+    log:
+        output=f"{output_dir}REPORT/LOGS/build_book.o",
+        error=f"{output_dir}REPORT/LOGS/build_book.e"
+    message:
+        """
+        Launching {rule}
+        threads : {threads}
+        input:
+             qmd : {input.qmd}
+        output:
+             about_qmd : {output.html}
+        log:
+            output : {log.output}
+            error: {log.error}
+        """
+    #singularity:
+    #    tools_config['SINGULARITY']['TOOLS']
+    shell:
+        """
+            (mkdir -p {params.book_dir_qmd};
+            cp {input.yml} {params.book_dir_qmd};
+            cp {input.index_qmd} {params.book_dir_qmd};
+            cp {input.ref_bib} {params.book_dir_qmd};
+            cp {input.csl} {params.book_dir_qmd};
+            cp {input.logo} {params.book_dir_qmd};
+            cp {input.ref_qmd} {params.book_dir_qmd};
+            cd {params.book_dir_qmd};
+            quarto add --no-prompt --profile quarto quarto-ext/lightbox;
+            quarto render --to html
+            ln -s -f {output.html} {params.link_html}
+            ) 1>{log.output} 2>{log.error}
+        """
+

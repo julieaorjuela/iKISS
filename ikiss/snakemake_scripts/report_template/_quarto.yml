@@ -1,6 +1,6 @@
 project:
   type: book
-  output-dir: OUTPUT_DIR
+  output-dir: ikiss_report
   title: "iKISS Report"
 
 book:
@@ -8,33 +8,33 @@ book:
   author:
     - name: Julie Orjuela
       affiliations:
-        - id: ird
+        - id: IRD
           name: French National Research Institute for Sustainable Development (IRD)
           city: Montpellier
           state: France
     - name: Tram Vi
       affiliations:
-        - id: ird
+        - id: IRD
           name: French National Research Institute for Sustainable Development (IRD)
           city: Montpellier
           state: France
     - name: Yves Vigouroux
       affiliations:
-        - id: ird
+        - id: IRD
           name: French National Research Institute for Sustainable Development (IRD)
           city: Montpellier
           state: France
 
   date: now
   date-format: "YYYY-MM-DD HH:mm "
-  cover-image: ikiss_logo.png
+  cover-image:  logo_ikiss.png
   search:
     location: sidebar
     type: textbox
-  favicon: ikiss_logo.png
-  image: ikiss_logo.png
+  favicon:  logo_ikiss.png
+  image:  logo_ikiss.png
   twitter-card: true
-  site-url: https://example.com
+  site-url: https://forge.ird.fr/diade/iKISS
   repo-url: https://forge.ird.fr/diade/iKISS
   downloads: [pdf, epub]
  
@@ -44,25 +44,22 @@ book:
     text: "report"
   
   navbar:          # top menu
-    title: iKISS report
-    logo: ikiss_logo.png
+    title: iKISS Report
+    logo: logo_ikiss.png
   
   ######################
   chapters:
-    - index.qmd
-    - about_workflow.qmd
-    - part: "Samples"
-      chapters:
-        SAMPLE
+    - index.qmd  
+    - iKISS_report.qmd
     - references.qmd
 
 bibliography: references.bib
 
 format:
   html:
-    number-depth: 0
+    number-depth: 1
     theme:
-      light: Minty
+      light: Sandstone
       dark: darkly
     page-layout: full
     grid:
@@ -90,7 +87,7 @@ format:
     - pdfwindowui
     - pdfpagemode=FullScreen
   epub:
-    cover-image: ikiss_logo.png
+    cover-image:  logo_ikiss.png
 latex-auto-mk: true
 latex-auto-install: true
 
