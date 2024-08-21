@@ -23,6 +23,11 @@ apt -y dist-upgrade
 
 pip3 install xarray dataclasses Chunk numpy pandas argparse random2 pathlib nbformat ipykernel seaborn matplotlib scikit-learn bioinfokit jupyter itables pyyaml
 
+# BWAMEM2 version >2.2.1
+wget https://github.com/bwa-mem2/bwa-mem2/releases/download/v2.2.1/bwa-mem2-2.2.1_x64-linux.tar.bz2
+tar jxf bwa-mem2-2.2.1_x64-linux.tar.bz2 --no-same-owner
+mv bwa-mem2-2.2.1_x64-linux bwa-mem2-2.1
+
 # SEQKIT
 mkdir seqkit_2.4.0
 cd seqkit_2.4.0
@@ -30,12 +35,19 @@ wget https://github.com/shenwei356/seqkit/releases/download/v2.4.0/seqkit_linux_
 tar -xzvf seqkit_linux_amd64.tar.gz
 cd ..
 
+
 # SEQTK 1.3
 wget https://github.com/lh3/seqtk/archive/v1.3.zip
 unzip v1.3.zip
 cd seqtk-1.3/
 make
 cd ..
+
+# quarto
+wget https://quarto.org/download/latest/quarto-linux-amd64.deb
+dpkg -i quarto-linux-amd64.deb
+rm quarto-linux-amd64.deb
+quarto install tool tinytex --quiet
 
 # Kmer GWAS v 0.3
 mkdir kmer_gwas
@@ -55,10 +67,7 @@ make
 make install
 cd ..
 
-# BWAMEM2 version >2.2.1
-wget https://github.com/bwa-mem2/bwa-mem2/releases/download/v2.2.1/bwa-mem2-2.2.1_x64-linux.tar.bz2
-tar jxf bwa-mem2-2.2.1_x64-linux.tar.bz2
-mv bwa-mem2-2.2.1_x64-linux bwa-mem2-2.1
+
 
 # BWA version 26nov2022
 git clone https://github.com/lh3/bwa.git
@@ -77,8 +86,6 @@ tar -zxvf bedtools-2.31.0.tar.gz
 cd bedtools2
 make
 cd ..
-
-
 
 ## Install dependance of R software
     apt -y update
@@ -123,8 +130,11 @@ cd ..
     R -e "install.packages('lfmm')"
     R -e "install.packages('rlist')"
 
+
 %environment
 export PATH=/bedtools2/bin:/kmer_gwas/bin:/kmer_gwas/external_programs:/samtools-1.10:/seqkit_2.4.0:/seqtk-1.3:/bwa-mem2-2.1:/bwa:/dekupl-mergeTags/:$PATH
+
+#export PATH="/usr/local/mamba/mamba/envs/quarto/bin:$PATH"
 
 ## -0.7.17
 %runscript
