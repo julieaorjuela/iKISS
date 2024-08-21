@@ -113,7 +113,7 @@ cd ..
 # add R packages from bioconductor
     Rscript -e 'if (!require("BiocManager", quietly = TRUE))
         install.packages("BiocManager")
-        BiocManager::install(version = "3.18")
+        BiocManager::install(version = "3.19")
         BiocManager::install("LEA", force=TRUE)'
     Rscript -e "library(BiocManager); install('remotes')"
     Rscript -e "library(BiocManager); install('Gviz')"
