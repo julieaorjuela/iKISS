@@ -49,8 +49,11 @@ book:
   
   ######################
   chapters:
-    - index.qmd  
-    - iKISS_report.qmd
+    - index.qmd
+    - reads.qmd
+    - kmers_info.qmd
+    OPTIONS
+    - about_workflow.qmd
     - references.qmd
 
 bibliography: references.bib
@@ -60,7 +63,7 @@ format:
     number-depth: 1
     theme:
       light: Sandstone
-      dark: darkly
+      dark: cosmo
     page-layout: full
     grid:
       sidebar-width: 250px
