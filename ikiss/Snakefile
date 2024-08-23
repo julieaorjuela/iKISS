@@ -4,6 +4,7 @@ import os
 import glob
 from pathlib import Path
 from ikiss import IKISS, dico_tool
+import click
 
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
 tools_config = ikiss_obj.tools_config
@@ -36,8 +37,12 @@ FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{ikiss_obj.fastq_fil
 SAMPLE = list(ikiss_obj.samples.keys())
 PHENO = list(ikiss_obj.phenotype.keys())
 
-#print (ikiss_obj.samples)
-
+# check tools version
+if not Path(f"{output_dir}versions.csv").exists():
+    click.secho("Check if tools are available and their version before run wokflow")
+    ikiss_obj.tools_version_to_df(csv_file=f"{ikiss_obj.snakemake_scripts}/report_template/versions.csv",
+        active_tools_list=["KMC", "KMERS_GWAS", "BWA-MEM2", "BWA", "FLAGSTATS", "SAMTOOLS", "SEQTK", "BEDTOOLS", "MERGETAGS", "R"],
+        output_file=f"{output_dir}versions.csv")
 
 def get_threads(rule, default):
     """
@@ -1792,8 +1797,6 @@ rule fastq_stats:
         """
     singularity:
         tools_config['SINGULARITY']['TOOLS']
-    #envmodules:
-    #    tools_config["ENVMODULE"]["SEQKIT"],
     shell:
         """
         cd {input.dir}
@@ -1810,9 +1813,10 @@ rule report_ikiss:
     input:
         unpack(output_final)
     params:
+        yml=f"{ikiss_obj.snakemake_scripts}/report_template/_quarto.yml",
+        book_dir_qmd=f"{output_dir}REPORT/QMD/",
         txt_config = f"{output_dir}/config_corrected.yaml",
-        samples_list = SAMPLE,
-        out_dir_report = directory(f"{output_dir}REPORT"),
+        #samples_list = SAMPLE,
         workflow_steps = ikiss_obj.tools_activated,
         fastq_stats = rules.fastq_stats.output.fastq_table,
         list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.error, sample=SAMPLE) if 'KMERS_MODULE' in ikiss_obj.tools_activated else "",
@@ -1824,7 +1828,9 @@ rule report_ikiss:
         ref = reference_file if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else "",
         phenotype_pca_html = rules.get_pca_from_phenotype.params.html if config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else "",
     output:
-        jupyter = f"{output_dir}REPORT/iKISS_report.ipynb"
+        reads_ipynb = f"{output_dir}REPORT/reads.ipynb",
+        kmers_info = f"{output_dir}REPORT/kmers_info.ipynb",
+        yml=f"{output_dir}REPORT/QMD/_quarto.yml"
     log:
         output = f"{output_dir}LOGS/REPORT/report.o",
         error = f"{output_dir}LOGS/REPORT/report.e",
@@ -1837,58 +1843,151 @@ rule report_ikiss:
         input:
             {input}
         output:
-            jupyter : {output.jupyter}
+            reads_ipynb : {output.reads_ipynb}
         """
     singularity:
         tools_config['SINGULARITY']['TOOLS']
     script:
         f"{ikiss_obj.snakemake_scripts}/report.py"
 
+#
+# rule html_ikiss:
+#     """
+#     rule to build jupyter notebook and generate iKISS report
+#     """
+#     threads: get_threads('html_ikiss',1)
+#     input:
+#         notebook = rules.report_ikiss.output.jupyter
+#     params:
+#         dir_report = f"{output_dir}REPORT/",
+#         html_phenotype_lfmm = f"cp {rules.get_pca_from_phenotype.params.html} . " if (config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] and 'LFMM' in ikiss_obj.tools_activated) else "",
+#         jupyter_phenotype_lfmm= f' cp {rules.get_pca_from_phenotype.params.jupyter} . ' if (config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] and 'LFMM' in ikiss_obj.tools_activated) else "",
+#     output:
+#         html=f"{output_dir}REPORT/iKISS_report.html"
+#     message:
+#         """
+#         Launching {rule}
+#         threads: {threads}
+#         input:
+#             notebook : {input.notebook}
+#         output:
+#             html : {output.html}
+#         """
+#     singularity:
+#         tools_config['SINGULARITY']['TOOLS']
+#     shell:
+#         """
+#         cd {params.dir_report}
+#         jupyter nbconvert --execute {input.notebook} --no-input --ExecutePreprocessor.timeout=6000 --to=html
+#         {params.html_phenotype_lfmm}
+#         {params.jupyter_phenotype_lfmm}
+#         """
 
-rule html_ikiss:
+#### QUARTO REPORT
+
+rule rule_graph:
     """
-    rule to build jupyter notebook and generate iKISS report 
+    run dag on {rule}
     """
-    threads: get_threads('html_ikiss',1)
+    threads: get_threads('rule_graph', 1)
     input:
-        notebook = rules.report_ikiss.output.jupyter
+        #quarto_conf = f"{output_dir}REPORT/QMD/_quarto.yml",
+        config = f"{output_dir}config_corrected.yaml"
     params:
-        dir_report = f"{output_dir}REPORT/",
-        html_phenotype_lfmm = f"cp {rules.get_pca_from_phenotype.params.html} . " if (config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] and 'LFMM' in ikiss_obj.tools_activated) else "",
-        jupyter_phenotype_lfmm= f' cp {rules.get_pca_from_phenotype.params.jupyter} . ' if (config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] and 'LFMM' in ikiss_obj.tools_activated) else "",
+        tmp = f"{output_dir}REPORT/dag.tmp",
+        cmd = ikiss_obj.string_to_dag
     output:
-        html=f"{output_dir}REPORT/iKISS_report.html"
+        dag = f"{output_dir}REPORT/QMD/dag.png",
+    log:
+        output = f"{output_dir}REPORT/LOGS/GRAPH.o",
+        error = f"{output_dir}REPORT/LOGS/GRAPH.e"
+    message:
+        """
+        making dag ...
+        {params.cmd} --configfile {input.config} > {params.tmp}
+        dot -Tpng {params.tmp} > {output.dag}
+        """
+    shell:
+        """
+        ({params.cmd} --configfile {input.config} > {params.tmp}
+        dot -Tpng {params.tmp} > {output.dag}) 1>{log.output} 2>{log.error}
+        rm {params.tmp}
+        """
+
+rule run_report_snakemake:
+    """
+    run dag on {rule}
+    """
+    threads: get_threads('run_report_snakemake', 1)
+    input:
+        #quarto_conf = f"{output_dir}REPORT/QMD/_quarto.yml",
+        config = f"{output_dir}config_corrected.yaml"
+    output:
+        report_snakemake = f"{output_dir}REPORT/ikiss_report/snake_report.html"
+    params:
+        cmd = ikiss_obj.string_to_dag
+    log:
+        output = f"{output_dir}REPORT/LOGS/REPORT-SNAKE.o",
+        error = f"{output_dir}REPORT/LOGS/REPORT-SNAKE.e"
+    message:
+        """
+        making report with dag and config file...
+        """
+    shell:
+        """
+        cd {ikiss_obj.install_path}/
+        {params.cmd} --configfile {input.config} --report {output.report_snakemake} 1>{log.output} 2>{log.error}
+        """
+
+rule report_about_workflow:
+    """from culebront project: build qmd for tools version dag and config"""
+    threads: get_threads('report_about_workflow',1)
+    input:
+        dag = rules.rule_graph.output.dag,
+        #report_snakemake= rules.run_report_snakemake.output.report_snakemake
+    output:
+        about_ipynb = f"{output_dir}REPORT/QMD/about_workflow.ipynb"
+    params:
+        config_yaml = ikiss_obj.export_use_yaml,
+        versions = f"{output_dir}versions.csv",
+    log:
+        output=f"{output_dir}REPORT/LOGS/report_about_workflow_QMD.o",
+        error=f"{output_dir}REPORT/LOGS/report_about_workflow_QMD.e"
     message:
         """
         Launching {rule}
-        threads: {threads}
+        threads : {threads}
         input:
-            notebook : {input.notebook}
+             dag : {input.dag}
+             versions : {params.versions}
         output:
-            html : {output.html}
+             about_ipynb : {output.about_ipynb}
+        log:
+            output : {log.output}
+            error: {log.error}
         """
-    singularity:
-        tools_config['SINGULARITY']['TOOLS']
-    shell:
-        """
-        cd {params.dir_report}
-        jupyter nbconvert --execute {input.notebook} --no-input --ExecutePreprocessor.timeout=6000 --to=html
-        {params.html_phenotype_lfmm}
-        {params.jupyter_phenotype_lfmm}
-        """
-
-#### QUARTO REPORT
+    script:
+        f"{ikiss_obj.snakemake_scripts}/generate_tools.py"
 
 rule ipynb_convert_qmd:
     """build qmd for tools version dag and config"""
     threads: get_threads('ipynb_convert_qmd',1)
     input:
-        ipynb=rules.report_ikiss.output.jupyter,
+        about_ipynb= rules.report_about_workflow.output.about_ipynb,
+        reads_ipynb=rules.report_ikiss.output.reads_ipynb,
+        kmers_info=rules.report_ikiss.output.kmers_info
     output:
-        qmd=f"{output_dir}REPORT/QMD/iKISS_report.qmd"
+        reads_qmd= f"{output_dir}REPORT/QMD/reads.qmd",
+        kmers_qmd= f"{output_dir}REPORT/QMD/kmers_info.qmd",
+        about_qmd= f"{output_dir}REPORT/QMD/about_workflow.qmd",
     params:
-        dir=f"{output_dir}REPORT/QMD/",
-        new_ipynb=f"{output_dir}REPORT/QMD/iKISS_report.ipynb"
+        qmd_dir=f"{output_dir}REPORT/QMD/",
+        from_dir=f"{output_dir}REPORT/",
+        new_reads_ipynb=f"{output_dir}REPORT/QMD/reads.ipynb",
+        new_kmersinfo_ipynb=f"{output_dir}REPORT/QMD/kmers_info.ipynb",
+        cmd_pcadapt= f"quarto convert {output_dir}REPORT/QMD/pcadapt.ipynb" if 'PCADAPT' in ikiss_obj.tools_activated else "",
+        cmd_lfmm= f"quarto convert {output_dir}REPORT/QMD/lfmm.ipynb" if 'LFMM' in ikiss_obj.tools_activated else "",
+
     log:
         output=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.o",
         error=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.e"
@@ -1897,28 +1996,38 @@ rule ipynb_convert_qmd:
         Launching {rule}
         threads : {threads}
         input:
-             ipynb : {input.ipynb}
+             about_ipynb : {input.about_ipynb},
+             reads_ipynb : {input.reads_ipynb}
+             kmers_info : {params.new_kmersinfo_ipynb}
         output:
-             qmd : {output.qmd}
+             qmd : {output.about_qmd}
         log:
             output : {log.output}
             error: {log.error}
         """
-#    singularity:
-#        tools_config['SINGULARITY']['TOOLS']
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-        mkdir -p {params.dir}; cd {params.dir}
-        cp {input.ipynb} .
-        quarto convert {params.new_ipynb} 1>{log.output} 2>{log.error}
+        (mkdir -p {params.qmd_dir};
+        cd {params.qmd_dir};
+        cp {params.from_dir}*.ipynb . ;
+        quarto convert {input.about_ipynb}
+        quarto convert {params.new_reads_ipynb};
+        quarto convert {params.new_kmersinfo_ipynb};
+        {params.cmd_pcadapt};
+        {params.cmd_lfmm};
+        )1>{log.output} 2>{log.error}
         """
 
 rule build_book:
     """copy template files to build report"""
     threads: get_threads('build_book',1)
     input:
-        qmd=rules.ipynb_convert_qmd.output.qmd,
-        yml=f"{ikiss_obj.snakemake_scripts}/report_template/_quarto.yml",
+        qmd_about_wf = rules.ipynb_convert_qmd.output.about_qmd,
+        qmd_reads = rules.ipynb_convert_qmd.output.reads_qmd,
+        qmd_kmers= rules.ipynb_convert_qmd.output.kmers_qmd,
+        yml=rules.report_ikiss.output.yml,
         index_qmd=f"{ikiss_obj.snakemake_scripts}/report_template/index.qmd",
         ref_bib=f"{ikiss_obj.snakemake_scripts}/report_template/references.bib",
         ref_qmd=f"{ikiss_obj.snakemake_scripts}/report_template/references.qmd",
@@ -1926,7 +2035,6 @@ rule build_book:
         logo=f"{ikiss_obj.install_path}/logo_ikiss.png",
     output:
         html = f"{output_dir}REPORT/QMD/ikiss_report/index.html"
-        #html=f"{output_dir}REPORT/Book/index.html"
     params:
         book_dir_qmd=directory(f"{output_dir}REPORT/QMD/"),
         input_dir=f"{ikiss_obj.snakemake_scripts}/",
@@ -1939,19 +2047,18 @@ rule build_book:
         Launching {rule}
         threads : {threads}
         input:
-             qmd : {input.qmd}
+             qmd : {input.yml}
         output:
              about_qmd : {output.html}
         log:
             output : {log.output}
             error: {log.error}
         """
-    #singularity:
-    #    tools_config['SINGULARITY']['TOOLS']
+    singularity:
+        tools_config['SINGULARITY']['TOOLS']
     shell:
         """
             (mkdir -p {params.book_dir_qmd};
-            cp {input.yml} {params.book_dir_qmd};
             cp {input.index_qmd} {params.book_dir_qmd};
             cp {input.ref_bib} {params.book_dir_qmd};
             cp {input.csl} {params.book_dir_qmd};
