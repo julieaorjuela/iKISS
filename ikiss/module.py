@@ -22,6 +22,7 @@ class IKISS(SnakEcdysis):
         self.method = []
         self.diversity_method = []
         self.times_div = 1
+        self.mode = 'singularity'
 
         self.forward = ""
         self.reverse = ""
