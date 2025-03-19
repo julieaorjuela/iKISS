@@ -7,6 +7,7 @@ parser.add_argument("-v", "--verbose", help="increase output verbosity", action=
 parser.add_argument("-p", "--outliers", help="outliers from lfmm or pcadapt", type=str)
 parser.add_argument("-o", "--bed", help="bed file from bedtools intersect (bam and gff intersection, )", type=str, required=True)
 parser.add_argument("-m", "--mapq", help="mapq filter used in stats )", type=int)
+parser.add_argument("-n", "--nbinfeature", help="contigs/kmers number used in stats)", type=int)
 
 def stats_from_intersect_element_and_ref (df, direc, element):
     # on compte combien des kmers par gene sur c/contig
@@ -15,7 +16,7 @@ def stats_from_intersect_element_and_ref (df, direc, element):
     gp.groupby('contig_bam')['counts'].sum()
     gp.to_csv(f"{direc}/nb_{element}_by_gene.csv",index=False)
     # on garde les genes qui ont au moins 10 kmers
-    gp10 = gp.query("counts >= 10")
+    gp10 = gp.query("counts >= nbinfeature")
     gp10.to_csv(f"{direc}/nb_{element}_by_gene_filter.csv",index=False)
     # combien de kmers par chromosome
     nb_km_by_chr = gp10.groupby('contig_bam')['counts'].sum()
@@ -30,12 +31,17 @@ if args.mapq!=None:
 else :
     mapq = 10
 
+args = parser.parse_args()
+if args.nbinfeature!=None:
+    nbinfeature = args.nbinfeature
+else :
+    nbinfeature = 2
+
 # 1. Les kmers/contigs mappés sur le pangenome
 bed = args.bed
 bed = Path(bed).resolve()
 name_bed = PurePosixPath(bed).stem
 dir_bed = PurePosixPath(bed).parent
-#element = name_bed.split('_')[0]
 element = "feature"
 
 df_intersection = pd.read_csv(bed, delimiter='\t', header=None)
