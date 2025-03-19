@@ -2010,13 +2010,13 @@ rule ipynb_convert_qmd:
     shell:
         """
         (mkdir -p {params.qmd_dir};
-        cd {params.qmd_dir};
-        cp {params.from_dir}*.ipynb . ;
+        cd {params.qmd_dir}
+        cp {params.from_dir}*.ipynb . 
         quarto convert {input.about_ipynb}
-        quarto convert {params.new_reads_ipynb};
-        quarto convert {params.new_kmersinfo_ipynb};
-        {params.cmd_pcadapt};
-        {params.cmd_lfmm};
+        quarto convert {params.new_reads_ipynb}
+        quarto convert {params.new_kmersinfo_ipynb}
+        {params.cmd_pcadapt}
+        {params.cmd_lfmm}
         )1>{log.output} 2>{log.error}
         """
 
@@ -2058,14 +2058,14 @@ rule build_book:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-            (mkdir -p {params.book_dir_qmd};
-            cp {input.index_qmd} {params.book_dir_qmd};
-            cp {input.ref_bib} {params.book_dir_qmd};
-            cp {input.csl} {params.book_dir_qmd};
-            cp {input.logo} {params.book_dir_qmd};
-            cp {input.ref_qmd} {params.book_dir_qmd};
-            cd {params.book_dir_qmd};
-            quarto add --no-prompt --profile quarto quarto-ext/lightbox;
+            (mkdir -p {params.book_dir_qmd}
+            cp {input.index_qmd} {params.book_dir_qmd}
+            cp {input.ref_bib} {params.book_dir_qmd}
+            cp {input.csl} {params.book_dir_qmd}
+            cp {input.logo} {params.book_dir_qmd}
+            cp {input.ref_qmd} {params.book_dir_qmd}
+            cd {params.book_dir_qmd}
+            quarto add --no-prompt --profile quarto quarto-ext/lightbox
             quarto render --to html
             ln -s -f {output.html} {params.link_html}
             ) 1>{log.output} 2>{log.error}
