@@ -1656,7 +1656,8 @@ rule intersect_and_contigs:
         bed = rules.contigs_bedtools_intersect.output.bed
     params:
         dir = f"{output_dir}15.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT",
-        mapq = config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"]
+        mapq = config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"],
+        nbinfeature = config["PARAMS"]["INTERSECT"]["FILTER_NB_CONTIGS_BY_FEATURE"]
     output:
         stats_contigs = f"{output_dir}15.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
     log:
@@ -1682,7 +1683,7 @@ rule intersect_and_contigs:
         """
         (cd {params.dir}
         mkdir -p intersect_stats 
-        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq {params.mapq} )1> {log.error} 2> {log.output}
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq {params.mapq} --nbinfeature {params.nbinfeature} )1> {log.error} 2> {log.output}
         """
 
 
@@ -1697,7 +1698,8 @@ rule stats_intersect_and_outliers:
         bed = rules.kmers_bedtools_intersect_method.output.bed
     params:
         dir = f"{output_dir}15.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT",
-        mapq= config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"]
+        mapq= config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"],
+        nbinfeature = config["PARAMS"]["INTERSECT"]["FILTER_NB_KMERS_BY_FEATURE"]
     output:
         stats_all = f"{output_dir}15.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
     log:
@@ -1723,7 +1725,7 @@ rule stats_intersect_and_outliers:
         """
         (cd {params.dir}
         mkdir -p intersect_stats
-        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq {params.mapq}) 1> {log.error} 2> {log.output}
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq {params.mapq} --nbinfeature {params.nbinfeature} ) 1> {log.error} 2> {log.output}
         """
 
 
@@ -1736,7 +1738,8 @@ rule stats_intersect_allkmers:
         bed = rules.kmers_bedtools_intersect.output.bed
     params:
         dir = f"{output_dir}15.STATS_INTERSECT/ALLKMERS_INTERSECT",
-        mapq= config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"]
+        mapq= config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"],
+        nbinfeature = config["PARAMS"]["INTERSECT"]["FILTER_NB_KMERS_BY_FEATURE"]
     output:
         stats_all = f"{output_dir}15.STATS_INTERSECT/ALLKMERS_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
     log:
@@ -1762,7 +1765,7 @@ rule stats_intersect_allkmers:
         """
         (cd {params.dir}
         mkdir -p intersect_stats;
-        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq {params.mapq}) 1> {log.error} 2> {log.output}
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq {params.mapq} --nbinfeature {params.nbinfeature} ) 1> {log.error} 2> {log.output}
         """
 
 
@@ -2010,13 +2013,13 @@ rule ipynb_convert_qmd:
     shell:
         """
         (mkdir -p {params.qmd_dir};
-        cd {params.qmd_dir}
-        cp {params.from_dir}*.ipynb . 
+        cd {params.qmd_dir};
+        cp {params.from_dir}*.ipynb . ;
         quarto convert {input.about_ipynb}
-        quarto convert {params.new_reads_ipynb}
-        quarto convert {params.new_kmersinfo_ipynb}
-        {params.cmd_pcadapt}
-        {params.cmd_lfmm}
+        quarto convert {params.new_reads_ipynb};
+        quarto convert {params.new_kmersinfo_ipynb};
+        {params.cmd_pcadapt};
+        {params.cmd_lfmm};
         )1>{log.output} 2>{log.error}
         """
 
@@ -2058,14 +2061,14 @@ rule build_book:
         tools_config['SINGULARITY']['TOOLS']
     shell:
         """
-            (mkdir -p {params.book_dir_qmd}
-            cp {input.index_qmd} {params.book_dir_qmd}
-            cp {input.ref_bib} {params.book_dir_qmd}
-            cp {input.csl} {params.book_dir_qmd}
-            cp {input.logo} {params.book_dir_qmd}
-            cp {input.ref_qmd} {params.book_dir_qmd}
-            cd {params.book_dir_qmd}
-            quarto add --no-prompt --profile quarto quarto-ext/lightbox
+            (mkdir -p {params.book_dir_qmd};
+            cp {input.index_qmd} {params.book_dir_qmd};
+            cp {input.ref_bib} {params.book_dir_qmd};
+            cp {input.csl} {params.book_dir_qmd};
+            cp {input.logo} {params.book_dir_qmd};
+            cp {input.ref_qmd} {params.book_dir_qmd};
+            cd {params.book_dir_qmd};
+            quarto add --no-prompt --profile quarto quarto-ext/lightbox;
             quarto render --to html
             ln -s -f {output.html} {params.link_html}
             ) 1>{log.output} 2>{log.error}

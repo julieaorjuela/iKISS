@@ -77,9 +77,12 @@ PARAMS:
         REF: 'DATA_DIR/DATATEST/ref/reference.fasta'
         MAPPING_OPTIONS : ""
 
-    # if REF and GFF are not empty, ikiss calcules how much kmers (if MAPPING_KMERS) or contigs (if ASSEMBLY_KMERS) are in FEATURE  
+    # if REF and GFF are not empty, ikiss calculates how much kmers (if MAPPING_KMERS) or contigs (if ASSEMBLY_KMERS) are in FEATURE
     INTERSECT:
         GFF : 'DATA_DIR/DATATEST/ref/reference.gff'
         FEATURE : 'gene'
-        FILTER_MAPQ_STATS: '15'              
+        FILTER_MAPQ_STATS: '15' # for kmers and also for contigs
+        FILTER_NB_CONTIGS_BY_FEATURE: 1
+        FILTER_NB_KMERS_BY_FEATURE : 10
+
 
