@@ -23,6 +23,7 @@ description = "iKISS is a pipeline to detect kmers under selection."
 authors = [
     { name = "Julie Orjuela (DIADE-IRD)", email = "julie.orjuela@ird.fr" },
 ]
+<<<<<<< HEAD
 
 dependencies = ["pandas",
                 "matplotlib",

@@ -18,6 +18,7 @@ WORKFLOW:
     # intersect outliers position (directly kmers or contigs) and features in a gff
     INTERSECT : true
 
+
 PARAMS:
     KMERS_MODULE:
         KMER_SIZE : 31
@@ -27,19 +28,18 @@ PARAMS:
         B : 1000000 # nb kmers in each bed file
         SPLIT_LIST_SIZE : 100000
         MIN_LIST_SIZE : 50000
+        SAMPLES_FILE: "DATA_DIR/DATATEST/samples.txt"
 
     SNMF:
         K_MIN : 2
         K_MAX : 6
         REPETITIONS : 5
-        SAMPLES : 'DATA_DIR/DATATEST/samples.txt'
         NB : 2
         BEST_K : 4
 
     # BONFERONNI, BH, FDR
     PCADAPT:
         K : 2
-        SAMPLES: 'DATA_DIR/DATATEST/samples.txt'
         CORRECTION: 'FDR'
         ALPHA : 0.05
 
@@ -81,4 +81,6 @@ PARAMS:
     INTERSECT:
         GFF : 'DATA_DIR/DATATEST/ref/reference.gff'
         FEATURE : 'gene'
-        FILTER_MAPQ_STATS: '15'
+        FILTER_MAPQ_STATS: '15' # for kmers and also for contigs
+        FILTER_NB_CONTIGS_BY_FEATURE: 1
+        FILTER_NB_KMERS_BY_FEATURE : 10

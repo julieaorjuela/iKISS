@@ -7,6 +7,7 @@ parser.add_argument("-v", "--verbose", help="increase output verbosity", action=
 parser.add_argument("-p", "--outliers", help="outliers from lfmm or pcadapt", type=str)
 parser.add_argument("-o", "--bed", help="bed file from bedtools intersect (bam and gff intersection, )", type=str, required=True)
 parser.add_argument("-m", "--mapq", help="mapq filter used in stats )", type=int)
+parser.add_argument("-n", "--nbinfeature", help="contigs/kmers number used in stats)", type=int)
 
 def stats_from_intersect_element_and_ref (df, direc, element):
     # on compte combien des kmers par gene sur c/contig
@@ -15,7 +16,7 @@ def stats_from_intersect_element_and_ref (df, direc, element):
     gp.groupby('contig_bam')['counts'].sum()
     gp.to_csv(f"{direc}/nb_{element}_by_gene.csv",index=False)
     # on garde les genes qui ont au moins 10 kmers
-    gp10 = gp.query("counts >= 10")
+    gp10 = gp.query("counts >= nbinfeature")
     gp10.to_csv(f"{direc}/nb_{element}_by_gene_filter.csv",index=False)
     # combien de kmers par chromosome
     nb_km_by_chr = gp10.groupby('contig_bam')['counts'].sum()
@@ -30,12 +31,18 @@ if args.mapq!=None:
 else :
     mapq = 10
 
+args = parser.parse_args()
+if args.nbinfeature!=None:
+    nbinfeature = args.nbinfeature
+else :
+    nbinfeature = 2
+
 # 1. Les kmers/contigs mappés sur le pangenome
 bed = args.bed
 bed = Path(bed).resolve()
 name_bed = PurePosixPath(bed).stem
 dir_bed = PurePosixPath(bed).parent
-element = name_bed.split('_')[0]
+element = "feature"
 
 df_intersection = pd.read_csv(bed, delimiter='\t', header=None)
 len(df_intersection)
@@ -53,39 +60,7 @@ df15 = df.query(f"MAPQ > {mapq}")
 df15.groupby(['contig_bam']).count()
 
 # stats
-stats_from_intersect_element_and_ref(df15, "global_intersect_stats", element)
-
-# 2. Les outliers (works only for kmers)
-if args.outliers!=None:
-    outliers=args.outliers
-    outliers = Path(outliers).resolve()
-    name_outliers = PurePosixPath(outliers).stem
-    dir_outliers = PurePosixPath(outliers).parent
-    # calling def
-    df_kmers_and_pvalues = pd.read_csv(outliers, delimiter='\t')
-    len(df_kmers_and_pvalues)
-
-    # # 3. On croise la liste d'outliers et les kmers mappés sur le pangenome 
-    # df contenant les pvalues lfmm clima
-    df_kmers_and_pvalues.rename({'sequence':'name'}, axis='columns', inplace=True)
-    df_kmers_and_pvalues.head()
-
-    df15e = df15.name.str.split("_",expand=True)
-    df15e.drop([0,1,2], axis = 1, inplace=True)
-    df15e_corr = pd.concat([df15, df15e[[3]]], axis=1)
-    df15e_corr.drop(['name'], axis = 1, inplace=True)
-    df15e_corr.rename({3:'name'}, axis='columns', inplace=True)
-    df15e_corr
-
-    # merge des outliers (pvalues et le bed de l'intersect)
-    df_merged = df_kmers_and_pvalues.merge(df15e_corr, on=["name"], how='inner')
-    df_merged.tail()
-
-    # nb de kmers outliers trouves dans le pangenome
-    len(df_merged)
-    len(df_kmers_and_pvalues)
-
-    stats_from_intersect_element_and_ref(df_merged, "outliers_intersect_stats", element)
+stats_from_intersect_element_and_ref(df15, "intersect_stats", element)
 
 def histo_nb_genes_by_chr (nb_kmers_pan_df):
     import pandas as pd

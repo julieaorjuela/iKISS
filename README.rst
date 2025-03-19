@@ -103,10 +103,11 @@ If singularity was selected in installation of iKISS, it could be needed to give
    ikiss run_cluster -c TEST/data_test_config.yaml --singularity-args "--bind $HOME"
    # @IFB
    ikiss run_cluster -c TEST/data_test_config.yaml --singularity-args "--bind /shared:/shared"
-   #you can also use snakemake parametters as --rerun-incomplete --nolock
+   #you can also use snakemake parameters as
+   ikiss run_cluster -c TEST/data_test_config.yaml --rerun-incomplete --nolock --singularity-args "--bind $HOME"
 
 
-**Important Note** : In i-Trop cluster, run iKISS using ONLY a node, data has to be in "/scratch" of chosen node. Use `nodelist : nodeX` parametter inside of cluster_config.yaml file.
+**Important Note** : In i-Trop cluster, run iKISS using ONLY a node, data has to be in "/scratch" of chosen node. Use `nodelist : nodeX` parameter inside of cluster_config.yaml file.
 
 
 2.2 In LOCAL mode
@@ -137,7 +138,7 @@ Before to run iKISS, adapt `config.yaml` by using :
 
 .. code-block:: bash
 
-   ikiss create_config
+   ikiss create_config -c config.yaml
 
 
 Adapt `config.yaml` file with path to fastq files (FASTQ) and outfile (OUTPUT) in the `DATA` section. 
@@ -148,7 +149,7 @@ Adapt `config.yaml` file with path to fastq files (FASTQ) and outfile (OUTPUT) i
       FASTQ: './DATATEST/fastq'
       OUTPUT: './OUTPUT-KISS/'
 
-:warning if yours reads are ilumina paired, you need rename reads SAMPLE_R1.fastq.gz and SAMPLE_R2.fastq.gz. For single reads use SAMPLE_R1.fastq.gz
+:warning if yours reads are illumina paired, you need rename reads SAMPLE_R1.fastq.gz and SAMPLE_R2.fastq.gz. For single reads use SAMPLE_R1.fastq.gz
 
 iKISS uses compressed ans decompressed fastq files.
 
@@ -162,7 +163,7 @@ In WORKFLOW section:
 
    KMERS_GWAS step has to be activated by default. 
 
-   PCADAPT, LFMM, MAPPING or ASSEMBLY are optional. Active or deactivate these steps using true or false.
+   PCADAPT, LFMM, SNMF, MAPPING or ASSEMBLY are optional. Active or deactivate these steps using true or false.
 
 
 **KMERS_GWAS** convert reads in kmers, filter them and create a format ready to use in population genomics!
@@ -171,11 +172,13 @@ In WORKFLOW section:
 
 **LFMM** is used by iKISS for testing correlations between kmers and environmental data.
 
-**MAPPING_KMERS** can optionally be used to align kmers to a genomic reference (if it is available ! ).
+**SNMF** can optionally be used to  compute least-squares estimates of ancestry proportions and ancestral allelic frequencies.
 
-**ASSEMBLY_KMERS** can optionally assembly significant kmers obtained by pcadapt or lfmm
+**MAPPING_KMERS** can optionally be used to align kmers to a genomic reference (if a reference is available ! ).
 
-**INTERSECT** can optionally calculate how many kmers (if MAPPING_KMERS is activated ) or contigs(if ASSEMBLY_KMERS is activated) are found in FEATURES (gene by default)  
+**ASSEMBLY_KMERS** can optionally assembly significant kmers obtained by pcadapt or lfmm.
+
+**INTERSECT** can optionally calculate how many kmers (if MAPPING_KMERS is activated ) or contigs (if ASSEMBLY_KMERS is activated) are found in FEATURES (gene by default)
 
 .. code-block:: yaml
 
@@ -183,6 +186,7 @@ In WORKFLOW section:
       KMERS_MODULE : true
       PCADAPT : true
       LFMM : true
+      SNMF : true
       MAPPING_KMERS: true
       ASSEMBLY_KMERS: true
       INTERSECT: True
@@ -196,7 +200,7 @@ In the PARAMS section, tools parameters can be modified and adapted.
 => 1. KMERS_MODULE
 -------------------
 
-KMERS_GWAS module decompose reads into kmers and create a binary table of presence/absence of kmers. This table can be filter to use only most informative kmers into the populations. PLINK format outfiles are obtained in this module.
+KMERS_GWAS module decompose reads into kmers and create a binary table of presence/absence of kmers. This table can be filter to use only most informative kmers into the populations. PLINK format outfile are obtained in this module.
 
 .. code-block:: yaml
 
@@ -209,6 +213,7 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
          B : 1000000 # nb kmers in each bed file
          SPLIT_LIST_SIZE : 100000
          MIN_LIST_SIZE : 50000
+         SAMPLES_FILE: "samples.txt"
 
 
 **KMER_SIZE** is the length of kmers (should be between 15-31)
@@ -225,6 +230,12 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
 
 **MIN_LIST_SIZE** indicates the minimal number of kmers allowed in the smaller bed file after splitting
 
+**SAMPLES_FILE** : you need to generate a *samples.txt* file.  This file contains two columns (tab delimitations) : accession_id and group. It will be used by KMERS_MODULE to calculate occurrences of presence and absence of kmers.
+
+
+#### Note :
+
+if you active KMERS_MODULE and deactivate PCADAPT and LFMM, iKISS calculate occurrences of presence and absence of kmers into the populations using the whole of kmers and groups given by user into the SAMPLES_FILE. If MAPPING and INTERSECT are also activated you can check occurrences found into chosen features (genes).
 
 => 2. PCADAPT
 --------------
@@ -236,16 +247,12 @@ PCADAPT detects kmers involved in biological adaptation and provides outlier det
    PARAMS:        
       PCADAPT:
          K : 2
-         SAMPLES: "samples.txt"
          CORRECTION: 'FDR'
          ALPHA : 0.05
 
+   **K** : number K of principal components
 
-**K** : number K of principal components
-
-**SAMPLES** : you need to generate a *samples.txt* file.  This file contains two columns (tab delimitations) : accession_id and phenotype_value. It will be used by PCADAPT.
-
-   **accession_id** : contains exactly same name of samples in FASTQ. 
+   **accession_id** : contains exactly same name of samples in FASTQ.
 
    **phenotype_value** (int): contains sample group (wild=1, cultivated=2 for example)
 
@@ -281,9 +288,9 @@ LFMM is used by iKISS for testing correlations between kmers and environmental d
          ALPHA : 0.05
 
 
-**K** are the latent factors used in LFMM association analyses 
+**K** are the latent factors used in LFMM association analyses
 
-**PHENOTYPE_FILE**: an phenotype file is obligatory in LFMM analysis. You can give to iKISS PCA results, climate variables, etc.
+**PHENOTYPE_FILE** an phenotype file is obligatory in LFMM analysis. You can give to iKISS PCA results, climate variables, etc.
 
 A PCA can reveal some 'structure' in the genotype data and it could help you to fix K parameter.
 
@@ -313,8 +320,32 @@ Here, a example of a phenotype file with climate variables
 
 **ALPHA**: modify the alpha cutoff for outlier detection
 
+=> 4. SNMF
+-------------------
+SNMF computes least-squares estimates of ancestry proportions and ancestral allelic frequencies (Frichot et al., 2014). It could be used to calculate ancestries in the populations.
 
-=> 4. MAPPING_KMERS
+.. code-block:: yaml
+
+    PARAMS:
+        SNMF:
+            K_MIN : 2
+            K_MAX : 6
+            REPETITIONS : 5
+            NB : 2
+            BEST_K : 4
+
+**K_MIN** number of latent factors minimal
+
+**K_MAX** number of latent factors maximal
+
+**REPETITIONS** number of repetitions
+
+**NB** SNMF is calculate over only a number (NB) of files bed generated by iKISS in the KMERS_MODULE
+
+**BEST_K** expected best latent factor
+
+
+=> 5. MAPPING_KMERS
 -------------------
 
 MAPPING_KMERS section in PARAMS can optionally be used to align kmers to a genomic reference. It could give a idea of selected regions in a genome. 
@@ -333,7 +364,7 @@ MAPPING_KMERS section in PARAMS can optionally be used to align kmers to a genom
 
 Use a reference file in the **REF** section. 
 
-Parametter **MODE** using  *bwa-aln* or *bwa-mem2* 
+Parameter **MODE** using  *bwa-aln* or *bwa-mem2*
 
 Set up the **INDEX_OPTIONS** according to the MODE you have chosen.
 
@@ -349,7 +380,7 @@ Set options according of chosen mapper in the **OPTIONS** key.
 
 Obtained bam could be filtered using **FILTER_FLAG** (-F 4 by default) and **FILTER_QUAL** (mapq>10 by defaut) params.
 
-=> 5. ASSEMBLY_KMERS
+=> 6. ASSEMBLY_KMERS
 --------------------
 
 ASSEMBLY_KMERS section in PARAMS can optionally be used to assembly significant kmers obtained by pcadapt or/and lfmm.
@@ -377,12 +408,12 @@ Assembled contigs could be used by blastn against a database, you can also try t
          MAPPING_OPTIONS : ""
 
 
-=> 6. INTERSECT
+=> 7. INTERSECT
 ---------------
 
 iKISS uses bedtools intersect to calculate how many kmers/contigs are mapped in **FEATURES** (gene by default).
 
-These **FEATURES** are filtered from the annotation **GFF** fileb before use bedtools intersect.
+These **FEATURES** are filtered from the annotation **GFF** file before use bedtools intersect.
 
 iKISS filtered kmers/contigs by using **FILTER_MAPQ_STATS** and minimal kmers/contigs number **FILTER_MIN_STATS** by FEATURE. 
 
@@ -439,33 +470,35 @@ Here you can quickly find iKISS snakemake rules list :
    rule index_ref_to_assembly
    rule mapping_kmers
    rule filter_bam
-   rule kmer_position_from_bam * 
+   rule kmer_position_from_bam *
    rule merge_kmer_position
    rule samtools_merge
-   rule pcadapt * 
+   rule pcadapt *
    rule merge_method
    rule outliers_position
    rule extracting_features_from_gff
    rule kmers_bedtools_intersect
    rule get_pca_from_phenotype
-   rule lfmm * 
+   rule lfmm *
    rule mergetags
    rule mapping_contigs
    rule contigs_bedtools_intersect
    rule intersect_and_contigs
    rule intersect_and_outliers
+   rule aggregate_presence_absence_matrix
+   rule filter_presence_absence_matrix
+   rule merging_annotations_and_binary_matrix
    rule fastq_stats
    rule report_ikiss
    rule html_ikiss
 
-* rules with a `*` can be parallelised.
+* rules with a `*` can be parallelized.
 
 
 4. Running iKISS
 ================
 
 Run iKISS by `ikiss run_local` or `ikiss run_cluster` as explained in "Running a datatest" section.
-
 
 
 5. iKISS output
@@ -540,7 +573,19 @@ This is a overwiew of iKISS output directory:
       ├── output_file.0_10_PCADAPT_pvalues.csv
       ├── output_file.0_10_PCADAPT.rplot.pdf
       ├── output_file.0_10_PCADAPT_scores.csv
-      ... 
+      6.SNMF
+      ├── output_file.0_5_SNMF/
+      ├── output_file.0_2_SNMF/
+         ├── kmer.geno
+         ├── kmer.snmf/
+            ├── K2
+                ├── run1
+                ├── run2
+                ├── run3
+            ├── K3
+         ├── kmer.snmf.pdf
+         ├── kmer.snmfProject
+      ...
       7.MERGED_LFMM
       ├── merged_LFMM_outliers.csv
       └── merged_LFMM_pvalues.csv
@@ -594,16 +639,23 @@ This is a overwiew of iKISS output directory:
       └── contigs_intersect_annotation.bed
       14.KMERS_INTERSECT
       └── kmers_bedtools_intersect_annotation.bed
-      15.CONTIGS_LFMM_INTERSECT
-      └── global_intersect_stats
-      15.CONTIGS_PCADAPT_INTERSECT
-      └── global_intersect_stats
-      15.OUTLIERS_LFMM_INTERSECT
-      ├── global_intersect_stats
-      └── outliers_intersect_stats
-      15.OUTLIERS_PCADAPT_INTERSECT
-      ├── global_intersect_stats
-      └── outliers_intersect_stats
+      15.STATS_INTERSECT
+       ├── ALLKMERS_INTERSECT
+       │   └── intersect_stats
+       │       ├── nb_feature_by_chr.csv
+       │       ├── nb_feature_by_gene.csv
+       │       └── nb_feature_by_gene_filter.csv
+       ├── CONTIGS_LFMM_INTERSECT
+       ├── CONTIGS_PCADAPT_INTERSECT
+       ├── OUTLIERS_LFMM_INTERSECT
+       └── OUTLIERS_PCADAPT_INTERSECT
+     16.KMERS_IN_GENES_MATRIX
+       ├── global_presence_absence_matrix.txt
+       ├── kmers_into_feature.fasta
+     17.MATRIX_AND_ANNOTATION
+       ├── annotations_and_binary_matrix_info.csv
+       ├── occurrences_by_group.csv
+       └── occurrences_by_sample.csv
       REF
       ├── reference2.fasta
       ├── reference2.fasta.0123
@@ -626,8 +678,8 @@ This is a overwiew of iKISS output directory:
       BENCHMARK
       LOGS
 
-
-Note : we recommended to remove 1.KMER_GWAS repertory after analysis.
+#### Note :
+    we recommended to remove 1.KMER_GWAS repertory after analysis.
 
 Authors
 ========
@@ -636,12 +688,12 @@ Julie Orjuela (IRD) develops iKISS
 
 Yves Vigouroux (IRD) is the big boss with a lot of ideas and contributions! 
 
-Contributeurs 
+Contributors
 ==============
 
-Djamel Boubred (Bioinformatics Student at IRD) and Tram VI (Ph.D student IRD) have also contributed by debugging and test with rice and coffea datasets. 
+Djamel Boubred (Bioinformatics Student at IRD) and Tram VI (Ph.D student IRD) have also contributed by debugging and test with rice and coffea datasets.
 
-Sebastien Ravel has also contributed with the snakecdysis python package developpement.
+Sebastien Ravel has also contributed with the snakecdysis python package development.
 
 Thanks
 =======

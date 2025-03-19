@@ -30,9 +30,6 @@ option_list <- list(
               type = "character",
               default = NULL,
               help = "kmer list"),
-  make_option(c("-s", "--sample"),
-              type = "character",
-              help = "sample information"),
   make_option(c("-i", "--kmin"),
               type = "integer",
               default = 2,
@@ -71,7 +68,6 @@ OptionParser(usage = "%prog [options]", option_list = option_list,
 # assign parameter values
 bed <- myArgs$bedFile
 kmer_list <- myArgs$kmerList
-samples <- myArgs$sample
 out <- myArgs$outFilePath
 kmin <- myArgs$kmin
 kmax <- myArgs$kmax
@@ -83,7 +79,6 @@ name_project <- myArgs$name_project
 # controling parametters
 if (is.null(bed)) stop("bed file must be provided. Run program with '--help' for more info on usage.")
 if (is.null(kmer_list)) stop("kmer list file must be provided. Run program with '--help' for more info on usage.")
-if (is.null(samples)) stop("sample file must be provided. Run program with '--help' for more info on usage.")
 
 ### read a random kmer set
 matrix <- BEDMatrix(bed, simple_names = T)
@@ -109,6 +104,8 @@ plot(snmf_kmer, pch = 16, cex = 1.2, col = "lightblue")
 ## choose best run based on cross entropy
 k <- best_k
 best_run <- which.min(cross.entropy(snmf_kmer, K = k))
+#best_run
+
 ## plot ancestry proportion
 #ind_order_kmer <- LEA::barchart(snmf_kmer, K = k, run = best_run, plot = T)
 

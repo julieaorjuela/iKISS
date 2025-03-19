@@ -3,7 +3,9 @@
 import os
 import glob
 from pathlib import Path
-from ikiss import IKISS, dico_tool, logo
+
+from ikiss import IKISS, dico_tool
+import click
 
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
 tools_config = ikiss_obj.tools_config
@@ -22,24 +24,45 @@ fastq_dir = config['DATA']['FASTQ']
 reference_file = config['PARAMS']['MAPPING_KMERS']['REF']
 gff_file = config['PARAMS']['INTERSECT']['GFF']
 feature = config['PARAMS']['INTERSECT']['FEATURE']
-samples_file = config['PARAMS']['PCADAPT']['SAMPLES']
+samples_file = config['PARAMS']['KMERS_MODULE']['SAMPLES_FILE']
+pheno_file = config['PARAMS']['LFMM']['PHENOTYPE_FILE']
+
 basename_reference = Path(reference_file).stem
 
 reference_assembly = config['PARAMS']['ASSEMBLY_KMERS']['REF']
 basename_reference2 = Path(reference_assembly).stem
 
 FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{ikiss_obj.fastq_files_ext}")
-SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss_obj.fastq_files_ext}")
+#SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss_obj.fastq_files_ext}")
+SAMPLE = list(ikiss_obj.samples.keys())
+PHENO = list(ikiss_obj.phenotype.keys())
+
+# check tools version
+if not Path(f"{output_dir}versions.csv").exists():
+    click.secho("Check if tools are available and their version before run wokflow")
+    ikiss_obj.tools_version_to_df(csv_file=f"{ikiss_obj.snakemake_scripts}/report_template/versions.csv",
+        active_tools_list=["KMC", "KMERS_GWAS", "BWA-MEM2", "BWA", "FLAGSTATS", "SAMTOOLS", "SEQTK", "BEDTOOLS", "MERGETAGS", "R"],
+        output_file=f"{output_dir}versions.csv")
 
 def output_final(wildcards):
     dico_final = {
         "fastq_table": rules.fastq_stats.output.fastq_table,
         "kmer_module": f"{output_dir}3.TABLE2BED/",
     }
+    #if self.config['WORKFLOW']['KMERS_MODULE']) and self.config['WORKFLOW']['INTERSECT']:
+    if 'KMERS_MODULE' in ikiss_obj.tools_activated and not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated:
+        if 'MAPPING_KMERS' in ikiss_obj.tools_activated:
+            dico_final.update({
+                "bam" : rules.samtools_merge.output.combined
+                })
+            if 'INTERSECT' in ikiss_obj.tools_activated:
+                dico_final.update({
+                "global_matrix_with_annotation": rules.merging_annotations_and_binary_matrix.output.annotations_and_binary_matrix_info
+                })
+
     if 'SNMF' in ikiss_obj.diversity_method:
         dico_final.update({
-            #"snmf_out" : expand(f"{output_dir}6.SNMF/{{bed}}_{{segment}}_SNMF/kmer.geno", bed=["output_file.0"], segment=["1"])
-            "method_kmers": expand(rules.merge_diversity_method.output.ok, diversity_method = ikiss_obj.diversity_method),
+            "method_diversity": expand(rules.merge_diversity_method.output.ok, diversity_method = ikiss_obj.diversity_method),
         })
     if 'PCADAPT' in ikiss_obj.method or 'LFMM' in ikiss_obj.method:
         dico_final.update({
@@ -53,7 +76,9 @@ def output_final(wildcards):
             })
             if 'INTERSECT' in ikiss_obj.tools_activated:
                 dico_final.update({
-                    "stats_outliers" : expand(rules.intersect_and_outliers.output.stats_outliers, method=ikiss_obj.method),
+                    "stats_by_method" : expand(rules.stats_intersect_and_outliers.output.stats_all, method=ikiss_obj.method),
+                    "stats_all_kmers": expand(rules.stats_intersect_allkmers.output.stats_all),
+
                 })
         if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated:
             dico_final.update({
@@ -72,7 +97,9 @@ def output_final(wildcards):
 
 rule final:
     input:
-        f"{output_dir}REPORT/iKISS_report.html"
+        #f"{output_dir}REPORT/iKISS_report.html",
+        #f"{output_dir}REPORT/Book/index.html",
+        f"{output_dir}REPORT/QMD/ikiss_report/index.html"
 
 ###################### rules
 rule kmers_gwas_per_sample:
@@ -223,8 +250,8 @@ checkpoint kmers_table_to_bed:
     params:
         dir = f"{output_dir}3.TABLE2BED/",
         kmers_table_name = f"{output_dir}2.KMERS_TABLE/kmers_table",
-        #pheno = rules.kmers_to_use.output.pheno,
         pheno = samples_file,
+        #pheno = pheno_file,
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         mac = config['PARAMS']['KMERS_MODULE']['MAC'],
         maf = config['PARAMS']['KMERS_MODULE']['MAF'],
@@ -233,7 +260,6 @@ checkpoint kmers_table_to_bed:
     output:
         bed = directory(f"{output_dir}3.TABLE2BED/"),
     log:
-        #error detected by rule if {output_dir}/LOGS/3.TABLE2BED/ instead f"{output_dir}/3.TABLE2BED/log/
         output = f"{output_dir}3.TABLE2BED/log/TABLE2BED.o",
         error = f"{output_dir}3.TABLE2BED/log/TABLE2BED.e",
     benchmark:
@@ -496,7 +522,8 @@ rule kmer_position_from_bam:
     """
     threads: 4
     input:
-        filterbam = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.bam",
+        #filterbam = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.bam",
+        filterbam= rules.filter_bam.output.filterbam
     params:
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         dir = f"{output_dir}8.MAPPING_KMERS/",
@@ -677,7 +704,7 @@ rule pcadapt:
     """
     pca using a segment
     """
-    threads:  1
+    threads: 1
     input:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt"
     params:
@@ -687,7 +714,6 @@ rule pcadapt:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
         bim = f"{output_dir}3.TABLE2BED/{{bed}}.bim",
         fam = f"{output_dir}3.TABLE2BED/{{bed}}.fam",
-        samples = samples_file,
         segment_file = f"{{bed}}_{{segment}}"
     output:
         outliers = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_PCADAPT_outliers.csv",
@@ -718,7 +744,7 @@ rule pcadapt:
         tools_config["ENV-MODULES"]["R"]
     shell:
         """
-        Rscript {ikiss_obj.snakemake_scripts}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -s {params.samples} 1>{log.output} 2>{log.error}
+        Rscript {ikiss_obj.snakemake_scripts}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} 1>{log.output} 2>{log.error}
         sed -i '1d' {output.outliers}
         sed -i '1d' {output.pvalues}
         sed -i s'/_0//' {output.outliers}
@@ -803,7 +829,7 @@ def aggregate_segments_snmf(wildcards):
             if times < ikiss_obj.times_div:
                 split_files.append(f"{output_dir}6.{{diversity_method}}/{bed}_{segment}_{{diversity_method}}/kmer.geno")
                 times = times + 1
-        print (split_files)
+        #print (split_files)
         return split_files
 
 rule merge_diversity_method:
@@ -946,7 +972,6 @@ rule mapping_kmers_outliers:
         """
 
 
-
 rule extracting_features_from_gff:
     """
     extracting_features_from_gff
@@ -984,6 +1009,7 @@ rule extracting_features_from_gff:
         grep -e "{params.feature}\s" {input.gff} > {output.gff_feature}
         """
 
+
 rule kmers_bedtools_intersect:
     """
     intersect bedtools (bam vs gff) 
@@ -995,7 +1021,7 @@ rule kmers_bedtools_intersect:
     params:
         dir = f"{output_dir}14.KMERS_INTERSECT"
     output:
-        bed = f"{output_dir}14.KMERS_INTERSECT/kmers_bedtools_intersect_annotation.bed"
+        bed = f"{output_dir}14.KMERS_INTERSECT/kmers_intersect_annotation.bed"
     log:
         output = f"{output_dir}LOGS/14.KMERS_INTERSECT/BEDTOOLS_INTERSECT.o",
         error = f"{output_dir}LOGS/14.KMERS_INTERSECT/BEDTOOLS_INTERSECT.e"
@@ -1022,6 +1048,248 @@ rule kmers_bedtools_intersect:
         bedtools intersect -abam {input.bam} -b {input.gff} -bed -header -wb -wa > {output.bed}) 1> {log.error} 2> {log.output}
         """
 
+rule kmers_bedtools_intersect_method:
+    """
+    intersect bedtools bam from method and annotation
+    """
+    threads: 1
+    input:
+        bam = rules.mapping_kmers_outliers.output.sortedbam,
+        gff = rules.extracting_features_from_gff.output.gff_feature,
+    params:
+        dir = f"{output_dir}14.KMERS_INTERSECT_{{method}}"
+    output:
+        bed = f"{output_dir}14.KMERS_INTERSECT_{{method}}/{{method}}_kmers_intersect_annotation.bed"
+    log:
+        output = f"{output_dir}LOGS/14.KMERS_INTERSECT_{{method}}/BEDTOOLS_INTERSECT.o",
+        error=f"{output_dir}LOGS/14.KMERS_INTERSECT_{{method}}/BEDTOOLS_INTERSECT.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/BEDTOOLS_INTERSECT__{{method}}.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            bam : {input.bam}
+            gff : {input.gff}
+        output:
+            bed : {output.bed}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        bedtools intersect -abam {input.bam} -b {input.gff} -bed -header -wb -wa > {output.bed}) 1> {log.error} 2> {log.output}
+        """
+
+#### -------------------extraction matrix presence absence
+
+checkpoint extract_fasta_after_intersect_all_kmers:
+    """
+    extract_fasta_after_intersect_all_kmers
+    """
+    threads: 1
+    input:
+        bed = rules.kmers_bedtools_intersect.output.bed,
+    params:
+        fasta = f"{output_dir}16.KMERS_IN_GENES_MATRIX/kmers_into_feature.fasta",
+        nbkmers = f"{config['PARAMS']['KMERS_MODULE']['SPLIT_LIST_SIZE']}"
+    output:
+        dir = directory(f"{output_dir}16.KMERS_IN_GENES_MATRIX/RANGES",)
+    log:
+        output = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/EXTRACTING_KMERS_INTO_FEATURE.o",
+        error = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/EXTRACTING_KMERS_INTO_FEATURE.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/EXTRACTING_KMERS_INTO_FEATURE.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            bed : {input.bed}
+        output:
+            dir :  {output.dir} 
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    shell:
+        """
+        (mkdir {output.dir} ; cd {output.dir}
+        cut -f4 {input.bed} | awk -F '_' '{{print $4}}' - > {params.fasta} 
+        split -l {params.nbkmers} {params.fasta} kmers_into_genes_
+        for file in kmers_into_genes*; do mv $file $file.txt; done
+        #rm {params.fasta}
+        ) 2> {log.output}
+        """
+
+
+rule filter_presence_absence_matrix:
+    """
+    filter_presence_absence_matrix using kmers located only into genes
+    """
+    threads: 1
+    input:
+        fasta = f"{output_dir}16.KMERS_IN_GENES_MATRIX/RANGES/{{txt}}.txt",
+    params:
+        kmers_table = f"{output_dir}2.KMERS_TABLE/kmers_table",
+        dir = f"{output_dir}16.KMERS_IN_GENES_MATRIX/MATRIX"
+    output:
+        matrix = f"{output_dir}16.KMERS_IN_GENES_MATRIX/MATRIX/{{txt}}.matrix"
+    log:
+        output = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/MATRIX_{{txt}}.o",
+        error = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/MATRIX{{txt}}.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/KMERS_IN_GENES_MATRIX_{{txt}}.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            fasta : {input.fasta}
+            kmers_table : {params.kmers_table}
+        output:
+            matrix : {output.matrix}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        filter_kmers -t {params.kmers_table} -k {input.fasta}  -o {output.matrix} ) 1> {log.error} 2> {log.output}
+        """
+
+def run_filter_presence_absence(wildcards):
+    checkpoint_output = checkpoints.extract_fasta_after_intersect_all_kmers.get(**wildcards).output[0]
+    txt=glob_wildcards(os.path.join(checkpoint_output,"{txt}.txt")).txt
+    return expand(rules.filter_presence_absence_matrix.output.matrix, txt=txt)
+
+
+rule aggregate_presence_absence_matrix:
+    """
+    aggregate_presence_absence_matrix
+    """
+    threads: 1
+    input:
+        list_matrix = run_filter_presence_absence
+    params:
+        dir = f"{output_dir}16.KMERS_IN_GENES_MATRIX"
+    output:
+        global_matrix = f"{output_dir}16.KMERS_IN_GENES_MATRIX/global_presence_absence_matrix.txt"
+    log:
+        output = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/AGGREGATED_MATRIX.o",
+        error = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/AGGREGATED_MATRIX.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/AGGREGATED_MATRIX.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            list_matrix : {input.list_matrix}
+        output:
+            global_matrix : {output.global_matrix}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        head -n1 {input.list_matrix[0]} > head.txt 
+        for file in {input.list_matrix}; 
+            do 
+                cat head.txt > {output.global_matrix};
+                grep -v ^"kmer" $file >> {output.global_matrix};
+            done
+        rm head.txt
+        ) 2> {log.output}
+        """
+
+
+rule merging_annotations_and_binary_matrix:
+    """
+     merging presence_absence_matrix with annotations 
+    """
+    threads: 1
+    input:
+        matrix = f"{output_dir}16.KMERS_IN_GENES_MATRIX/global_presence_absence_matrix.txt",
+        bed = rules.kmers_bedtools_intersect.output.bed
+    params:
+        dir = f"{output_dir}17.MATRIX_AND_ANNOTATION",
+        samples_dico = ikiss_obj.samples
+    output:
+        annotations_and_binary_matrix_info = f"{output_dir}17.MATRIX_AND_ANNOTATION/annotations_and_binary_matrix_info.csv",
+        stats_by_sample = f"{output_dir}17.MATRIX_AND_ANNOTATION/occurrences_by_sample.csv",
+        stats= f"{output_dir}17.MATRIX_AND_ANNOTATION/occurrences_by_group.csv"
+    log:
+        output = f"{output_dir}LOGS/17.MATRIX_AND_ANNOTATION/MATRIX_AND_ANNOTATION.o",
+        error = f"{output_dir}LOGS/17.MATRIX_AND_ANNOTATION/MATRIX_AND_ANNOTATION.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/MATRIX_AND_ANNOTATION/.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            matrix : {input.matrix} 
+            bed : {input.bed}  
+        output:
+             annotations_and_binary_matrix_info : {output.annotations_and_binary_matrix_info},
+             stats : {output.stats}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    run:
+        import pandas as pd
+        # importing data
+        matrix_df = pd.read_csv(f"{input.matrix}", delimiter='\t', header="infer")
+        bed_df = pd.read_csv(f"{input.bed}", delimiter='\t', header=None)
+        # cleaning dataframe before merging
+        def cleaning_str(seq):
+            return seq.split('_')[3]
+
+        bed_df['sequence'] = bed_df[3].apply(cleaning_str)
+        bed_df[3]=bed_df['sequence']
+        bed_df.rename(columns={3:"kmer"}, inplace=True)
+        bed_df.drop(columns=['sequence'], inplace=True)
+        # merging dataframes
+        results_df = matrix_df.merge(bed_df, on=['kmer'])
+        # writing results
+        results_df.to_csv(f"{output.annotations_and_binary_matrix_info}", index=False, sep='\t')
+        # calculate stats of presence and absence by group given in the samples_file by user
+        df = pd.DataFrame(columns=['sample', 'group', 'presence', 'absence'])
+        sample = []
+        group = []
+        presence = []
+        absence = []
+        for k, j in ikiss_obj.samples.items():
+            if k in results_df.columns:
+                sample.append(k)
+                group.append(j)
+                presence.append(len(results_df[results_df[k] == 1]))
+                absence.append(len(results_df[results_df[k] == 0]))
+        df['sample'] = sample
+        df['group'] = group
+        df['presence'] = presence
+        df['absence'] = absence
+        df.to_csv(f"{output.stats_by_sample}", index=False, sep='\t')
+        occ_by_group = df.groupby(group).sum()
+        occ_by_group.to_csv(f"{output.stats}", index=True, sep='\t')
+
+
 
 ## =============================== LFMM
 
@@ -1031,7 +1299,7 @@ rule get_pca_from_phenotype:
     """
     threads: 6
     input:
-        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'],
+        phenotype = pheno_file,
     output:
         pca_variance = f"{output_dir}6.LFMM_PHENO/PCA_from_phenotype.csv",
     params:
@@ -1073,7 +1341,7 @@ rule lfmm:
     threads: 4
     input:
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
-        phenotype = config['PARAMS']['LFMM']['PHENOTYPE_FILE'] if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance
+        phenotype = pheno_file if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance
     params:
         k = config['PARAMS']['LFMM']['K'],
         correction = config['PARAMS']['LFMM']['CORRECTION'],
@@ -1132,10 +1400,8 @@ rule snmf:
         k_max= config['PARAMS']['SNMF']['K_MAX'],
         repetitions = config['PARAMS']['SNMF']['REPETITIONS'],
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
-        samples = config['PARAMS']['SNMF']['SAMPLES'],
         segment_file = f"{{bed}}_{{segment}}",
         name_project = f"{{bed}}_{{segment}}_SNMF",
-        #snmf_out= f"{output_dir}6.SNMF/{{bed}}_{{segment}}_SNMF/kmer.geno",
     output:
         snmf_out = f"{output_dir}6.SNMF/{{bed}}_{{segment}}_SNMF/kmer.geno",
         #snmf_pdf= f"{output_dir}6.SNMF/{{bed}}_{{segment}}_SNMF/kmer.snmf.pdf"
@@ -1163,7 +1429,7 @@ rule snmf:
     shell:
         """
         cd {params.dir}
-        Rscript {ikiss_obj.snakemake_scripts}/snmf.R -e {params.bed} -k {input.kmer_list_file}  -s {params.samples} -r {params.repetitions} --kmin {params.k_min} --kmax {params.k_max} -j 4 -o {output.snmf_out} -t {threads} -n {params.name_project}  1>{log.output} 2>{log.error}
+        Rscript {ikiss_obj.snakemake_scripts}/snmf.R -e {params.bed} -k {input.kmer_list_file} -r {params.repetitions} --kmin {params.k_min} --kmax {params.k_max} -j 4 -o {output.snmf_out} -t {threads} -n {params.name_project}  1>{log.output} 2>{log.error}
         """
 
 
@@ -1321,7 +1587,7 @@ rule contigs_bedtools_intersect:
     params:
         dir = f"{output_dir}14.CONTIGS_INTERSECT_{{method}}"
     output:
-        bed = f"{output_dir}14.CONTIGS_INTERSECT_{{method}}/contigs_intersect_annotation.bed"
+        bed = f"{output_dir}14.CONTIGS_INTERSECT_{{method}}/{{method}}_contigs_intersect_annotation.bed"
     log:
         output = f"{output_dir}LOGS/14.CONTIGS_INTERSECT_{{method}}/BEDTOOLS_CONTIGS_{{method}}_INTERSECT.o",
         error = f"{output_dir}LOGS/14.CONTIGS_INTERSECT_{{method}}/BEDTOOLS_CONTIGS_{{method}}_INTERSECT.e"
@@ -1352,21 +1618,22 @@ rule contigs_bedtools_intersect:
 
 rule intersect_and_contigs:
     """
-    intersect bedtools (bam vs gff) and lfmm outliers {method}
+    stats after intersection (bam vs gff) and contigs {using kmers detected by method}
     """
     threads: 1
     input:
         bed = rules.contigs_bedtools_intersect.output.bed
     params:
-        dir = f"{output_dir}15.CONTIGS_{{method}}_INTERSECT",
-        mapq = config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"]
+        dir = f"{output_dir}15.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT",
+        mapq = config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"],
+        nbinfeature = config["PARAMS"]["INTERSECT"]["FILTER_NB_CONTIGS_BY_FEATURE"]
     output:
-        stats_contigs = f"{output_dir}15.CONTIGS_{{method}}_INTERSECT/global_intersect_stats/nb_contigs_by_gene_filter.csv",
+        stats_contigs = f"{output_dir}15.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
     log:
-        output = f"{output_dir}LOGS/15.CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.o",
-        error = f"{output_dir}LOGS/15.CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.e"
+        output = f"{output_dir}LOGS/15.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.o",
+        error = f"{output_dir}LOGS/15.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.e"
     benchmark:
-        f"{output_dir}BENCHMARK/CONTIGS_{{method}}_INTERSECT.txt"
+        f"{output_dir}BENCHMARK/STATS_CONTIGS_{{method}}_INTERSECT.txt"
     message:
         """
         Launching {rule}
@@ -1384,37 +1651,36 @@ rule intersect_and_contigs:
     shell:
         """
         (cd {params.dir}
-        mkdir -p global_intersect_stats ; mkdir -p global_intersect_stats
-        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq 15 )1> {log.error} 2> {log.output}
+        mkdir -p intersect_stats 
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq {params.mapq} --nbinfeature {params.nbinfeature} )1> {log.error} 2> {log.output}
         """
 
 
 ##################### INTERSECT KMERS 
 
-rule intersect_and_outliers:
+rule stats_intersect_and_outliers:
     """
-    intersect bedtools (bam vs gff) and lfmm outliers {method}
+    stats after intersection (bam vs gff) and outliers {using kmers detected by method}
     """
     threads: 1
     input:
-        outliers = rules.merge_method.output.outliers_combined,
-        bed = rules.kmers_bedtools_intersect.output.bed
+        bed = rules.kmers_bedtools_intersect_method.output.bed
     params:
-        dir = f"{output_dir}15.OUTLIERS_{{method}}_INTERSECT"
+        dir = f"{output_dir}15.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT",
+        mapq= config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"],
+        nbinfeature = config["PARAMS"]["INTERSECT"]["FILTER_NB_KMERS_BY_FEATURE"]
     output:
-        stats_all = f"{output_dir}15.OUTLIERS_{{method}}_INTERSECT/global_intersect_stats/nb_kmers_by_gene_filter.csv",
-        stats_outliers = f"{output_dir}15.OUTLIERS_{{method}}_INTERSECT/outliers_intersect_stats/nb_kmers_by_gene_filter.csv"
+        stats_all = f"{output_dir}15.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
     log:
-        output = f"{output_dir}LOGS/15.OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.o",
-        error = f"{output_dir}LOGS/15.OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.e"
+        output = f"{output_dir}LOGS/15.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.o",
+        error = f"{output_dir}LOGS/15.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.e"
     benchmark:
-        f"{output_dir}BENCHMARK/OUTLIERS_{{method}}_INTERSECT.txt"
+        f"{output_dir}BENCHMARK/STATS_OUTLIERS_{{method}}_INTERSECT.txt"
     message:
         """
         Launching {rule}
         threads: {threads}
         input:
-            outliers : {input.outliers}
             bed : {input.bed}
         output:
             stats_all : {output.stats_all}
@@ -1427,9 +1693,48 @@ rule intersect_and_outliers:
     shell:
         """
         (cd {params.dir}
-        mkdir -p global_intersect_stats ; mkdir -p global_intersect_stats
-        mkdir -p outliers_intersect_stats ; mkdir -p outliers_intersect_stats
-        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --outliers {input.outliers} --bed {input.bed} --mapq 15) 1> {log.error} 2> {log.output}
+        mkdir -p intersect_stats
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq {params.mapq} --nbinfeature {params.nbinfeature} ) 1> {log.error} 2> {log.output}
+        """
+
+
+rule stats_intersect_allkmers:
+    """
+    stats after intersection (bam vs gff) and outliers {using kmers detected by method}
+    """
+    threads: 1
+    input:
+        bed = rules.kmers_bedtools_intersect.output.bed
+    params:
+        dir = f"{output_dir}15.STATS_INTERSECT/ALLKMERS_INTERSECT",
+        mapq= config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"],
+        nbinfeature = config["PARAMS"]["INTERSECT"]["FILTER_NB_KMERS_BY_FEATURE"]
+    output:
+        stats_all = f"{output_dir}15.STATS_INTERSECT/ALLKMERS_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
+    log:
+        output = f"{output_dir}LOGS/15.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.o",
+        error = f"{output_dir}LOGS/15.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/STATS_ALLKMERS_INTERSECT.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            bed : {input.bed}
+        output:
+            stats_all : {output.stats_all}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    shell:
+        """
+        (cd {params.dir}
+        mkdir -p intersect_stats;
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq {params.mapq} --nbinfeature {params.nbinfeature} ) 1> {log.error} 2> {log.output}
         """
 
 
@@ -1464,8 +1769,6 @@ rule fastq_stats:
         """
     container:
         tools_config['APPTAINER']['TOOLS']
-    #envmodules:
-    #    tools_config["ENV-MODULES"]["SEQKIT"],
     shell:
         """
         cd {input.dir}
@@ -1482,9 +1785,10 @@ rule report_ikiss:
     input:
         unpack(output_final)
     params:
+        yml=f"{ikiss_obj.snakemake_scripts}/report_template/_quarto.yml",
+        book_dir_qmd=f"{output_dir}REPORT/QMD/",
         txt_config = f"{output_dir}/config_corrected.yaml",
-        samples_list = SAMPLE,
-        out_dir_report = directory(f"{output_dir}REPORT"),
+        #samples_list = SAMPLE,
         workflow_steps = ikiss_obj.tools_activated,
         fastq_stats = rules.fastq_stats.output.fastq_table,
         list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.error, sample=SAMPLE) if 'KMERS_MODULE' in ikiss_obj.tools_activated else "",
@@ -1496,7 +1800,9 @@ rule report_ikiss:
         ref = reference_file if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else "",
         phenotype_pca_html = rules.get_pca_from_phenotype.params.html if config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else "",
     output:
-        jupyter = f"{output_dir}REPORT/iKISS_report.ipynb"
+        reads_ipynb = f"{output_dir}REPORT/reads.ipynb",
+        kmers_info = f"{output_dir}REPORT/kmers_info.ipynb",
+        yml=f"{output_dir}REPORT/QMD/_quarto.yml"
     log:
         output = f"{output_dir}LOGS/REPORT/report.o",
         error = f"{output_dir}LOGS/REPORT/report.e",
@@ -1508,45 +1814,199 @@ rule report_ikiss:
         threads: {threads}
         input:
             {input}
-        params:
-            {params}
         output:
-            jupyter : {output.jupyter}
+            reads_ipynb : {output.reads_ipynb}
         """
     container:
         tools_config['APPTAINER']['TOOLS']
     script:
         f"{ikiss_obj.snakemake_scripts}/report.py"
 
+#### QUARTO REPORT
 
-rule html_ikiss:
+rule rule_graph:
     """
-    rule to build jupyter notebook and generate iKISS report 
+    run dag on {rule}
     """
     threads: 1
     input:
-        notebook = rules.report_ikiss.output.jupyter
+        #quarto_conf = f"{output_dir}REPORT/QMD/_quarto.yml",
+        config = f"{output_dir}config_corrected.yaml"
     params:
-        dir_report = f"{output_dir}REPORT/",
-        html_phenotype_lfmm = f"cp {rules.get_pca_from_phenotype.params.html} . " if (config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] and 'LFMM' in ikiss_obj.tools_activated) else "",
-        jupyter_phenotype_lfmm= f' cp {rules.get_pca_from_phenotype.params.jupyter} . ' if (config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] and 'LFMM' in ikiss_obj.tools_activated) else "",
+        tmp = f"{output_dir}REPORT/dag.tmp",
+        cmd = ikiss_obj.string_to_dag
     output:
-        html=f"{output_dir}REPORT/iKISS_report.html"
+        dag = f"{output_dir}REPORT/QMD/dag.png",
+    log:
+        output = f"{output_dir}REPORT/LOGS/GRAPH.o",
+        error = f"{output_dir}REPORT/LOGS/GRAPH.e"
+    message:
+        """
+        making dag ...
+        {params.cmd} --configfile {input.config} > {params.tmp}
+        dot -Tpng {params.tmp} > {output.dag}
+        """
+    shell:
+        """
+        ({params.cmd} --configfile {input.config} > {params.tmp}
+        dot -Tpng {params.tmp} > {output.dag}) 1>{log.output} 2>{log.error}
+        rm {params.tmp}
+        """
+
+rule run_report_snakemake:
+    """
+    run dag on {rule}
+    """
+    threads: 1
+    input:
+        #quarto_conf = f"{output_dir}REPORT/QMD/_quarto.yml",
+        config = f"{output_dir}config_corrected.yaml"
+    output:
+        report_snakemake = f"{output_dir}REPORT/ikiss_report/snake_report.html"
+    params:
+        cmd = ikiss_obj.string_to_dag
+    log:
+        output = f"{output_dir}REPORT/LOGS/REPORT-SNAKE.o",
+        error = f"{output_dir}REPORT/LOGS/REPORT-SNAKE.e"
+    message:
+        """
+        making report with dag and config file...
+        """
+    shell:
+        """
+        cd {ikiss_obj.install_path}/
+        {params.cmd} --configfile {input.config} --report {output.report_snakemake} 1>{log.output} 2>{log.error}
+        """
+
+rule report_about_workflow:
+    """from culebront project: build qmd for tools version dag and config"""
+    threads: 1
+    input:
+        dag = rules.rule_graph.output.dag,
+        #report_snakemake= rules.run_report_snakemake.output.report_snakemake
+    output:
+        about_ipynb = f"{output_dir}REPORT/QMD/about_workflow.ipynb"
+    params:
+        config_yaml = ikiss_obj.export_use_yaml,
+        versions = f"{output_dir}versions.csv",
+    log:
+        output=f"{output_dir}REPORT/LOGS/report_about_workflow_QMD.o",
+        error=f"{output_dir}REPORT/LOGS/report_about_workflow_QMD.e"
     message:
         """
         Launching {rule}
-        threads: {threads}
+        threads : {threads}
         input:
-            notebook : {input.notebook}
+             dag : {input.dag}
+             versions : {params.versions}
         output:
-            html : {output.html}
+             about_ipynb : {output.about_ipynb}
+        log:
+            output : {log.output}
+            error: {log.error}
+        """
+    script:
+        f"{ikiss_obj.snakemake_scripts}/generate_tools.py"
+
+rule ipynb_convert_qmd:
+    """build qmd for tools version dag and config"""
+    threads: 1
+    input:
+        about_ipynb= rules.report_about_workflow.output.about_ipynb,
+        reads_ipynb=rules.report_ikiss.output.reads_ipynb,
+        kmers_info=rules.report_ikiss.output.kmers_info
+    output:
+        reads_qmd= f"{output_dir}REPORT/QMD/reads.qmd",
+        kmers_qmd= f"{output_dir}REPORT/QMD/kmers_info.qmd",
+        about_qmd= f"{output_dir}REPORT/QMD/about_workflow.qmd",
+    params:
+        qmd_dir=f"{output_dir}REPORT/QMD/",
+        from_dir=f"{output_dir}REPORT/",
+        new_reads_ipynb=f"{output_dir}REPORT/QMD/reads.ipynb",
+        new_kmersinfo_ipynb=f"{output_dir}REPORT/QMD/kmers_info.ipynb",
+        cmd_pcadapt= f"quarto convert {output_dir}REPORT/QMD/pcadapt.ipynb" if 'PCADAPT' in ikiss_obj.tools_activated else "",
+        cmd_lfmm= f"quarto convert {output_dir}REPORT/QMD/lfmm.ipynb" if 'LFMM' in ikiss_obj.tools_activated else "",
+
+    log:
+        output=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.o",
+        error=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.e"
+    message:
+        """
+        Launching {rule}
+        threads : {threads}
+        input:
+             about_ipynb : {input.about_ipynb},
+             reads_ipynb : {input.reads_ipynb}
+             kmers_info : {params.new_kmersinfo_ipynb}
+        output:
+             qmd : {output.about_qmd}
+        log:
+            output : {log.output}
+            error: {log.error}
         """
     container:
         tools_config['APPTAINER']['TOOLS']
     shell:
         """
-        cd {params.dir_report}
-        jupyter nbconvert --execute {input.notebook} --no-input --ExecutePreprocessor.timeout=6000 --to=html
-        {params.html_phenotype_lfmm}
-        {params.jupyter_phenotype_lfmm}
+        (mkdir -p {params.qmd_dir};
+        cd {params.qmd_dir};
+        cp {params.from_dir}*.ipynb . ;
+        quarto convert {input.about_ipynb}
+        quarto convert {params.new_reads_ipynb};
+        quarto convert {params.new_kmersinfo_ipynb};
+        {params.cmd_pcadapt};
+        {params.cmd_lfmm};
+        )1>{log.output} 2>{log.error}
         """
+
+rule build_book:
+    """copy template files to build report"""
+    threads: 1
+    input:
+        qmd_about_wf = rules.ipynb_convert_qmd.output.about_qmd,
+        qmd_reads = rules.ipynb_convert_qmd.output.reads_qmd,
+        qmd_kmers= rules.ipynb_convert_qmd.output.kmers_qmd,
+        yml=rules.report_ikiss.output.yml,
+        index_qmd=f"{ikiss_obj.snakemake_scripts}/report_template/index.qmd",
+        ref_bib=f"{ikiss_obj.snakemake_scripts}/report_template/references.bib",
+        ref_qmd=f"{ikiss_obj.snakemake_scripts}/report_template/references.qmd",
+        csl=f"{ikiss_obj.snakemake_scripts}/report_template/cellalina.csl",
+        logo=f"{ikiss_obj.install_path}/logo_ikiss.png",
+    output:
+        html = f"{output_dir}REPORT/QMD/ikiss_report/index.html"
+    params:
+        book_dir_qmd=directory(f"{output_dir}REPORT/QMD/"),
+        input_dir=f"{ikiss_obj.snakemake_scripts}/",
+        link_html=f"{output_dir}REPORT/ikiss_report_qmd.html"
+    log:
+        output=f"{output_dir}REPORT/LOGS/build_book.o",
+        error=f"{output_dir}REPORT/LOGS/build_book.e"
+    message:
+        """
+        Launching {rule}
+        threads : {threads}
+        input:
+             qmd : {input.yml}
+        output:
+             about_qmd : {output.html}
+        log:
+            output : {log.output}
+            error: {log.error}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    shell:
+        """
+            (mkdir -p {params.book_dir_qmd};
+            cp {input.index_qmd} {params.book_dir_qmd};
+            cp {input.ref_bib} {params.book_dir_qmd};
+            cp {input.csl} {params.book_dir_qmd};
+            cp {input.logo} {params.book_dir_qmd};
+            cp {input.ref_qmd} {params.book_dir_qmd};
+            cd {params.book_dir_qmd};
+            quarto add --no-prompt --profile quarto quarto-ext/lightbox;
+            quarto render --to html
+            ln -s -f {output.html} {params.link_html}
+            ) 1>{log.output} 2>{log.error}
+        """
+
