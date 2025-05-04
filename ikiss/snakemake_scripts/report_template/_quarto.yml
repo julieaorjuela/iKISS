@@ -12,12 +12,6 @@ book:
           name: French National Research Institute for Sustainable Development (IRD)
           city: Montpellier
           state: France
-    - name: Tram Vi
-      affiliations:
-        - id: IRD
-          name: French National Research Institute for Sustainable Development (IRD)
-          city: Montpellier
-          state: France
     - name: Yves Vigouroux
       affiliations:
         - id: IRD
