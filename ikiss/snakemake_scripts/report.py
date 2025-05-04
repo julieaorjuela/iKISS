@@ -36,9 +36,16 @@ quarto_yml = snakemake.params["yml"]
 book_dir_qmd = snakemake.params["book_dir_qmd"]
 new_quarto_yml = f"{book_dir_qmd}_quarto.yml"
 
-print(snakemake.params['workflow_steps'])
+#print(snakemake.params['workflow_steps'])
+#print(snakemake.input.keys())
 
 ##### variables from input
+#if config['WORKFLOW']['SNMF']
+if "method_diversity" in snakemake.input.keys():
+    for ele in list(snakemake.input["method_diversity"]):
+        if 'SNMF' in ele:
+            out_snmf = ele
+
 ## if config['WORKFLOW']['PCADAPT'] or config['WORKFLOW']['LFMM']
 if "method_kmers" in snakemake.input.keys():
     for ele in list(snakemake.input["method_kmers"]): 
@@ -91,9 +98,18 @@ kmer_module_file_list = list(snakemake.params.list_log_kmer_per_sample)
 rep_table2bed = snakemake.params.kmer_table_rep
 plots_pcadapt = Path(snakemake.params.plots_pcadapt)
 plots_lfmm = Path(snakemake.params.plots_lfmm)
+plots_snmf = Path(snakemake.params.plots_snmf)
 phenotype_pca_html = Path(snakemake.params.phenotype_pca_html)
 contig_size = snakemake.params.contig_size
 fastq_stats = snakemake.params.fastq_stats
+
+# chemin absolu du dossier des plots
+# chemin relatif
+plots_snmf_path = plots_snmf.relative_to(Path(dir_jupyter).resolve().parent.parent)
+plots_lfmm_path = plots_lfmm.relative_to(Path(dir_jupyter).resolve().parent.parent)
+plots_pcadapt_path = plots_pcadapt.relative_to(Path(dir_jupyter).resolve().parent.parent)
+phenotype_pca_html_path = phenotype_pca_html.relative_to(Path(dir_jupyter).resolve().parent.parent)
+
 
 #########################################################################
 ##                             READS INFO                              ##
@@ -108,7 +124,7 @@ import pandas as pd
 
 file = "{fastq_stats}"
 data = pd.read_csv(file, delimiter="\\t")
-data
+data.style.format(thousands=" ", precision=2)
 """
 
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
@@ -162,7 +178,8 @@ for file in file_list:
     data[name] = liste    
 df_kmer_module = pd.DataFrame.from_dict(data, orient='index', columns=['Canonized', 'Non-canonized', 'Non-canonized_found','kmers_saved'])
 df_kmer_module.to_csv(output_file)
-df_kmer_module
+df_kmer_module.style.format(thousands=" ", precision=2)
+
 """
 
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
@@ -202,18 +219,16 @@ for x in source.iterdir():
         bims.append(x.name)
         nb_lines.append(lines)
         df = pd.DataFrame(list(zip(bims, nb_lines)), columns =['bim_name', 'nb_kmers'])
-total_kmers = df['nb_kmers'].sum()     
-df
+total_kmers = df['nb_kmers'].sum()    
+
+print (f'The total number of kmers obtained is {{total_kmers:,}}')
+
+df.style.format(thousands=" ", precision=2)
 """
 
-code2 = f"""\
-from IPython.display import Markdown as md
-md(f"The total number of kmers obtained is {{total_kmers}}")
-"""
 
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
-nb['cells'].append(nbf.v4.new_code_cell(code2))
 
 
 kmers_info_ipynb = f"{dir_jupyter}/kmers_info.ipynb"
@@ -229,12 +244,32 @@ nb = nbf.v4.new_notebook()
 #########################################################################
 if "SNMF" in snakemake.params.workflow_steps:
     texte_snmf = f"""\
-
 # SNMF
 
-![alternative text]("/home/orjuela/Documents/2024/dojo/ikiss_OUTPUT/6.SNMF/output_file.0_2_SNMF/kmer.snmf") 
+iKISS uses [snmf](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html) analyze population genetic structure using directly variation from reads.
+
+"""
+    texte_plot_snmf = f"""\
+### Plots
+
+Explore the [6.SNMF]("../../../../../../{plots_snmf_path}) directory and check structure of your samples.
+
+If you want to improve SNMF plots, iKISS propose you a quarto [snmf notebook](https://forge.ird.fr/diade/iKISS/-/tree/master/ikiss/notebooks?ref_type=heads)
+
+Follow the documentation using the snmf object created by iKISS with the `load.snmfProject` LEA R function and observe the structure of your populations using directly variations found in the reads (k-mers) 
+[LEA SNMF doc](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html)
 
     """
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_snmf))
+    #nb['cells'].append(nbf.v4.new_code_cell(texte_plot_snmf))
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_plot_snmf))
+
+    # writing snmf results into an ipynb
+    snmf_ipynb = f"{dir_jupyter}/snmf.ipynb"
+    with open(snmf_ipynb, 'w') as f:
+        nbf.write(nb, f)
+    nb = nbf.v4.new_notebook()
+    options.append("    - snmf.qmd")
 
 
 
@@ -269,13 +304,13 @@ lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\
 file.append(file_name)
 nb_lines.append(lines)
 df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
-df
+df.style.format(thousands=" ", precision=2)
 """
 
     texte_pcadapt_bis = f"""\
 
 ### Plots 
-Explore the [6.PCADAPT]({plots_pcadapt}) directory and check projection onto PC1 and PC2, Manhattan Plot, Q-Q plot and also statistical distribution of pvalues.
+Explore the [6.PCADAPT]("../../../../../../{plots_pcadapt_path}) directory and check projection onto PC1 and PC2, Manhattan Plot, Q-Q plot and also statistical distribution of pvalues.
     """
 
 
@@ -296,7 +331,8 @@ file = Path(file).resolve()
 name = 'KMERS_AND_POSITIONS'
 stats_df = pd.read_json(file)
 stats_df.columns = ['INFO']
-stats_df
+stats_df.iloc[1].apply(int)
+stats_df.style.format(thousands=" ", precision=2)
 """
 
     ##################################### INTERSECT OUTLIERS PCADAPT  ######################################
@@ -325,7 +361,7 @@ lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\
 file.append(file_name)
 nb_lines.append(lines)
 df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_features'])
-df
+df.style.format(thousands=" ", precision=2)
 """
 
     ##################################### ASSEMBLY PCADAPT  ######################################
@@ -334,7 +370,7 @@ df
 
 ## Assembly kmers under selection 
 
-Distribution of assembled contigs using detected PCADAPT kmers in {contigs_pcadapt_csv}.
+Distribution of contigs assembled using kmers under selection detected by PCADAPT in {contigs_pcadapt_csv}.
 """
 
     code_pcadapt_assembly = f"""
@@ -342,7 +378,6 @@ Distribution of assembled contigs using detected PCADAPT kmers in {contigs_pcada
 import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
-
 
 df = pd.read_csv("{contigs_pcadapt_csv}", delimiter='\\t')
 len(df)
@@ -393,7 +428,7 @@ lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\
 file.append(file_name)
 nb_lines.append(lines)
 df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_features'])
-df
+df.style.format(thousands=" ", precision=2)
     """
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt))
@@ -457,13 +492,14 @@ lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\
 file.append(file_name)
 nb_lines.append(lines)
 df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
-df
+df.style.format(thousands=" ", precision=2)
     """
 
     texte_lfmm_bis = f"""\
 ### Plots 
 
-Explore the [6.LFMM]({plots_lfmm}) directory and check Manhattan Plot and Q-Q plot.
+Explore the [6.LFMM]("../../../../../../{plots_lfmm_path}) directory and check Manhattan Plot and Q-Q plot.
+
     """
 
     ##################################### PHENOTYPE ANALYSYS LFMM  ###############################
@@ -473,7 +509,8 @@ Explore the [6.LFMM]({plots_lfmm}) directory and check Manhattan Plot and Q-Q pl
 ### Phenotype PCA 
 
 PCA complexity reduction was done in phenotype data in the iKISS package. 
-Steps are described the [html phenotype report]({phenotype_pca_html}) in the REPORT directory.
+
+Steps are described the [html phenotype report]("../../../../../../{phenotype_pca_html_path}) in the REPORT directory.
 """
 
     ##################################### OUTLIERS LFMM  ######################################
@@ -493,7 +530,7 @@ file = Path(file).resolve()
 name = 'KMERS_AND_POSITIONS'
 stats_df = pd.read_json(file)
 stats_df.columns = ['INFO']
-stats_df
+stats_df.style.format(thousands=" ", precision=2)
     """
 
     ##################################### INTERSECT OUTLIERS LFMM  ######################################
@@ -522,7 +559,7 @@ lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\
 file.append(file_name)
 nb_lines.append(lines)
 df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_features'])
-df
+df.style.format(thousands=" ", precision=2)
 """
 
     ################################# ASSEMBLY LFMM ########################################
@@ -530,7 +567,7 @@ df
 
 ## Assembly kmers lfmm 
 
-Distribution of assembled contigs assembled by merge_tags using significant LFMM detected kmers in {contigs_lfmm_csv}.
+Distribution of contigs assembled using significant kmers detected by LFMM in {contigs_lfmm_csv} file.
 """
 
     code_lfmm_assembly = f"""
@@ -588,7 +625,7 @@ lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\
 file.append(file_name)
 nb_lines.append(lines)
 df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
-df
+df.style.format(thousands=" ", precision=2)
     """
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm))
@@ -619,8 +656,8 @@ df
     options.append("    - lfmm.qmd")
 
 
-#![](slides123.pdf)
 
+######### QUARTO YML #############
 
 # ADAPTING _quarto.yml
 options = '\n'.join(options)
