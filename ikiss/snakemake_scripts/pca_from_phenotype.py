@@ -96,7 +96,8 @@ texte = f"""\
 pairplot"""
 code = f"""\
 fig2 = sns.pairplot(data=df)
-plt.style.use('seaborn-darkgrid') """
+plt.style.use('ggplot') """
+
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
@@ -187,7 +188,7 @@ for index, row in inertie.iloc[:ndim, :].iterrows():
 plt.xlabel('Dimension', fontproperties=font1)
 plt.ylabel('Inertie', fontproperties=font1)
 #plt.show()
-plt.style.use('seaborn-darkgrid') """
+plt.style.use('ggplot') """
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
@@ -223,7 +224,7 @@ plt.title('Correlation Pearson des variables', y=1.05, size=18)
 sns.heatmap(dfPCA.iloc[:,2:].corr(),linewidths=0.3,vmax=1.0, fmt='.3f',
             square=True, cmap='coolwarm', linecolor='white', annot=True)
 sns.set(font_scale=1)
-plt.style.use('seaborn-darkgrid')
+plt.style.use('ggplot')
 """
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
@@ -248,7 +249,7 @@ def label_point(x, y, val, ax):
                 fontproperties=font1)
 
 label_point(dfPCA.Dim1, dfPCA.Dim2, dfPCA.accession_id, plt.gca())
-plt.style.use('seaborn-darkgrid')"""
+plt.style.use('ggplot')"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
@@ -271,7 +272,7 @@ texte = f"""\
 
 code = f"""\
 loadings = pca.components_
-num_pc = pca.n_features_
+num_pc = pca.n_features_in_
 pc_list = ["PC"+str(i) for i in list(range(1, num_pc+1))]
 loadings_df = pd.DataFrame.from_dict(dict(zip(pc_list, loadings)))
 #loadings_df['variable'] = df.columns.values
