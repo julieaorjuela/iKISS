@@ -9,6 +9,7 @@ class IKISS(SnakEcdysis):
     """
     def __init__(self, dico_tool, workflow, config):
         super().__init__(**dico_tool, workflow=workflow, config=config)
+        self.workflow = workflow
         self.config = config
         self.fastq_files_list = []
         self.fastq_files_ext = []
@@ -21,14 +22,14 @@ class IKISS(SnakEcdysis):
         self.method = []
         self.diversity_method = []
         self.times_div = 1
-        self.mode = 'singularity'
+        self.mode = 'apptainer'
 
         self.forward = ""
         self.reverse = ""
 
-        self.use_env_modules = workflow.use_env_modules
-        self.use_conda = workflow.use_conda
-        self.use_singularity = workflow.use_singularity
+        #self.use_env_modules = workflow.use_env_modules
+        #self.use_conda = workflow.use_conda
+        #self.use_apptainer = workflow.use_apptainer
 
         self.__check_config_dic()
         self.__split_illumina()
@@ -250,12 +251,12 @@ class IKISS(SnakEcdysis):
             envmodule_key = self.tools_config["ENV-MODULES"][tool]
             if not envmodule_key:
                 raise ValueError(
-                    f'CONFIG FILE CHECKING FAIL : please check tools_config.yaml in the "ENV-MODULES" section, {tool} is empty')
+                    f'CONFIG FILE CHECKING FAIL : please check tools_path.yaml in the "ENV-MODULES" section, {tool} is empty')
             tool_OK = True
 
         if len(mandatory) > 0 and not tool_OK:
             raise FileNotFoundError(
-                f'CONFIG FILE CHECKING FAIL : please check tools_config.yaml in the {tool} params, please add module, is mandatory for tool: {" ".join(mandatory)}')
+                f'CONFIG FILE CHECKING FAIL : please check tools_path.yaml in the {tool} params, please add module, is mandatory for tool: {" ".join(mandatory)}')
 
     def __build_tools_activated(self, level1, allow, mandatory=False):
         tools_activate = []
@@ -265,7 +266,7 @@ class IKISS(SnakEcdysis):
                 if boolean_activated:
                     tools_activate.append(tool)
                     self.set_config_value(level1=level1, level2=tool, value=boolean_activated)
-                    self.__check_tools_config(tool, [tool])
+                    #self.__check_tools_config(tool, [tool])
             else:
                 raise ValueError(f'CONFIG FILE CHECKING FAIL : {level1} {tool} not allow on iKISS"')
         if len(tools_activate) == 0 and mandatory:
