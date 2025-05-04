@@ -9,6 +9,7 @@ import click
 
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
 tools_config = ikiss_obj.tools_config
+#cluster_config = ikiss_obj.cluster_config
 
 #print(ikiss_obj.export_use_yaml)
 # print for debug:
@@ -84,7 +85,7 @@ def output_final(wildcards):
             dico_final.update({
                 "outliers_assembly": expand(rules.mergetags.output.assembled_outliers, method=ikiss_obj.method),
                 "outliers_csv": expand(rules.mergetags.output.assembled_csv, method=ikiss_obj.method),
-            }) 
+            })
             if config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS']:
                 dico_final.update({
                     "sortedbam" : expand(rules.mapping_contigs.output.sortedbam, method=ikiss_obj.method),
@@ -97,8 +98,6 @@ def output_final(wildcards):
 
 rule final:
     input:
-        #f"{output_dir}REPORT/iKISS_report.html",
-        #f"{output_dir}REPORT/Book/index.html",
         f"{output_dir}REPORT/QMD/ikiss_report/index.html"
 
 ###################### rules
@@ -150,7 +149,6 @@ rule kmers_gwas_per_sample:
         #combine 2 runs
         kmers_add_strand_information -c {params.name}_kmc3_canon -n {params.name}_kmc3_all -k {params.kmer_size} -o {params.name}_kmers_with_strand 1>> {log.error} 2>> {log.output}
         """
-
 
 rule kmers_to_use:
     """
@@ -231,7 +229,7 @@ rule kmers_table:
     container:
         tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENV-MODULES"]["KMERS_GWAS"],
+        tools_config["ENV-MODULES"]["KMERS_GWAS"]
     shell:
         """
         cd {params.dir}
@@ -256,9 +254,9 @@ checkpoint kmers_table_to_bed:
         mac = config['PARAMS']['KMERS_MODULE']['MAC'],
         maf = config['PARAMS']['KMERS_MODULE']['MAF'],
         nb_kmers_in_bed = config['PARAMS']['KMERS_MODULE']['B'],
-        bed_name = f"output_file",
+        bed_name = f"output_file"
     output:
-        bed = directory(f"{output_dir}3.TABLE2BED/"),
+        bed = directory(f"{output_dir}3.TABLE2BED/")
     log:
         output = f"{output_dir}3.TABLE2BED/log/TABLE2BED.o",
         error = f"{output_dir}3.TABLE2BED/log/TABLE2BED.e",
@@ -266,7 +264,7 @@ checkpoint kmers_table_to_bed:
         f"{output_dir}BENCHMARK/TABLE2BED.txt"
     message:
         """
-        Launching {rule}
+        Launching CHECKPOINT {rule}
         threads: {threads}
         input:
             kmers_table : {input.kmers_table}
@@ -279,7 +277,7 @@ checkpoint kmers_table_to_bed:
     container:
         tools_config['APPTAINER']['TOOLS']
     envmodules:
-        tools_config["ENV-MODULES"]["KMERS_GWAS"],
+        tools_config["ENV-MODULES"]["KMERS_GWAS"]
     shell:
         """
         cd {params.dir}
@@ -298,7 +296,7 @@ rule extract_kmers_from_bed:
         dir = f"{output_dir}4.EXTRACT_FASTA/",
         tmp = f"{output_dir}3.TABLE2BED/{{bed}}.fasta",
     output:
-        fasta = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fasta.gz",
+        fasta = f"{output_dir}4.EXTRACT_FASTA/{{bed}}.fasta.gz"
     log:
         output = f"{output_dir}LOGS/4.EXTRACT_FASTA/{{bed}}_EXTRACT_FASTA.o",
         error = f"{output_dir}LOGS/4.EXTRACT_FASTA/{{bed}}_EXTRACT_FASTA.e",
@@ -415,7 +413,6 @@ rule index_ref_to_assembly:
         bwa-mem2 index {output.new_ref}) 1> {log.error} 2> {log.output}
         """
 
-
 rule mapping_kmers:
     """
     mapping_kmers
@@ -470,7 +467,6 @@ rule mapping_kmers:
         samtools index {output.sortedbam}
         samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
         """
-
 
 rule filter_bam:
     """
@@ -614,7 +610,7 @@ def aggregate_bam_to_samtools_merge(wildcards):
     checkpoint_output = checkpoints.kmers_table_to_bed.get(**wildcards).output[0]
     bed=glob_wildcards(os.path.join(checkpoint_output,"{bed}.bed")).bed
     return expand(f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.bam", bed=bed)
- 
+
 # merge bam wc
 rule samtools_merge:
     """
@@ -706,7 +702,7 @@ rule pcadapt:
     """
     threads: 1
     input:
-        kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt"
+        kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
     params:
         k = config['PARAMS']['PCADAPT']['K'],
         correction = config['PARAMS']['PCADAPT']['CORRECTION'],
@@ -762,11 +758,12 @@ def aggregate_segments(wildcards):
         outputs_segment = [output.split('/')[-1].split('.txt')[0] for output in outputs_segment]
         for segment in outputs_segment:
             split_files.append(f"{output_dir}6.{{method}}/{bed}_{segment}_{{method}}_outliers.csv")
+    #print (split_files)
     return split_files
 
 rule merge_method:
     """
-    merging under selection kmers detected by pcadapt
+    merging under selection kmers detected by pcadapt or lfmm
     """
     threads: 1
     input:
@@ -786,6 +783,8 @@ rule merge_method:
         """
         Launching {rule}
         threads: {threads}
+        input:
+            aggregate_segments: {input.agg_segments}
         output:
             pvalues_combined: {output.pvalues_combined}
             outliers_combined : {output.outliers_combined}
@@ -797,8 +796,10 @@ rule merge_method:
         tools_config['APPTAINER']['TOOLS']
     shell:
         """
-        (if [[ {params.method} == LFMM ]]; then
-            mkdir -p {params.dir} ; cd {params.dir} 
+        (if [[ {params.method} == LFMM ]]
+            then
+            mkdir -p {params.dir}
+            cd {params.dir} 
             echo -e 'sequence\tbedname\tsegment_nb\tpvalue' > tmp.csv
             cat *outliers.csv >> tmp.csv
             mv tmp.csv {output.outliers_combined}
@@ -806,7 +807,8 @@ rule merge_method:
         fi
 
         if [[ {params.method} == PCADAPT ]]; then
-            mkdir -p {params.dir} ; cd {params.dir}
+            mkdir -p {params.dir}
+            cd {params.dir}
             echo -e '\tbedname\tsegment_nb\tkmer_number\tsequence\tpvalue.X1\tpvalue.X2' > tmp.csv
             cat *pvalues.csv >> tmp.csv
             mv tmp.csv {output.pvalues_combined} 
@@ -817,6 +819,8 @@ rule merge_method:
         ) 2>{log.error}
         """
 
+
+# input function for rule aggregate, return paths to all files produced by the checkpoint 'somestep'
 def aggregate_segments_snmf(wildcards):
     times=0
     outputs_bed = glob.glob(f"{checkpoints.kmers_table_to_bed.get().output}/*.bed")
@@ -832,6 +836,7 @@ def aggregate_segments_snmf(wildcards):
         #print (split_files)
         return split_files
 
+
 rule merge_diversity_method:
     """
     launching SNMF in a nb of segments defined by aggregate_segment_snmf
@@ -844,6 +849,7 @@ rule merge_diversity_method:
         dir = f"{output_dir}6.{{diversity_method}}/"
     output:
         ok = f"{output_dir}6.{{diversity_method}}/OK.txt",
+        #test = f"{output_dir}6.{{diversity_method}}/output_file.0_1_{{diversity_method}}/kmer.geno"
     log:
         output = f"{output_dir}LOGS/6.{{diversity_method}}/{{diversity_method}}.o",
         error = f"{output_dir}LOGS/6.{{diversity_method}}/{{diversity_method}}.e"
@@ -915,7 +921,6 @@ rule outliers_position:
         ) 1> {log.error} 2> {log.output}
         """
 
-
 rule mapping_kmers_outliers:
     """
     mapping_kmers outliers
@@ -971,7 +976,6 @@ rule mapping_kmers_outliers:
         samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
         """
 
-
 rule extracting_features_from_gff:
     """
     extracting_features_from_gff
@@ -979,7 +983,7 @@ rule extracting_features_from_gff:
     threads: 1
     input:
         gff = gff_file,
-    params:    
+    params:
         feature = feature
     output:
         gff_feature = f"{output_dir}13.GFF_FEATURES/extracted.gff",
@@ -1008,7 +1012,6 @@ rule extracting_features_from_gff:
         """
         grep -e "{params.feature}\s" {input.gff} > {output.gff_feature}
         """
-
 
 rule kmers_bedtools_intersect:
     """
@@ -1129,7 +1132,6 @@ checkpoint extract_fasta_after_intersect_all_kmers:
         ) 2> {log.output}
         """
 
-
 rule filter_presence_absence_matrix:
     """
     filter_presence_absence_matrix using kmers located only into genes
@@ -1173,7 +1175,6 @@ def run_filter_presence_absence(wildcards):
     txt=glob_wildcards(os.path.join(checkpoint_output,"{txt}.txt")).txt
     return expand(rules.filter_presence_absence_matrix.output.matrix, txt=txt)
 
-
 rule aggregate_presence_absence_matrix:
     """
     aggregate_presence_absence_matrix
@@ -1216,7 +1217,6 @@ rule aggregate_presence_absence_matrix:
         rm head.txt
         ) 2> {log.output}
         """
-
 
 rule merging_annotations_and_binary_matrix:
     """
@@ -1289,8 +1289,6 @@ rule merging_annotations_and_binary_matrix:
         occ_by_group = df.groupby(group).sum()
         occ_by_group.to_csv(f"{output.stats}", index=True, sep='\t')
 
-
-
 ## =============================== LFMM
 
 rule get_pca_from_phenotype:
@@ -1333,13 +1331,13 @@ rule get_pca_from_phenotype:
         jupyter nbconvert --execute {params.jupyter} --no-input --ExecutePreprocessor.timeout=6000 --to=html
         """
 
-
 rule lfmm:
     """
     lfmm using a segment
     """
     threads: 4
     input:
+        #kmer_list_file = create_segments,
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
         phenotype = pheno_file if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance
     params:
@@ -1386,7 +1384,6 @@ rule lfmm:
         """
 
 ################### DIVERSITY MODE
-
 rule snmf:
     """
     SNMF using segments
@@ -1518,11 +1515,11 @@ def get_ref(wildcards):
             if config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-mem2" :
                 return (rules.index_ref.output.new_ref)
             elif config['PARAMS']['MAPPING_KMERS']['MODE'] == "bwa-aln":
-                return (rules.index_ref_to_assembly.output.new_ref) 
+                return (rules.index_ref_to_assembly.output.new_ref)
         else :
             return (rules.index_ref_to_assembly.output.new_ref)
-    else : 
-            return (rules.index_ref_to_assembly.output.new_ref) 
+    else :
+            return (rules.index_ref_to_assembly.output.new_ref)
 
 rule mapping_contigs:
     """
@@ -1640,6 +1637,8 @@ rule intersect_and_contigs:
         threads: {threads}
         input:
             bed : {input.bed}
+        params:
+            nbinfeature : {params.nbinfeature}
         output:
             stats_contigs : {output.stats_contigs}
         log:
@@ -1656,7 +1655,7 @@ rule intersect_and_contigs:
         """
 
 
-##################### INTERSECT KMERS 
+##################### INTERSECT KMERS
 
 rule stats_intersect_and_outliers:
     """
@@ -1682,6 +1681,8 @@ rule stats_intersect_and_outliers:
         threads: {threads}
         input:
             bed : {input.bed}
+        params:
+            nbinfeature : {params.nbinfeature}
         output:
             stats_all : {output.stats_all}
         log:
@@ -1722,6 +1723,8 @@ rule stats_intersect_allkmers:
         threads: {threads}
         input:
             bed : {input.bed}
+        params :
+            nbinfeature : {params.nbinfeature}
         output:
             stats_all : {output.stats_all}
         log:
@@ -1795,6 +1798,7 @@ rule report_ikiss:
         kmer_table_rep = f"{output_dir}3.TABLE2BED/" if 'KMERS_MODULE' in ikiss_obj.tools_activated else "",
         plots_pcadapt = f"{output_dir}6.PCADAPT" if 'PCADAPT' in ikiss_obj.tools_activated else "",
         plots_lfmm = f"{output_dir}6.LFMM" if 'LFMM' in ikiss_obj.tools_activated else "",
+        plots_snmf = f"{output_dir}6.SNMF" if 'SNMF' in ikiss_obj.tools_activated else "",
         phenotype = ikiss_obj.phenotype,
         contig_size = config['PARAMS']['ASSEMBLY_KMERS']['FILTER_CONTIG_SIZE'] if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else "",
         ref = reference_file if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else "",
@@ -1899,8 +1903,6 @@ rule report_about_workflow:
         input:
              dag : {input.dag}
              versions : {params.versions}
-        output:
-             about_ipynb : {output.about_ipynb}
         log:
             output : {log.output}
             error: {log.error}
@@ -1920,13 +1922,13 @@ rule ipynb_convert_qmd:
         kmers_qmd= f"{output_dir}REPORT/QMD/kmers_info.qmd",
         about_qmd= f"{output_dir}REPORT/QMD/about_workflow.qmd",
     params:
-        qmd_dir=f"{output_dir}REPORT/QMD/",
-        from_dir=f"{output_dir}REPORT/",
-        new_reads_ipynb=f"{output_dir}REPORT/QMD/reads.ipynb",
-        new_kmersinfo_ipynb=f"{output_dir}REPORT/QMD/kmers_info.ipynb",
-        cmd_pcadapt= f"quarto convert {output_dir}REPORT/QMD/pcadapt.ipynb" if 'PCADAPT' in ikiss_obj.tools_activated else "",
-        cmd_lfmm= f"quarto convert {output_dir}REPORT/QMD/lfmm.ipynb" if 'LFMM' in ikiss_obj.tools_activated else "",
-
+        qmd_dir = f"{output_dir}REPORT/QMD/",
+        from_dir = f"{output_dir}REPORT/",
+        new_reads_ipynb = f"{output_dir}REPORT/QMD/reads.ipynb",
+        new_kmersinfo_ipynb = f"{output_dir}REPORT/QMD/kmers_info.ipynb",
+        cmd_pcadapt = f"quarto convert {output_dir}REPORT/QMD/pcadapt.ipynb" if 'PCADAPT' in ikiss_obj.tools_activated else "",
+        cmd_lfmm = f"quarto convert {output_dir}REPORT/QMD/lfmm.ipynb" if 'LFMM' in ikiss_obj.tools_activated else "",
+        cmd_snmf = f"quarto convert {output_dir}REPORT/QMD/snmf.ipynb" if 'SNMF' in ikiss_obj.tools_activated else "",
     log:
         output=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.o",
         error=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.e"
@@ -1948,14 +1950,15 @@ rule ipynb_convert_qmd:
         tools_config['APPTAINER']['TOOLS']
     shell:
         """
-        (mkdir -p {params.qmd_dir};
-        cd {params.qmd_dir};
-        cp {params.from_dir}*.ipynb . ;
+        (mkdir -p {params.qmd_dir}
+        cd {params.qmd_dir}
+        cp {params.from_dir}*.ipynb . 
         quarto convert {input.about_ipynb}
-        quarto convert {params.new_reads_ipynb};
-        quarto convert {params.new_kmersinfo_ipynb};
-        {params.cmd_pcadapt};
-        {params.cmd_lfmm};
+        quarto convert {params.new_reads_ipynb}
+        quarto convert {params.new_kmersinfo_ipynb}
+        {params.cmd_pcadapt}
+        {params.cmd_lfmm}
+        {params.cmd_snmf}
         )1>{log.output} 2>{log.error}
         """
 
