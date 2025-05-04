@@ -9,7 +9,7 @@ nb['cells'] = []
 
 date_time = datetime.now()
 
-
+#f"{output_dir}REPORT/QMD/about_workflow.ipynb"
 jupyter = Path(snakemake.output.about_ipynb)
 name_jupyter = jupyter.stem
 dir_jupyter = jupyter.parent
