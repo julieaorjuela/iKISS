@@ -9,31 +9,15 @@ parser.add_argument("-o", "--bed", help="bed file from bedtools intersect (bam a
 parser.add_argument("-m", "--mapq", help="mapq filter used in stats )", type=int)
 parser.add_argument("-n", "--nbinfeature", help="contigs/kmers number used in stats)", type=int)
 
-def stats_from_intersect_element_and_ref (df, direc, element):
-    # on compte combien des kmers par gene sur c/contig
-    gp = df.groupby('contig_bam')['ID_gene'].value_counts().reset_index(name='counts')
-    # combien des kmers par contig (plus light)
-    gp.groupby('contig_bam')['counts'].sum()
-    gp.to_csv(f"{direc}/nb_{element}_by_gene.csv",index=False)
-    # on garde les genes qui ont au moins 10 kmers
-    gp10 = gp.query("counts >= nbinfeature")
-    gp10.to_csv(f"{direc}/nb_{element}_by_gene_filter.csv",index=False)
-    # combien de kmers par chromosome
-    nb_km_by_chr = gp10.groupby('contig_bam')['counts'].sum()
-    nb_km_by_chr.to_csv(f"{direc}/nb_{element}_by_chr.csv",index=True)
-    # combien de genes dans c/chr
-    nb_gn_by_chr = gp10.groupby('contig_bam')['ID_gene'].count()
-    nb_gn_by_chr.to_csv(f"{direc}/nb_{element}_by_chr.csv",index=True)
-
 args = parser.parse_args()
+
 if args.mapq!=None:
     mapq = args.mapq
 else :
     mapq = 10
 
-args = parser.parse_args()
 if args.nbinfeature!=None:
-    nbinfeature = args.nbinfeature
+    nbinfeature = int(args.nbinfeature)
 else :
     nbinfeature = 2
 
@@ -43,6 +27,24 @@ bed = Path(bed).resolve()
 name_bed = PurePosixPath(bed).stem
 dir_bed = PurePosixPath(bed).parent
 element = "feature"
+
+
+def stats_from_intersect_element_and_ref (df, direc, element, nbinfeature):
+    # on compte combien des kmers par gene sur c/contig
+    gp = df.groupby('contig_bam')['ID_gene'].value_counts().reset_index(name='counts')
+    # combien des kmers par contig (plus light)
+    gp.groupby('contig_bam')['counts'].sum()
+    gp.to_csv(f"{direc}/nb_{element}_by_gene.csv",index=False)
+    # on garde les genes qui ont au moins 10 kmers
+    gp10 = gp.query("counts >= @nbinfeature")
+    gp10.to_csv(f"{direc}/nb_{element}_by_gene_filter.csv",index=False)
+    # combien de kmers par chromosome
+    nb_km_by_chr = gp10.groupby('contig_bam')['counts'].sum()
+    nb_km_by_chr.to_csv(f"{direc}/nb_{element}_by_chr.csv",index=True)
+    # combien de genes dans c/chr
+    nb_gn_by_chr = gp10.groupby('contig_bam')['ID_gene'].count()
+    nb_gn_by_chr.to_csv(f"{direc}/nb_{element}_by_chr.csv",index=True)
+
 
 df_intersection = pd.read_csv(bed, delimiter='\t', header=None)
 len(df_intersection)
@@ -60,7 +62,7 @@ df15 = df.query(f"MAPQ > {mapq}")
 df15.groupby(['contig_bam']).count()
 
 # stats
-stats_from_intersect_element_and_ref(df15, "intersect_stats", element)
+stats_from_intersect_element_and_ref(df15, "intersect_stats", element, nbinfeature)
 
 def histo_nb_genes_by_chr (nb_kmers_pan_df):
     import pandas as pd
