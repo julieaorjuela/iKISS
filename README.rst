@@ -705,7 +705,7 @@ The authors acknowledge the IRD i-Trop HPC (South Green Platform) from IRD Montp
 License
 =======
 
-Licensed under MIT.
+Licensed under GNU GENERAL PUBLIC LICENSE V3
 
 Intellectual property belongs to IRD and authors.
 
