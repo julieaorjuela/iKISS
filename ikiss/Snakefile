@@ -894,6 +894,7 @@ rule outliers_position:
         stats = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/stats.txt",
         fasta = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/outliers_with_position.fasta.gz",
     params:
+        method = f"{{method}}",
         fasta = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/outliers_with_position.fasta",
     log:
         output = f"{output_dir}LOGS/11.OUTLIERS_{{method}}_POSITION/OUTLIERS_POSITION.o",
@@ -918,7 +919,12 @@ rule outliers_position:
     shell:
         """
         (python3 {ikiss_obj.snakemake_scripts}/outliers_and_position.py --outliers {input.outliers} --kmers_position {input.positions} --output {output.csv} 
-        awk '{{print \">\"$5\"\\n\"$1}}' {output.csv} > {params.fasta}
+        if [[ {params.method} == LFMM ]]; then
+            awk '{{print \">\"$5\"\\n\"$1}}' {output.csv} > {params.fasta}
+        fi
+        if [[ {params.method} == PCADAPT ]]; then
+            awk '{{print \">\"$9\"\\n\"$1}}' {output.csv} > {params.fasta}
+        fi
         gzip {params.fasta}
         ) 1> {log.error} 2> {log.output}
         """
