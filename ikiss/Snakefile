@@ -1497,7 +1497,7 @@ rule mergetags:
 
         if [[ {params.method} == PCADAPT ]]; then
             mkdir -p {params.dir}; cd {params.dir} 
-            awk '{{print $2\"\\t"$6\"\\t"$6\"\\t\"$6\"\\t\"$5}}' {input.merged_pvalues} > {params.tmp4mergetags}
+            awk '{{print $1\"\\t"$5\"\\t"$5\"\\t\"$5\"\\t\"$3}}' {input.merged_pvalues} > {params.tmp4mergetags}
             mergeTags -k 31 -m 15 -n  {params.tmp4mergetags} > {output.assembled_csv}
             awk '{{ if (NR>1 && length($2)>={params.contig_size}) print \">mergeTags_\"length($2)\"_\"$3\"\\n\"$2}}' {output.assembled_csv} > {output.assembled_outliers}
             rm {params.tmp4mergetags}
