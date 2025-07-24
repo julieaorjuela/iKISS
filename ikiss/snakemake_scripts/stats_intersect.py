@@ -4,7 +4,7 @@ import pandas as pd
 
 parser = argparse.ArgumentParser()
 parser.add_argument("-v", "--verbose", help="increase output verbosity", action="store_true")
-parser.add_argument("-p", "--outliers", help="outliers from lfmm or pcadapt", type=str)
+#parser.add_argument("-p", "--outliers", help="outliers from lfmm or pcadapt", type=str)
 parser.add_argument("-o", "--bed", help="bed file from bedtools intersect (bam and gff intersection, )", type=str, required=True)
 parser.add_argument("-m", "--mapq", help="mapq filter used in stats )", type=int)
 parser.add_argument("-n", "--nbinfeature", help="contigs/kmers number used in stats)", type=int)
