@@ -103,7 +103,7 @@ rule final:
 ###################### rules
 rule kmers_gwas_per_sample:
     """
-    run kmers_gwas_per_sample
+    kmers_gwas_per_sample automates the process of counting k-mers for each sample, both as canonical and non-canonical, and then combines the results to produce a file with k-mers and their strand information
     """
     threads: 1
     input:
@@ -152,7 +152,7 @@ rule kmers_gwas_per_sample:
 
 rule kmers_to_use:
     """
-    run kmers_to_use
+    kmers_to_use prepares and filters a list of k-mers found in a samples
     """
     threads: 1
     input:
@@ -197,7 +197,7 @@ rule kmers_to_use:
 
 rule kmers_table:
     """
-    run create_kmers_table
+    create_kmers_table build a kmer table using the filtered kmers of several samples
     """
     threads: 1
     input:
@@ -240,7 +240,7 @@ rule kmers_table:
 ##### BED WC
 checkpoint kmers_table_to_bed:
     """
-    run kmers_table_to_bed
+    kmers_table_to_bed converts a kmer table to bed file format
     """
     threads: 1
     input:
@@ -287,7 +287,7 @@ checkpoint kmers_table_to_bed:
 
 rule extract_kmers_from_bed:
     """
-    extract_kmers_from_bed
+    extract_kmers_from_bed takes kmers sequences from a bed and creates a fasta format 
     """
     threads: 1
     input:
