@@ -18,7 +18,7 @@ keep-incomplete: False
 
 # Default resources for all rules
 default-resources:
-    slurm_account: glp701
+    slurm_account: orjuela
     #slurm_extra: ""
     slurm_partition: PARTITION
     mem_per_cpu: 4G
@@ -30,8 +30,8 @@ set-threads:
   kmers_gwas_per_sample: 8
   kmers_to_use: 4
   kmers_table: 4
-  extract_kmers_from_bed:
-  mapping_kmers:
+  extract_kmers_from_bed: 4
+  mapping_kmers: 4
   filter_bam: 8
   kmer_position_from_bam: 8
   pcadapt: 8

@@ -1799,7 +1799,6 @@ rule report_ikiss:
         yml=f"{ikiss_obj.snakemake_scripts}/report_template/_quarto.yml",
         book_dir_qmd=f"{output_dir}REPORT/QMD/",
         txt_config = f"{output_dir}/config_corrected.yaml",
-        #samples_list = SAMPLE,
         workflow_steps = ikiss_obj.tools_activated,
         fastq_stats = rules.fastq_stats.output.fastq_table,
         list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.error, sample=SAMPLE) if 'KMERS_MODULE' in ikiss_obj.tools_activated else "",
