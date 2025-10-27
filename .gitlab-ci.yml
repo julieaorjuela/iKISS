@@ -14,10 +14,12 @@ cache:
 ####################
 # TAG before_script : we list all the commands required before running any test. eg.: clone repo, install soft
 before_script:
-  - pip install -U setuptools pip 
   - apt-get -y install squashfs-tools
-  - pip install --cache-dir .cache/pip ikiss@git+https://forge.ird.fr/diade/iKISS.git
-  - ikiss install_local
+  - python3 -m venv /opt/venv/ikiss-ci/
+  - source /opt/venv/bin/ikiss-ci/activate
+  - python3 -m pip install -U setuptools pip
+  - python3 -m pip install --cache-dir .cache/pip "ikiss@git+https://forge.ird.fr/diade/iKISS.git@$CI_COMMIT_REF_NAME"
+  - ikiss install -m local
 
 ikiss:installing:
     stage: install                       # Put the name of stage defined previously
@@ -37,6 +39,7 @@ ikiss:test:
       - TEST/ikiss_OUTPUT/LOGS/
     expire_in: 1 week
   script:
+    - export PATH="/opt/venv/bin:$PATH"
     - export PATH=$PATH:/usr/local/lib/python3.12/dist-packages/ikiss
     - export PATH=$PATH:/usr/local/lib/python3.12/dist-packages/ikiss/snakemake_scripts
     - chmod +x /usr/local/lib/python3.12/dist-packages/ikiss/snakemake_scripts/*
