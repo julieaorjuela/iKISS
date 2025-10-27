@@ -16,7 +16,7 @@ cache:
 before_script:
   - apt-get -y install squashfs-tools
   - python3 -m venv /opt/venv/ikiss-ci/
-  - source /opt/venv/bin/ikiss-ci/activate
+  - source /opt/venv/ikiss-ci/bin/activate
   - python3 -m pip install -U setuptools pip
   - python3 -m pip install --cache-dir .cache/pip "ikiss@git+https://forge.ird.fr/diade/iKISS.git@$CI_COMMIT_REF_NAME"
   - ikiss install -m local
