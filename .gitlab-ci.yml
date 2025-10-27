@@ -1,4 +1,4 @@
-image: julieaorjuela/kiss_test:latest # docker image used
+image: julieaorjuela/kiss_test:2.0 # docker image used
 ####################
 # TAG stages: we define 3 test steps called install, test, deploy
 stages:
@@ -37,9 +37,9 @@ ikiss:test:
       - TEST/ikiss_OUTPUT/LOGS/
     expire_in: 1 week
   script:
-    - export PATH=$PATH:/usr/local/lib/python3.10/dist-packages/ikiss
-    - export PATH=$PATH:/usr/local/lib/python3.10/dist-packages/ikiss/snakemake_scripts
-    - chmod +x /usr/local/lib/python3.10/dist-packages/ikiss/snakemake_scripts/*
+    - export PATH=$PATH:/usr/local/lib/python3.12/dist-packages/ikiss
+    - export PATH=$PATH:/usr/local/lib/python3.12/dist-packages/ikiss/snakemake_scripts
+    - chmod +x /usr/local/lib/python3.12/dist-packages/ikiss/snakemake_scripts/*
     - ikiss test_install -d TEST
     - ikiss run_local -t 8 -c TEST/data_test_config.yaml --rerun-incomplete  --nolock --singularity-args "--bind $HOME" 
   rules:
