@@ -45,9 +45,10 @@ ikiss:test:
     expire_in: 1 week
   script:
     - export PATH="/opt/venv/bin:$PATH"
-    - export PATH=$PATH:/usr/local/lib/python3.12/dist-packages/ikiss
-    - export PATH=$PATH:/usr/local/lib/python3.12/dist-packages/ikiss/snakemake_scripts
-    - chmod +x /usr/local/lib/python3.12/dist-packages/ikiss/snakemake_scripts/*
+    #opt/venv/ikiss-ci/lib/python3.12/site-packages/ikiss
+    - export PATH=$PATH:/opt/venv/ikiss-ci/lib/python3.12/site-packages/ikiss
+    - export PATH=$PATH:/opt/venv/ikiss-ci/lib/python3.12/site-packages/ikiss/snakemake_scripts
+    - chmod +x /opt/venv/ikiss-ci/lib/python3.12/site-packages/ikiss/snakemake_scripts/*
     - ikiss test_install -d TEST
     - ikiss run_local -t 8 -c TEST/data_test_config.yaml --rerun-incomplete  --nolock --singularity-args "--bind $HOME" 
   rules:
