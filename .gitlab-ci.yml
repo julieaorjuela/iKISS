@@ -45,13 +45,15 @@ ikiss:test:
     expire_in: 1 week
   script:
     - export PATH="/opt/venv/bin:$PATH"
-    #opt/venv/ikiss-ci/lib/python3.12/site-packages/ikiss
     - export PATH=$PATH:/opt/venv/ikiss-ci/lib/python3.12/site-packages/ikiss
     - export PATH=$PATH:/opt/venv/ikiss-ci/lib/python3.12/site-packages/ikiss/snakemake_scripts
     - chmod +x /opt/venv/ikiss-ci/lib/python3.12/site-packages/ikiss/snakemake_scripts/*
     - ikiss test_install -d TEST
-    - ikiss run_local -t 8 -c TEST/data_test_config.yaml --rerun-incomplete  --nolock --singularity-args "--bind $HOME" 
+    - ikiss run --local-cores 8 --configfile /builds/diade/iKISS/TEST/data_test_config.yaml --rerun-incomplete  --nolock --singularity-args "--bind $HOME"
+
   rules:
     - if: $CI_COMMIT_MESSAGE =~ "/^RUN_TEST:.*/i"
   #  - if: $CI_COMMIT_TAG =~ "/^v.*rc/" # Tests ran if commit message start with v.
-  #  - if: $CI_COMMIT_BRANCH == "snake8"
+    - if: $CI_COMMIT_TAG =~ "/^v.*rc/" # Tests ran if commit message start with v.
+    - if: $CI_PIPELINE_SOURCE == "web"  # Add this rule for manual triggers
+    - if: $CI_MERGE_REQUEST_ID # run test if is a merge_request
