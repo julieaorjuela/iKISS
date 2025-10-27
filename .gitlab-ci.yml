@@ -49,7 +49,7 @@ ikiss:test:
     - export PATH=$PATH:/opt/venv/ikiss-ci/lib/python3.12/site-packages/ikiss/snakemake_scripts
     - chmod +x /opt/venv/ikiss-ci/lib/python3.12/site-packages/ikiss/snakemake_scripts/*
     - ikiss test_install -d TEST
-    - ikiss run --local-cores 8 --configfile /builds/diade/iKISS/TEST/data_test_config.yaml --rerun-incomplete  --nolock --singularity-args "--bind $HOME"
+    - ikiss run --local-cores 8 --configfile /builds/diade/iKISS/TEST/data_test_config.yaml --rerun-incomplete --nolock --apptainer-args "--bind $HOME"
 
   rules:
     - if: $CI_COMMIT_MESSAGE =~ "/^RUN_TEST:.*/i"
