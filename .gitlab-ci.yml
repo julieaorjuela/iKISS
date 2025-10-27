@@ -41,7 +41,7 @@ ikiss:test:
   artifacts:
     name: ikiss-logs
     paths:
-      - TEST/ikiss_OUTPUT/LOGS/
+      - /builds/diade/iKISS/TEST/ikiss_OUTPUT/LOGS/
     expire_in: 1 week
   script:
     - export PATH="/opt/venv/bin:$PATH"
