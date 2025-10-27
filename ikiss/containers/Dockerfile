@@ -1,9 +1,8 @@
 #INFORMATION
 #MAINTAINER Julie Orjuela
-#version="2.0"
+#version="2.1"
 #software="base dockerfile to launch pypi packages test"
-#description="contains minimal dependencies for gitlab dojo test, updated for Ubuntu 24.04 and Python venvs"
-
+#description="contains minimal dependencies for gitlab dojo test, updated for Ubuntu 24.04 and change apptainner instead of singularity"
 FROM ubuntu:noble
 USER root
 
@@ -15,7 +14,6 @@ ENV LANG=en_US.UTF-8
 ENV LANGUAGE=en_US.UTF-8
 
 # Update and install base dependencies
-
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     locales \
@@ -69,28 +67,31 @@ RUN apt-get update && \
     libtool \
     && rm -rf /var/lib/apt/lists/*
 
-
 # Set timezone
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
-# Install Go (for Singularity)
+# Install Go (for Apptainer)
 RUN wget https://go.dev/dl/go1.21.4.linux-amd64.tar.gz && \
     tar -C /usr/local -xzf go1.21.4.linux-amd64.tar.gz && \
     rm go1.21.4.linux-amd64.tar.gz
 ENV PATH=/usr/local/go/bin:$PATH
 
-# Install Singularity
-RUN wget https://github.com/sylabs/singularity/releases/download/v4.1.3/singularity-ce-4.1.3.tar.gz && \
-    tar -xzf singularity-ce-4.1.3.tar.gz && \
-    rm singularity-ce-4.1.3.tar.gz
+# Install Apptainer dependencies
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    libseccomp-dev \
+    libglib2.0-dev \
+    pkg-config \
+    cryptsetup-bin \
+    squashfs-tools \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Apptainer from source
+RUN wget https://github.com/apptainer/apptainer/releases/download/v1.2.5/apptainer-1.2.5.tar.gz && \
+    tar -xzf apptainer-1.2.5.tar.gz && \
+    rm apptainer-1.2.5.tar.gz
 ENV PKG_CONFIG_PATH=/usr/lib/pkgconfig:/usr/lib/x86_64-linux-gnu/pkgconfig/
-RUN cd /singularity-ce-4.1.3 && \
+RUN cd /apptainer-1.2.5 && \
     ./mconfig -p /usr/local && \
     make -C builddir && \
     make -C builddir install || (cat builddir/config.log && exit 1)
-
-
-# Create a Python virtual environment
-#RUN python3 -m venv /opt/venv
-#ENV PATH="/opt/venv/bin:$PATH"
-
