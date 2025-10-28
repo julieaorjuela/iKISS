@@ -1,5 +1,18 @@
-DATA section
---------------------
+Pipeline configuration file
+====================================
+
+Before to run iKISS, create and adapt the pipeline on the `configfile.yaml`.
+
+.. code-block:: bash
+
+   ikiss create_config -c configfile.yaml
+
+Three sections are described on the `configfile.yaml` file.
+
+Data section
+-------------------
+
+First, adapt the `configfile.yaml` file with the fastq path (FASTQ) and the outfile path (OUTPUT) in the `DATA` section.
 
 .. code-block:: yaml
 
@@ -16,45 +29,60 @@ DATA section
     iKISS uses compressed and decompressed fastq files
 
 
-WORKFLOW section
+Workflow section
 -----------------------
 
-Parameter iKISS steps using the section WORKFLOW and parameter it with the PARAMS sections.
+Chose the iKISS steps using the section WORKFLOW and parameter it with the PARAMS sections.
 
-In WORKFLOW section:
-
-   KMERS_GWAS step has to be activated by default.
-
-   PCADAPT, LFMM, SNMF, MAPPING or ASSEMBLY are optional. Active or deactivate these steps using true or false.
+In WORKFLOW section, several modes can be launched:
 
 
-**KMERS_GWAS** convert reads in kmers, filter them and create a format ready to use in population genomics!
+- **KMERS_GWAS** convert reads in kmers, filter them and create a format ready to use in population genomics!
 
-**PCADAPT** detects genetic markers (kmers here ^^) involved in biological adaptation and provides outlier detection based on Principal Component Analysis (PCA).
+- **PCADAPT** detects genetic markers (kmers here ^^) involved in biological adaptation and provides outlier detection based on Principal Component Analysis (PCA).
 
-**LFMM** is used by iKISS for testing correlations between kmers and environmental data.
+- **LFMM** is used by iKISS for testing correlations between kmers and environmental data.
 
-**SNMF** can optionally be used to  compute least-squares estimates of ancestry proportions and ancestral allelic frequencies.
+- **SNMF** can optionally be used to  compute least-squares estimates of ancestry proportions and ancestral allelic frequencies.
 
-**MAPPING_KMERS** can optionally be used to align kmers to a genomic reference (if a reference is available ! ).
+- **MAPPING_KMERS** can optionally be used to align kmers to a genomic reference (if a reference is available ! ).
 
-**ASSEMBLY_KMERS** can optionally assembly significant kmers obtained by pcadapt or lfmm.
+- **ASSEMBLY_KMERS** can optionally assembly significant kmers obtained by pcadapt or lfmm.
 
-**INTERSECT** can optionally calculate how many kmers (if MAPPING_KMERS is activated ) or contigs (if ASSEMBLY_KMERS is activated) are found in FEATURES (gene by default)
+- **INTERSECT** can optionally calculate how many kmers (if MAPPING_KMERS is activated ) or contigs (if ASSEMBLY_KMERS is activated) are found in FEATURES (gene by default)
+
+.. note::
+
+    `KMERS_GWAS` step has to be activated by default.
+
+.. note::
+
+     ̀PCADAPT`,`̀LFMM`, `SNMF`, `MAPPING` or `ASSEMBLY` are optional. Active or deactivate these steps using true or false.
+
 
 .. code-block:: yaml
 
-   WORKFLOW:
-      KMERS_MODULE : true
-      PCADAPT : true
-      LFMM : true
-      SNMF : true
-      MAPPING_KMERS: true
-      ASSEMBLY_KMERS: true
-      INTERSECT: True
+    WORKFLOW:
+        # convert reads in kmers and computes a binary matrix
+        KMERS_MODULE : true
+        # structure genotype based in ancestry
+        SNMF: true
+        # structure genotype based in pca
+        PCADAPT : true
+        # calculate association between genotype and phenotype
+        LFMM : true
+        # mapping of kmers over a genomic reference
+        MAPPING_KMERS: true
+        # assembly kmers outliers detected by pcadapt and lfmm
+        ASSEMBLY_KMERS : true
+        # intersect outliers position (directly kmers or contigs) and features in a gff
+        INTERSECT : true
 
-PARAMS section
+
+Params section
 --------------------
 
-In the PARAMS section, tools parameters can be modified and adapted.
+In the PARAMS section, parameters of tools can be modified and adapted.
+
+Please check the documentation of module you are interested to parameter  integrated tools.
 

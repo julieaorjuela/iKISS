@@ -1,6 +1,5 @@
-
 Edit your profile
-----------------------------
+==========================
 
 Before to running iKISS  you need to configurate local or cluster parameters running command line 'ikiss edit_profile'. Modify threads, ram, node and computer resources.
 
