@@ -1,0 +1,52 @@
+.. ikiss documentation master file, created by
+   sphinx-quickstart on Fri Aug  2 13:48:06 2024.
+   You can adapt this file completely to your liking, but it should at least
+   contain the root `toctree` directive.
+
+About iKISS
+===============
+
+.. image:: _static/logo_ikiss.png
+    :target: https://forge.ird.fr/diade/iKISS
+
+**iKISS Kmer Inference Selection and Structure** is a snakemake reference-Free pipeline for inferring diversity, structuration, selection and genotype-phenotype association.
+
+iKISS uses `KmersGWAS <https://github.com/voichek/kmersGWAS>`_,
+`pcadapt <https://cran.r-project.org/web/packages/pcadapt/readme/README.html>`_
+and `lfmm <https://bcm-uga.github.io/lfmm/articles/lfmm>`_  to select genomics regions under selection.
+
+Authors
+========
+
+.. image:: _static/ird_small.png
+    :target: https://www.ird.fr
+
+* `Julie Orjuela <mailto:julie.orjuela@ird.fr>`_ (UMR DIADE - IRD)
+
+* Yves Vigouroux (UMR DIADE - IRD)
+
+License
+=======
+
+Licensed under GNU GENERAL PUBLIC LICENSE V3
+
+Intellectual property belongs to `IRD <https://www.ird.fr>`_ and authors.
+
+------
+
+
+.. toctree::
+   :caption: Install
+   :name: Install Guide
+   :maxdepth: 2
+
+   install.rst
+
+
+
+.. toctree::
+   :caption: About Us
+   :name: Authors and Contributors
+   :maxdepth: 2
+
+   authors_contrib.rst
