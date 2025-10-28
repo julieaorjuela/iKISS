@@ -42,6 +42,35 @@ Intellectual property belongs to `IRD <https://www.ird.fr>`_ and authors.
 
    install.rst
 
+.. toctree::
+   :caption: Edit a profile
+   :name: Profile
+   :maxdepth: 2
+
+   edit_profile.rst
+
+
+.. toctree::
+   :caption: Running a data test
+   :name: Running test
+   :maxdepth: 2
+
+   run_test.rst
+
+.. toctree::
+   :caption: Config File
+   :name: Config file
+   :maxdepth: 2
+
+   config_pipeline.rst
+
+
+.. toctree::
+   :caption: Sections
+   :name: Sections
+   :maxdepth: 2
+
+   section.rst
 
 
 .. toctree::

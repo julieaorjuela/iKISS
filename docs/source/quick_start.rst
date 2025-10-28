@@ -1,132 +1,6 @@
 .. _quick_start_guide:
 
-|PythonVersions| |SnakemakeVersions| |Singularity|
 
-
-
-2. Running a datatest
-=============================================
-
-Running test with a datatest from iKISS_utilities in a repertory TEST
-
-.. code-block:: bash
-
-   ikiss test_install --help
-   ikiss test_install -d TEST
-
-
-2.1 In CLUSTER mode
--------------------
-
-Now you can launch suggested command line done by iKISS in CLUSTER mode BUT before  you need to configurate cluster parameters running command line 'ikiss edit_cluster_config' before the first run and modify theads, ram, node and computer ressources.
-iKISS do a copy of cluster_config.yaml file into your home "/home/$USER/.config/ikiss/cluster_config.yaml"
-
-
-.. code-block:: bash
-
-   ikiss run_cluster --help
-   ikiss edit_cluster_config
-
-If singularity was selected in installation of iKISS, it could be needed to give argument --singularity-args \"--bind $HOME\" to Snakemake, by using :
-
-.. code-block:: bash
-
-   ikiss run_cluster --help
-   ikiss run_cluster -c TEST/data_test_config.yaml --singularity-args "--bind $HOME"
-   # @IFB
-   ikiss run_cluster -c TEST/data_test_config.yaml --singularity-args "--bind /shared:/shared"
-   #you can also use snakemake parameters as
-   ikiss run_cluster -c TEST/data_test_config.yaml --rerun-incomplete --nolock --singularity-args "--bind $HOME"
-
-
-**Important Note** : In i-Trop cluster, run iKISS using ONLY a node, data has to be in "/scratch" of chosen node. Use `nodelist : nodeX` parameter inside of cluster_config.yaml file.
-
-
-2.2 In LOCAL mode
------------------
-
-launching suggested command line done by iKISS, in LOCAL mode:
-
-.. code-block:: bash
-
-   ikiss run_local --help
-   ikiss run_local -t 8 -c TEST/data_test_config.yaml --singularity-args "--bind $HOME"
-
-In local mode, its possible to allocate threads to some rules using `--set-threads` snakemake argument such as
-
-.. code-block:: bash
-
-    ikiss run_local -t 8 -c TEST/data_test_config.yaml --set-threads kmers_gwas_per_sample=4 mapping_kmers=2 filter_bam=2 kmer_position_from_bam=4 pcadapt=2 extract_kmers_from_bed=2
-
-
-3. Running your data
-========================
-
-
-3.1. Adapt config.yaml
-------------------------
-
-Before to run iKISS, adapt `config.yaml` by using :
-
-.. code-block:: bash
-
-   ikiss create_config -c config.yaml
-
-
-Adapt `config.yaml` file with path to fastq files (FASTQ) and outfile (OUTPUT) in the `DATA` section.
-
-.. code-block:: yaml
-
-   DATA:
-      FASTQ: './DATATEST/fastq'
-      OUTPUT: './OUTPUT-KISS/'
-
-:warning if yours reads are illumina paired, you need rename reads SAMPLE_R1.fastq.gz and SAMPLE_R2.fastq.gz. For single reads use SAMPLE_R1.fastq.gz
-
-iKISS uses compressed ans decompressed fastq files.
-
-
-3.1.1 WORKFLOW section
------------------------
-
-Parameter iKISS steps using the section WORKFLOW and parameter it with the PARAMS sections.
-
-In WORKFLOW section:
-
-   KMERS_GWAS step has to be activated by default.
-
-   PCADAPT, LFMM, SNMF, MAPPING or ASSEMBLY are optional. Active or deactivate these steps using true or false.
-
-
-**KMERS_GWAS** convert reads in kmers, filter them and create a format ready to use in population genomics!
-
-**PCADAPT** detects genetic markers (kmers here ^^) involved in biological adaptation and provides outlier detection based on Principal Component Analysis (PCA).
-
-**LFMM** is used by iKISS for testing correlations between kmers and environmental data.
-
-**SNMF** can optionally be used to  compute least-squares estimates of ancestry proportions and ancestral allelic frequencies.
-
-**MAPPING_KMERS** can optionally be used to align kmers to a genomic reference (if a reference is available ! ).
-
-**ASSEMBLY_KMERS** can optionally assembly significant kmers obtained by pcadapt or lfmm.
-
-**INTERSECT** can optionally calculate how many kmers (if MAPPING_KMERS is activated ) or contigs (if ASSEMBLY_KMERS is activated) are found in FEATURES (gene by default)
-
-.. code-block:: yaml
-
-   WORKFLOW:
-      KMERS_MODULE : true
-      PCADAPT : true
-      LFMM : true
-      SNMF : true
-      MAPPING_KMERS: true
-      ASSEMBLY_KMERS: true
-      INTERSECT: True
-
-3.1.2 PARAMS section
---------------------
-
-In the PARAMS section, tools parameters can be modified and adapted.
 
 
 => 1. KMERS_MODULE
@@ -356,6 +230,9 @@ iKISS filtered kmers/contigs by using **FILTER_MAPQ_STATS** and minimal kmers/co
             GFF : 'reference.gff'
             FEATURE : 'gene'
             FILTER_MAPQ_STATS: '15'
+
+
+
 
 
 
@@ -610,18 +487,10 @@ This is a overwiew of iKISS output directory:
       BENCHMARK
       LOGS
 
-#### Note :
-    we recommended to remove 1.KMER_GWAS repertory after analysis.
 
-.. |PythonVersions| image:: https://img.shields.io/badge/python-3.12-blue
-   :target: https://www.python.org/downloads
-.. |SnakemakeVersions| image:: https://img.shields.io/badge/snakemake-≥5.10.0-brightgreen.svg?style=flat
-   :target: https://snakemake.readthedocs.io
-.. |Singularity| image:: https://img.shields.io/badge/singularity-≥3.3.0-7E4C74.svg
-   :target: https://sylabs.io/docs/
-.. |readthedocs| image:: https://pbs.twimg.com/media/E5oBxcRXoAEBSp1.png
-   :target: https://culebront-pipeline.readthedocs.io/en/latest/
-   :width: 400px
+.. note:: Note
+
+    We recommended to remove 1.KMER_GWAS repertory after analysis.
 
 
 

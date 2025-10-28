@@ -1,7 +1,9 @@
-1. Install dependencies and get iKISS
+Install dependencies and get iKISS
 =============================================
 
 Check dependencies for iKISS : python and apptainer
+
+|PythonVersions| |SnakemakeVersions| |Apptainer|
 
 Install apptainer and python3 in your local machine OR use module load to add apptainer and python3 in your environment if you are working in a cluster :
 
@@ -30,7 +32,7 @@ OR you can also install iKISS from git repository
    python3 -m pip install .
 
 
-1.1 Installing in cluster mode
+Installing in cluster mode
 -------------------------------
 
 Install iKISS in cluster mode using **apptainer** container from ikiss_utilities https://itrop.ird.fr/ikiss_utilities/
@@ -41,7 +43,7 @@ Install iKISS in cluster mode using **apptainer** container from ikiss_utilities
    ikiss install --mode slurm --env apptainer
 
 
-1.2 Installing in local mode
+Installing in local mode
 ----------------------------
 
 .. code-block:: bash
@@ -49,3 +51,21 @@ Install iKISS in cluster mode using **apptainer** container from ikiss_utilities
    ikiss install --help
    ikiss install --mode local --env apptainer
 
+
+.. note::
+
+    Only --env apptainner is allowed in iKISS. module environment are not used by iKISS.
+
+.. note::
+
+    If `--mode apptainer` was selected on iKISS installation, it could be needed to give argument --apptainer-args
+
+.. |PythonVersions| image:: https://img.shields.io/badge/python-3.12-blue
+   :target: https://www.python.org/downloads
+.. |SnakemakeVersions| image:: https://img.shields.io/badge/snakemake-≥5.10.0-brightgreen.svg?style=flat
+   :target: https://snakemake.readthedocs.io
+.. |Apptainer| image:: https://img.shields.io/badge/apptainer-%E2%89%A53.3.0-7E4C74.svg
+   :target: https://sylabs.io/docs/
+.. |readthedocs| image:: https://pbs.twimg.com/media/E5oBxcRXoAEBSp1.png
+   :target: https://culebront-pipeline.readthedocs.io/en/latest/
+   :width: 400px
