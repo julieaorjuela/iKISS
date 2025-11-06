@@ -11,11 +11,19 @@ PCADAPT detects kmers involved in biological adaptation and provides outlier det
          CORRECTION: 'FDR'
          ALPHA : 0.05
 
-   **K** : number K of principal components
++---------------------+------------------------------------------------+----------------+
+| Type                | Description                                    | Default Value  |
++=====================+================================================+================+
+| K                   | number K of principal components               |        2       |
++---------------------+------------------------------------------------+----------------+
+| CORRECTION          | kmers outliers are obtained using a            | Bonferonni     |
+|                     | Bonferonni, BH correction or a FDR model       |                |
++---------------------+------------------------------------------------+----------------+
+| ALPHA               | modify the alpha cutoff for outlier detection  |      0.01      |
++---------------------+------------------------------------------------+----------------+
 
-   **accession_id** : contains exactly same name of samples in FASTQ.
 
-   **phenotype_value** (int): contains sample group (wild=1, cultivated=2 for example)
+`Sample file` is a tabulated file contains `accession_id` and `group` columns:
 
 .. code-block:: bash
 
@@ -28,8 +36,12 @@ PCADAPT detects kmers involved in biological adaptation and provides outlier det
    Clone4	1
    Clone8	1
 
-**CORRECTION**: kmers outliers are obtained using a correction of BONFERONNI, BH or FDR model.
-
-**ALPHA**: modify the alpha cutoff for outlier detection
-
++---------------------+------------------------------------------------+----------------+
+| Type                | Description                                    | Default Value  |
++=====================+================================================+================+
+| accession_id        | contains exactly same name of samples in FASTQ |                |
++---------------------+------------------------------------------------+----------------+
+| phenotype_value     | contains sample group                          |                |
+|                     | (ex. wild=1, cultivated=2)                     |                |
++---------------------+------------------------------------------------+----------------+
 

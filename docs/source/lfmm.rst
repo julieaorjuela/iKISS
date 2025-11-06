@@ -14,18 +14,21 @@ LFMM is used by iKISS for testing correlations between kmers and environmental d
          CORRECTION: 'BH'
          ALPHA : 0.05
 
++---------------------------+---------------------------------------------------------------------------------------------------------------------+
+| Parameter                 | Description                                                                                                         |
++===========================+=====================================================================================================================+
+|   K                       | Number of latent factors used in LFMM association analyses.                                                         |
++---------------------------+---------------------------------------------------------------------------------------------------------------------+
+|   PHENOTYPE_FILE          | A phenotype file is mandatory for LFMM analysis. Can include PCA results, climate variables, etc.                   |
++---------------------------+---------------------------------------------------------------------------------------------------------------------+
+|   PHENOTYPE_PCA_ANALYSIS  | - If **true**, iKISS automatically runs PCA using the file provided in **PHENOTYPE_FILE**.                          |
+|                           | - If **false**, iKISS uses the file directly as 'phenotype' for LFMM analysis. Kmers are used as 'genotype' data    |
++---------------------------+---------------------------------------------------------------------------------------------------------------------+
+|   CORRECTION              | kmers outliers are obtained using a correction of BONFERONNI, BH or FDR model                                       |
++---------------------------+---------------------------------------------------------------------------------------------------------------------+
+|   ALPHA                   | modify the alpha cutoff for outlier detection                                                                       |
++---------------------------+---------------------------------------------------------------------------------------------------------------------+
 
-**K** are the latent factors used in LFMM association analyses
-
-**PHENOTYPE_FILE** an phenotype file is obligatory in LFMM analysis. You can give to iKISS PCA results, climate variables, etc.
-
-A PCA can reveal some 'structure' in the genotype data and it could help you to fix K parameter.
-
-**PHENOTYPE_PCA_ANALYSIS**
-
-   * If **PHENOTYPE_PCA_ANALYSIS** is true, iKISS automatically run PCA using the file given by user in the PHENOTYPE_FILE key. This PHENOTYPE_FILE can be a PCA result for example.
-
-   * If **PHENOTYPE_PCA_ANALYSIS** is false, iKISS use directly the PHENOTYPE_FILE as 'phenotype' to LFMM analysis. Kmers are used as 'genotype' data.
 
 Here, a example of a phenotype file with climate variables
 
@@ -41,11 +44,4 @@ Here, a example of a phenotype file with climate variables
     Clone2	1	152	55	3617	403	128	275	287	242	316	220	173	80	0	167	153	0	18	0
     Clone4	1	168	51	5719	414	86	328	315	201	322	181	20	12	0	166	18	0	17	0
     Clone8	1	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA	NA
-
-
-**CORRECTION**: kmers outliers are obtained using a correction of BONFERONNI, BH or FDR model.
-
-**ALPHA**: modify the alpha cutoff for outlier detection
-
-
 

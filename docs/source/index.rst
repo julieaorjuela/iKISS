@@ -9,11 +9,11 @@ About iKISS
 .. image:: _static/logo_ikiss.png
     :target: https://forge.ird.fr/diade/iKISS
 
-**iKISS Kmer Inference Selection and Structure** is a snakemake reference-Free pipeline for inferring diversity, structuration, selection and genotype-phenotype association.
+**iKISS** (Kmer Inference Selection and Structure) is a snakemake reference-Free pipeline for inferring diversity, structuration, selection and genotype-phenotype association.
 
 iKISS uses `KmersGWAS <https://github.com/voichek/kmersGWAS>`_,
-`pcadapt <https://cran.r-project.org/web/packages/pcadapt/readme/README.html>`_
-and `lfmm <https://bcm-uga.github.io/lfmm/articles/lfmm>`_  to select genomics regions under selection.
+`PCADAPT <https://cran.r-project.org/web/packages/pcadapt/readme/README.html>`_
+and `LFMM <https://bcm-uga.github.io/lfmm/articles/lfmm>`_  to select genomics regions under selection.
 
 Authors
 ========
@@ -28,11 +28,14 @@ Authors
 License
 =======
 
-Licensed under GNU GENERAL PUBLIC LICENSE V3
+Licensed under `GNU GENERAL PUBLIC LICENSE V3 <https://forge.ird.fr/diade/iKISS/-/blob/master/LICENCE?ref_type=heads>`_.
 
 Intellectual property belongs to `IRD <https://www.ird.fr>`_ and authors.
 
-------
+
+IKISS PIPELINE
+==============
+
 .. toctree::
    :caption: Install
    :name: Install Guide
@@ -54,7 +57,6 @@ Intellectual property belongs to `IRD <https://www.ird.fr>`_ and authors.
 
    run_test.rst
 
-
 .. toctree::
    :caption: Sections
    :name: Sections
@@ -62,35 +64,20 @@ Intellectual property belongs to `IRD <https://www.ird.fr>`_ and authors.
 
    section.rst
 
-
 .. toctree::
-   :caption: KmerGwas
-   :name: Kmers GWAS
+   :caption: Modules
+   :name: modules
    :maxdepth: 2
 
-    kmer_gwas.rst
+   modules.rst
 
 .. toctree::
-   :caption: Pcadapt
-   :name: pcadapt
+   :caption: Output
+   :name: output
    :maxdepth: 2
 
-    pcadapt.rst
+   results.rst
 
-
-.. toctree::
-   :caption: Lfmm
-   :name: lfmm
-   :maxdepth: 2
-
-    lfmm.rst
-
-.. toctree::
-   :caption: Snmf
-   :name: smnf
-   :maxdepth: 2
-
-    snmf.rst
 
 .. toctree::
    :caption: About Us
@@ -98,3 +85,11 @@ Intellectual property belongs to `IRD <https://www.ird.fr>`_ and authors.
    :maxdepth: 2
 
    authors_contrib.rst
+
+
+.. toctree::
+   :caption: License
+   :name: License
+   :maxdepth: 2
+
+   licence.rst

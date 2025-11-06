@@ -1,4 +1,4 @@
-KMERS_MODULE
+Kmers module
 ==============
 
 KMERS_GWAS module decompose reads into kmers and create a binary table of presence/absence of kmers. This table can be filter to use only most informative kmers into the populations. PLINK format outfile are obtained in this module.
@@ -20,9 +20,9 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
 +---------------------+------------------------------------------------+----------------+
 | Type                | Description                                    | Default Value  |
 +=====================+================================================+================+
-| KMER_SIZE           | Length of kmers (should be between 15-31)     |        31        |
+| KMER_SIZE           | Length of kmers (should be between 15-31)      |        31      |
 +---------------------+------------------------------------------------+----------------+
-| MAC                 | Minor allele count (min allowed appearance    |                |
+| MAC                 | Minor allele count (min allowed appearance     |                |
 |                     | of a kmer)                                     |                |
 +---------------------+------------------------------------------------+----------------+
 | P                   | Minimum percent of appearance in each strand   |                |
@@ -34,11 +34,11 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
 +---------------------+------------------------------------------------+----------------+
 | SPLIT_LIST_SIZE     | Number of kmers by bed file                    |                |
 +---------------------+------------------------------------------------+----------------+
-| MIN_LIST_SIZE       | Minimal number of kmers allowed in the        |                |
+| MIN_LIST_SIZE       | Minimal number of kmers allowed in the         |                |
 |                     | smaller bed file after splitting               |                |
 +---------------------+------------------------------------------------+----------------+
 
 
 .. note::
 
-    if you active KMERS_MODULE and deactivate PCADAPT and LFMM, iKISS calculate occurrences of presence and absence of kmers into the populations using the whole of kmers and groups given by user into the SAMPLES_FILE. If MAPPING and INTERSECT are also activated you can check occurrences found into chosen features (genes).
+    if you active `KMERS_MODULE` and no active `PCADAPT` and `LFMM`, iKISS calculate occurrences of presence and absence of kmers into the populations using the whole of kmers and groups given by user into the SAMPLES_FILE. If `MAPPING` and `INTERSECT` are also activated you can check occurrences found into chosen features (genes).
