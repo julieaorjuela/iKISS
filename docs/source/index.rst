@@ -33,8 +33,6 @@ Licensed under GNU GENERAL PUBLIC LICENSE V3
 Intellectual property belongs to `IRD <https://www.ird.fr>`_ and authors.
 
 ------
-
-
 .. toctree::
    :caption: Install
    :name: Install Guide
@@ -63,6 +61,36 @@ Intellectual property belongs to `IRD <https://www.ird.fr>`_ and authors.
    :maxdepth: 2
 
    section.rst
+
+
+.. toctree::
+   :caption: KmerGwas
+   :name: Kmers GWAS
+   :maxdepth: 2
+
+    kmer_gwas.rst
+
+.. toctree::
+   :caption: Pcadapt
+   :name: pcadapt
+   :maxdepth: 2
+
+    pcadapt.rst
+
+
+.. toctree::
+   :caption: Lfmm
+   :name: lfmm
+   :maxdepth: 2
+
+    lfmm.rst
+
+.. toctree::
+   :caption: Snmf
+   :name: smnf
+   :maxdepth: 2
+
+    snmf.rst
 
 .. toctree::
    :caption: About Us
