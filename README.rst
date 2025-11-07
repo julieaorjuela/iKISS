@@ -1,4 +1,4 @@
-.. image:: ikiss/img/logo_ikiss.png
+.. image:: docs/source/_static/logo_ikiss.png
     :target: https://forge.ird.fr/diade/iKISS
 
 |PythonVersions| |SnakemakeVersions| |Singularity|
@@ -15,7 +15,7 @@ Online documentation is on `ReadTheDocs <https://forge.ird.fr/diade/iKISS>`_
 Authors
 ========
 
-.. image:: ikiss/img/ird_small.png
+.. image:: docs/source/_static/ird_small.png
     :target: https://www.ird.fr
 
 * `Julie Orjuela <mailto:julie.orjuela@ird.fr>`_ (UMR DIADE - IRD)
