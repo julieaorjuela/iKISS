@@ -15,23 +15,6 @@ iKISS uses `KmersGWAS <https://github.com/voichek/kmersGWAS>`_,
 `PCADAPT <https://cran.r-project.org/web/packages/pcadapt/readme/README.html>`_
 and `LFMM <https://bcm-uga.github.io/lfmm/articles/lfmm>`_  to select genomics regions under selection.
 
-Authors
-========
-
-.. image:: _static/ird_small.png
-    :target: https://www.ird.fr
-
-* `Julie Orjuela <mailto:julie.orjuela@ird.fr>`_ (UMR DIADE - IRD)
-
-* Yves Vigouroux (UMR DIADE - IRD)
-
-License
-=======
-
-Licensed under `GNU GENERAL PUBLIC LICENSE V3 <https://forge.ird.fr/diade/iKISS/-/blob/master/LICENCE?ref_type=heads>`_.
-
-Intellectual property belongs to `IRD <https://www.ird.fr>`_ and authors.
-
 
 IKISS PIPELINE
 ==============
@@ -93,3 +76,19 @@ IKISS PIPELINE
    :maxdepth: 2
 
    licence.rst
+
+
+Thanks
+-------
+
+The authors acknowledge the IRD `i-Trop <https://bioinfo.ird.fr/>`_ HPC from IRD Montpellier and the `IFB <https://www.france-bioinformatique.fr/en/home/>`_ for providing HPC resources that contributed to this work.
+
+
+Contributions
+--------------
+
+iKISS is inspired from `culebrONT project <https://culebront-pipeline.readthedocs.io/en/latest/>`_.
+
+iKISS uses `SnakEcdysis package <https://snakecdysis.readthedocs.io/en/latest/package.html>`_  to perform installation and execution in local and cluster mode.
+
+

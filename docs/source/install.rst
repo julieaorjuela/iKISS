@@ -1,5 +1,5 @@
-Install dependencies and get iKISS
-=============================================
+Install iKISS
+================
 
 Check dependencies for iKISS : python and apptainer
 
@@ -32,10 +32,10 @@ OR you can also install iKISS from git repository
    python3 -m pip install .
 
 
-Installing in cluster mode
+Cluster mode
 -------------------------------
 
-Install iKISS in cluster mode using **apptainer** container from ikiss_utilities https://itrop.ird.fr/ikiss_utilities/
+Install iKISS in cluster mode using **apptainer** container from `ikiss_utilities <https://itrop.ird.fr/ikiss_utilities/>`_
 
 .. code-block:: bash
 
@@ -43,7 +43,7 @@ Install iKISS in cluster mode using **apptainer** container from ikiss_utilities
    ikiss install --mode slurm --env apptainer
 
 
-Installing in local mode
+Local mode
 ----------------------------
 
 .. code-block:: bash

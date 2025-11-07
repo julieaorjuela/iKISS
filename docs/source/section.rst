@@ -36,20 +36,25 @@ Chose the iKISS steps using the section WORKFLOW and parameter it with the PARAM
 
 In WORKFLOW section, several modes can be launched:
 
-
-- **KMERS_GWAS** convert reads in kmers, filter them and create a format ready to use in population genomics!
-
-- **PCADAPT** detects genetic markers (kmers here ^^) involved in biological adaptation and provides outlier detection based on Principal Component Analysis (PCA).
-
-- **LFMM** is used by iKISS for testing correlations between kmers and environmental data.
-
-- **SNMF** can optionally be used to  compute least-squares estimates of ancestry proportions and ancestral allelic frequencies.
-
-- **MAPPING_KMERS** can optionally be used to align kmers to a genomic reference (if a reference is available ! ).
-
-- **ASSEMBLY_KMERS** can optionally assembly significant kmers obtained by pcadapt or lfmm.
-
-- **INTERSECT** can optionally calculate how many kmers (if MAPPING_KMERS is activated ) or contigs (if ASSEMBLY_KMERS is activated) are found in FEATURES (gene by default)
++----------------------+-----------------------------------------------------------------------------------------------------------------------------+
+| Tool                 | Description                                                                                                                 |
++======================+=============================================================================================================================+
+| **KMERS_GWAS**       | Convert reads in kmers, filter them and create a format ready to use in population genomics                                 |
++----------------------+-----------------------------------------------------------------------------------------------------------------------------+
+| **PCADAPT**          | Detects genetic markers (kmers) involved in biological adaptation and provides outlier detection based on Principal         |
+|                      | Component Analysis (PCA).                                                                                                   |
++----------------------+-----------------------------------------------------------------------------------------------------------------------------+
+| **LFMM**             | Used by iKISS for testing correlations between kmers and environmental data.                                                |
++----------------------+-----------------------------------------------------------------------------------------------------------------------------+
+| **SNMF**             | Optionally used to compute least-squares estimates of ancestry proportions and ancestral allelic frequencies.               |
++----------------------+-----------------------------------------------------------------------------------------------------------------------------+
+| **MAPPING_KMERS**    | Optionally used to align kmers to a genomic reference (if a reference is available).                                        |
++----------------------+-----------------------------------------------------------------------------------------------------------------------------+
+| **ASSEMBLY_KMERS**   | Optionally assembles significant kmers obtained by pcadapt or lfmm.                                                         |
++----------------------+-----------------------------------------------------------------------------------------------------------------------------+
+| **INTERSECT**        | Optionally calculates how many kmers (if MAPPING_KMERS is activated) or contigs (if ASSEMBLY_KMERS is activated) are found  |
+|                      | in FEATURES (gene by default).                                                                                              |
++----------------------+-----------------------------------------------------------------------------------------------------------------------------+
 
 .. note::
 
@@ -84,5 +89,5 @@ Params section
 
 In the PARAMS section, parameters of tools can be modified and adapted.
 
-Please check the documentation of module you are interested to parameter  integrated tools.
+Please check the documentation of module you are interested to parameter integrated tools.
 
