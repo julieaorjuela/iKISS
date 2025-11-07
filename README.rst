@@ -10,7 +10,11 @@ iKISS uses `KmersGWAS <https://github.com/voichek/kmersGWAS>`_,
 and `LFMM <https://bcm-uga.github.io/lfmm/articles/lfmm>`_  to select genomics regions under selection.
 
 
-Online documentation is on `ReadTheDocs <https://forge.ird.fr/diade/iKISS>`_
+Documentation
+==============
+
+Online documentation is on `ReadTheDocs <https://ikiss.readthedocs.io/en/latest/index.html>`_.
+
 
 Authors
 ========
