@@ -80,8 +80,15 @@ docs = [
     "sphinx_copybutton",
     "sphinx_rtd_theme",
     "sphinx_automodapi",
+    "sphinx_design",
+    "myst_parser",
     "tox",
+    "click_extra",
+    "pygments_ansi_color",
+    "sphinx_rtd_theme"
 ]
+
+#sphinx sphinx_automodapi sphinx_copybutton sphinx_design myst_parser click_extr
 
 dev = [
     "setuptools>=68.2.0"
