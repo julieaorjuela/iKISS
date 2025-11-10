@@ -49,11 +49,10 @@ dependencies = ["pandas",
 
 requires-python = ">=3.11"
 readme = "README.rst"
-license = { file = "LICENCE" }
+license = "GPL-3.0-or-later"
 
 keywords = ["snakemake", "kmers", "selection","diversity", "structure", "association" ]
 classifiers = [
-    'License :: OSI Approved :: GNU General Public License v3 (GPLv3)',
     'Development Status :: 5 - Production/Stable',
     'Intended Audience :: Developers',
     'Intended Audience :: End Users/Desktop',
