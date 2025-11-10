@@ -4,7 +4,7 @@ max-status-checks-per-second: 10
 jobs: 200
 
 # Snakemake params
-executor: dryrun                            # slurm,slurm-jobstep,local,dryrun,touch
+executor: EXECUTOR                            # slurm,slurm-jobstep,local,dryrun,touch
 software-deployment-method: DEPLOYMENT
 latency-wait: 1296000
 printshellcmds: true
