@@ -103,14 +103,6 @@ phenotype_pca_html = Path(snakemake.params.phenotype_pca_html)
 contig_size = snakemake.params.contig_size
 fastq_stats = snakemake.params.fastq_stats
 
-# chemin absolu du dossier des plots
-# chemin relatif
-plots_snmf_path = plots_snmf.relative_to(Path(dir_jupyter).resolve().parent.parent)
-plots_lfmm_path = plots_lfmm.relative_to(Path(dir_jupyter).resolve().parent.parent)
-plots_pcadapt_path = plots_pcadapt.relative_to(Path(dir_jupyter).resolve().parent.parent)
-phenotype_pca_html_path = phenotype_pca_html.relative_to(Path(dir_jupyter).resolve().parent.parent)
-
-
 #########################################################################
 ##                             READS INFO                              ##
 #########################################################################
@@ -243,6 +235,7 @@ nb = nbf.v4.new_notebook()
 ##                             SNMF                                 ##
 #########################################################################
 if "SNMF" in snakemake.params.workflow_steps:
+    plots_snmf_path = plots_snmf.relative_to(Path(dir_jupyter).resolve().parent.parent)
     texte_snmf = f"""\
 # SNMF
 
@@ -279,7 +272,7 @@ Follow the documentation using the snmf object created by iKISS with the `load.s
 #########################################################################
 
 if "PCADAPT" in snakemake.params.workflow_steps:
-
+    plots_pcadapt_path = plots_pcadapt.relative_to(Path(dir_jupyter).resolve().parent.parent)
     texte_pcadapt = f"""\
 # PCADAPT
 
@@ -467,6 +460,8 @@ df.style.format(thousands=" ", precision=2)
 #########################################################################
 
 if "LFMM" in snakemake.params.workflow_steps:
+    plots_lfmm_path = plots_lfmm.relative_to(Path(dir_jupyter).resolve().parent.parent)
+    phenotype_pca_html_path = phenotype_pca_html.relative_to(Path(dir_jupyter).resolve().parent.parent)
     # selected,db, with mapping stats . LOGS/11.OUTLIERS_LFMM_POSITION/OUTLIERS_POSITION.e
     texte_lfmm = f"""\
 # LFMM 
