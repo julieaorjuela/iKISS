@@ -1,24 +1,19 @@
 #!/usr/bin/env python
 # coding: utf-8
-#from pandas_plink import read_plink1_bin
 import argparse
 from pathlib import Path, PurePosixPath
 import subprocess
 from subprocess import PIPE
 
 parser = argparse.ArgumentParser()
-parser.add_argument("-v", "--verbose", help="increase output verbosity", action="store_true")
 parser.add_argument("-b", "--bed", help="give bed file", type=str)
 
 args = parser.parse_args()
 bed = args.bed
-
 bed = Path(bed).resolve()
 
 name = PurePosixPath(bed).stem
 dir = PurePosixPath(bed).parent
-bed = f"{dir}/{name}.bed"
-fam = f"{dir}/{name}.fam"
 bim = f"{dir}/{name}.bim"
 fasta = f"{dir}/{name}.fasta"
 

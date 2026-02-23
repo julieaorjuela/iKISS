@@ -2,7 +2,9 @@
 # -*- coding: utf-8 -*-
 import os
 import glob
+import random
 from pathlib import Path
+
 
 from ikiss import IKISS, dico_tool
 import click
@@ -696,6 +698,28 @@ checkpoint split_bed:
         python3 {ikiss_obj.snakemake_scripts}/split_bed.py --list_length {params.nb_kmers_in_bed} --file_length $FILE_LENGHT --min_length {params.min_lenght} --output-name {params.name} --output-dir {output.dir} 1> {log.error} 2> {log.output}
         """
 
+#### Recovery the random segments used for pcadapt and lfmm
+num_plots_pcadapt = ikiss_obj.times_pcadapt
+num_plots_lfmm = ikiss_obj.times_lfmm
+
+def generate_random_plot_segments(num_plot_segments):
+    #global random_plot_segments
+    random_plot_segments = []
+    all_segments = glob.glob(f"{output_dir}5.RANGES/*/*.txt")
+    all_segments = [seg.split("/")[-1].split(".")[0] for seg in all_segments]
+    random_plot_segments = random.sample(all_segments, min(num_plot_segments, len(all_segments)))
+    return random_plot_segments
+
+random_plot_segments_pcadapt = generate_random_plot_segments(num_plots_pcadapt)
+#print (f"pcadapt : {random_plot_segments_pcadapt}")
+
+def get_segment_to_plot_pcadapt(wildcards):
+    segment_index=int(wildcards.segment.split(".")[-1])
+    if str(segment_index) in random_plot_segments_pcadapt:
+        return ' --plot T '
+    else:
+        return ' --plot F '
+
 rule pcadapt:
     """
     pca using a segment
@@ -710,7 +734,8 @@ rule pcadapt:
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
         bim = f"{output_dir}3.TABLE2BED/{{bed}}.bim",
         fam = f"{output_dir}3.TABLE2BED/{{bed}}.fam",
-        segment_file = f"{{bed}}_{{segment}}"
+        segment_file = f"{{bed}}_{{segment}}",
+        plotting = get_segment_to_plot_pcadapt
     output:
         outliers = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_PCADAPT_outliers.csv",
         pvalues = f"{output_dir}6.PCADAPT/{{bed}}_{{segment}}_PCADAPT_pvalues.csv",
@@ -740,13 +765,12 @@ rule pcadapt:
         tools_config["ENV-MODULES"]["R"]
     shell:
         """
-        Rscript {ikiss_obj.snakemake_scripts}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} 1>{log.output} 2>{log.error}
+        Rscript {ikiss_obj.snakemake_scripts}/pcadapt.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} {params.plotting} 1>{log.output} 2>{log.error}
         sed -i '1d' {output.outliers}
         sed -i '1d' {output.pvalues}
         sed -i s'/_0//' {output.outliers}
         sed -i s'/_0//' {output.pvalues}
         """
-
 
 # # nested wc https://stackoverflow.com/questions/58823881/how-are-nested-checkpoints-resolved-in-snakemake/58859794#58859794
 def aggregate_segments(wildcards):
@@ -835,9 +859,7 @@ def aggregate_segments_snmf(wildcards):
             if times < ikiss_obj.times_div:
                 split_files.append(f"{output_dir}6.{{diversity_method}}/{bed}_{segment}_{{diversity_method}}/kmer.geno")
                 times = times + 1
-        #print (split_files)
         return split_files
-
 
 rule merge_diversity_method:
     """
@@ -851,7 +873,6 @@ rule merge_diversity_method:
         dir = f"{output_dir}6.{{diversity_method}}/"
     output:
         ok = f"{output_dir}6.{{diversity_method}}/OK.txt",
-        #test = f"{output_dir}6.{{diversity_method}}/output_file.0_1_{{diversity_method}}/kmer.geno"
     log:
         output = f"{output_dir}LOGS/6.{{diversity_method}}/{{diversity_method}}.o",
         error = f"{output_dir}LOGS/6.{{diversity_method}}/{{diversity_method}}.e"
@@ -1339,6 +1360,18 @@ rule get_pca_from_phenotype:
         jupyter nbconvert --execute {params.jupyter} --no-input --ExecutePreprocessor.timeout=6000 --to=html
         """
 
+random_plot_segments_lfmm = generate_random_plot_segments(num_plots_lfmm)
+#print(f"lfmm : {random_plot_segments_lfmm}")
+
+def get_segment_to_plot_lfmm(wildcards):
+    segment_index=int(wildcards.segment.split(".")[-1])  # Ex: "output_file.0.bed" → 0
+    if str(segment_index) in random_plot_segments_lfmm:
+        #print(f"lfmm : T {segment_index} {random_plot_segments_lfmm}")
+        return ' --plot T '
+    else:
+        #print(f"lfmm : F {segment_index} {random_plot_segments_lfmm}")
+        return ' --plot F '
+
 rule lfmm:
     """
     lfmm using a segment
@@ -1356,6 +1389,7 @@ rule lfmm:
         bim = f"{output_dir}3.TABLE2BED/{{bed}}.bim",
         fam = f"{output_dir}3.TABLE2BED/{{bed}}.fam",
         segment_file = f"{{bed}}_{{segment}}",
+        plotting= get_segment_to_plot_lfmm
     output:
         outliers = f"{output_dir}6.LFMM/{{bed}}_{{segment}}_LFMM_outliers.csv",
         pvalues = f"{output_dir}6.LFMM/{{bed}}_{{segment}}_LFMM_pvalues.csv",
@@ -1388,7 +1422,7 @@ rule lfmm:
         tools_config["ENV-MODULES"]["R"]
     shell:
         """
-        Rscript {ikiss_obj.snakemake_scripts}/lfmm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {input.phenotype} -f {params.alpha} -c {params.correction} 1>{log.output} 2>{log.error}
+        Rscript {ikiss_obj.snakemake_scripts}/lfmm.R -x {params.k} -e {params.bed} -i {params.bim} -a {params.fam} -o {output.outliers} -k {input.kmer_list_file} -p {input.phenotype} -f {params.alpha} -c {params.correction} {params.plotting} 1>{log.output} 2>{log.error}
         """
 
 ################### DIVERSITY MODE
@@ -1434,7 +1468,7 @@ rule snmf:
     shell:
         """
         cd {params.dir}
-        Rscript {ikiss_obj.snakemake_scripts}/snmf.R -e {params.bed} -k {input.kmer_list_file} -r {params.repetitions} --kmin {params.k_min} --kmax {params.k_max} -j 4 -o {output.snmf_out} -t {threads} -n {params.name_project}  1>{log.output} 2>{log.error}
+        Rscript {ikiss_obj.snakemake_scripts}/snmf.R -e {params.bed} -k {input.kmer_list_file} -r {params.repetitions} --kmin {params.k_min} --kmax {params.k_max} -j 4 -o {output.snmf_out} -t {threads} -n {params.name_project} --plot T 1>{log.output} 2>{log.error}
         """
 
 

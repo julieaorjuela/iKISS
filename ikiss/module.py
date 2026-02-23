@@ -22,6 +22,8 @@ class IKISS(SnakEcdysis):
         self.method = []
         self.diversity_method = []
         self.times_div = 1
+        self.times_pcadapt=1
+        self.times_lfmm=1
         self.mode = 'apptainer'
 
         self.forward = ""
@@ -212,15 +214,25 @@ class IKISS(SnakEcdysis):
             if type(self.config['PARAMS']['PCADAPT']['K']) is not int:
                 raise TypeError( f"CONFIG FILE CHECKING ERROR :  PARAMS/PCADAPT/K is not a integer !! \n")
 
+            if type(self.config['PARAMS']['PCADAPT']['NB_PLOTS']) is not int:
+                raise TypeError( f"CONFIG FILE CHECKING ERROR :  PARAMS/PCADAPT/NB_PLOTS is not a integer !! \n")
+            else:
+                self.times_pcadapt = self.config['PARAMS']['PCADAPT']['NB_PLOTS']
+
         if self.config['WORKFLOW']['LFMM']:
             if type(self.config['PARAMS']['LFMM']['K']) is not int:
                 raise TypeError( f"CONFIG FILE CHECKING ERROR :  PARAMS/LFMM/K is not a integer !! \n")
 
-        if self.config['WORKFLOW']['SNMF']:
-            if type(self.config['PARAMS']['SNMF']['NB']) is not int:
-                raise TypeError( f"CONFIG FILE CHECKING ERROR :  PARAMS/SNMF/NB is not a integer !! \n")
+            if type(self.config['PARAMS']['LFMM']['NB_PLOTS']) is not int:
+                raise TypeError( f"CONFIG FILE CHECKING ERROR :  PARAMS/LFMM/NB_PLOTS is not a integer !! \n")
             else:
-                self.times_div = self.config['PARAMS']['SNMF']['NB']
+                self.times_lfmm = self.config['PARAMS']['SNMF']['NB_PLOTS']
+
+        if self.config['WORKFLOW']['SNMF']:
+            if type(self.config['PARAMS']['SNMF']['NB_PLOTS']) is not int:
+                raise TypeError( f"CONFIG FILE CHECKING ERROR :  PARAMS/SNMF/NB_PLOTS is not a integer !! \n")
+            else:
+                self.times_div = self.config['PARAMS']['SNMF']['NB_PLOTS']
 
         if self.config['WORKFLOW']['SNMF']:
             if type(self.config['PARAMS']['SNMF']['BEST_K']) is not int:

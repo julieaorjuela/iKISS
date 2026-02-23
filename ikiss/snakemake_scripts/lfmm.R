@@ -44,7 +44,11 @@ option_list <- list(
   make_option(c("-f", "--alpha"),
               type = "double",
               default = 0.1,
-              help = "alpha cutoff for outlier detection")
+              help = "alpha cutoff for outlier detection"),
+  make_option(c("--plot"),
+              type = "character",
+              default = "FALSE",
+              help = "generates lfmm plots")
 )
 
 ##### RETRIEVEING PARAMS from optparse #####
@@ -62,6 +66,8 @@ phenotype_file <- myArgs$phenoFile
 nb_axes_pca <- myArgs$pcaAxes
 correction <- myArgs$correction
 alpha <- myArgs$alpha
+plot <- myArgs$plot
+
 
 # controling parametters
 if(is.null(out)) out <- paste0(gsub("(^.*)\\..*$", "\\1", bedFile), "_lfmm.csv")
@@ -160,6 +166,7 @@ out_all <- str_replace(out, "_outliers.csv", "_pvalues.csv")
 write.table(df_all, out_all, quote = FALSE, sep="\t")
 
 # Screen plot
+if (plot) {
 fileplot <- str_replace(out, "_outliers.csv", ".rplot.pdf")
 pdf(file=fileplot)
 qqplot(rexp(length(pvalues), rate = log(10)),
@@ -171,3 +178,4 @@ abline(0,1)
 plot(-log10(pvalues), pch = 19,
      cex = .2, col = "grey", xlab = "KMER")
 dev.off()
+}

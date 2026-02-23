@@ -40,7 +40,11 @@ option_list <- list(
   make_option(c("-f", "--alpha"),
               type = "double",
               default = 0.1,
-              help = "alpha cutoff for outlier detection")
+              help = "alpha cutoff for outlier detection"),
+  make_option(c("--plot"),
+              type = "character",
+              default = "FALSE",
+              help = "generates pcadapt plots")
 )
 
 ##### RETRIEVEING PARAMS from optparse #####
@@ -57,6 +61,7 @@ kmer_list <- myArgs$kmerList
 nb_axes_pca <- strtoi(myArgs$pcaAxes, base=0L)
 alpha <- myArgs$alpha
 correction <- myArgs$correction
+plot <- myArgs$plot
 
 # controling parametters
 if(is.null(out)) out <- paste0(gsub("(^.*)\\..*$", "\\1", bedFile), "_pca.csv")
@@ -103,26 +108,29 @@ pcadapt = pcadapt(input = acp, K = nb_axes_pca)
 ########################## PLOTS ##############################
 # Screen plot
 fileplot <- str_replace(out, "_outliers.csv", ".rplot.pdf")
-pdf(file=fileplot)
-#plot(pcadapt, option = "screeplot")
-### score plot
-plot(pcadapt, option = "scores", i = 1, j = 2, pop = poplist.names)
-#plot(pcadapt, option = "scores", i = 1, j = 2, pop = samplelist.names)
-### A Manhattan plot displays −log10 of the p-values.
-plot(pcadapt , option = "manhattan", i=1, j=2)
-### The user can also check the expected uniform distribution of the p-values using a Q-Q plot
-plot(pcadapt, option = "qqplot", i=1, j=2)
-### An histogram of p-values confirms that most of the p-values follow an uniform distribution.
-### The excess of small p-values indicates the presence of outliers.
-hist(pcadapt$pvalues, xlab = "p-values", main = NULL, breaks = 50, col = "orange")
-### The presence of outliers is also visible when plotting a histogram of the test statistic 𝐷𝑗.
-plot(pcadapt, option = "stat.distribution")
-
+if (plot) {
+    pdf(file=fileplot)
+    #plot(pcadapt, option = "screeplot")
+    ### score plot
+    plot(pcadapt, option = "scores", i = 1, j = 2, pop = poplist.names)
+    #plot(pcadapt, option = "scores", i = 1, j = 2, pop = samplelist.names)
+    ### A Manhattan plot displays −log10 of the p-values.
+    plot(pcadapt , option = "manhattan", i=1, j=2)
+    ### The user can also check the expected uniform distribution of the p-values using a Q-Q plot
+    plot(pcadapt, option = "qqplot", i=1, j=2)
+    ### An histogram of p-values confirms that most of the p-values follow an uniform distribution.
+    ### The excess of small p-values indicates the presence of outliers.
+    hist(pcadapt$pvalues, xlab = "p-values", main = NULL, breaks = 50, col = "orange")
+    ### The presence of outliers is also visible when plotting a histogram of the test statistic 𝐷𝑗.
+    plot(pcadapt, option = "stat.distribution")
+}
 
 ########################## LOADINGS ##############################
 pcadapt_cw <- pcadapt(acp, K = nb_axes_pca, method = "componentwise")
-plot(pcadapt_cw, option = "stat.distribution", K = nb_axes_pca)
-dev.off()
+if (plot) {
+    plot(pcadapt_cw, option = "stat.distribution", K = nb_axes_pca)
+    dev.off()
+    }
 # showing loadings, recovery pvalues matrix
 length(pcadapt_cw$pass)
 pvalues=pcadapt$pvalues

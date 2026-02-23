@@ -57,7 +57,11 @@ option_list <- list(
   make_option(c("-n", "--name_project"),
               type = "character",
               default = "snmf",
-              help = "project name to save R snmf object")
+              help = "project name to save R snmf object"),
+  make_option(c("--plot"),
+              type = "character",
+              default = "FALSE",
+              help = "generates snmf plots")
 )
 
 myArgs <- parse_args(
@@ -75,6 +79,7 @@ repetitions <- myArgs$repetitions
 best_k <- myArgs$best_k
 threads <- myArgs$threads
 name_project <- myArgs$name_project
+plot <- myArgs$plot
 
 # controling parametters
 if (is.null(bed)) stop("bed file must be provided. Run program with '--help' for more info on usage.")
@@ -88,35 +93,43 @@ genotype = matrix[, sort(kl)]
 
 ############# SNMF ##############
 snmf_dir <- file.path(".", name_project)
-
 dir.create(snmf_dir, showWarnings = F)
 geno_file <- file.path(out)
 write.geno(genotype, geno_file)
 
 snmf_kmer <- snmf(geno_file, K = kmin:kmax, CPU = threads, repetitions = repetitions, project = "new", entropy = T)
 # plot cross-entropy criterion for all runs in the snmf project
-fileplot <- str_replace(out, ".geno", ".snmf.pdf")
+if (plot) {
+    fileplot <- str_replace(out, ".geno", ".snmf.pdf")
+    pdf(file = fileplot)
+    plot(snmf_kmer, pch = 16, cex = 1.2, col = "blue")
+}
 
-pdf(file=fileplot)
-# plot cross-entropy criterion of all runs of the project
-plot(snmf_kmer, pch = 16, cex = 1.2, col = "lightblue")
-
-## choose best run based on cross entropy
+# Choose best run based on cross entropy
 k <- best_k
 best_run <- which.min(cross.entropy(snmf_kmer, K = k))
-#best_run
 
-## plot ancestry proportion
-#ind_order_kmer <- LEA::barchart(snmf_kmer, K = k, run = best_run, plot = T)
+# Adaptative color palette based on K
+my.colors <- if (k <= 8) {
+    # Use RColorBrewer for qualitative palettes (up to 8 colors)
+    RColorBrewer::brewer.pal(k, "Set1")
+} else if (k <= 12) {
+    RColorBrewer::brewer.pal(k, "Set3")
+} else {
+    # For K > 12, use a gradient of colors
+    rainbow(k, s = 0.8, v = 0.8)
+}
 
-my.colors <- c("tomato", "lightblue", "olivedrab", "gold")
-barchart(snmf_kmer, K = k, run = best_run,
-        border = NA, space = 0, col = my.colors,
-        xlab = "Individuals", ylab = "Ancestry proportions",
-        main = "Ancestry matrix") -> bp
+# Plot ancestry proportion
+bp <- LEA::barchart(snmf_kmer, K = k, run = best_run,
+    border = NA, space = 0, col = my.colors,
+    xlab = "Individuals", ylab = "Ancestry proportions",
+    main = paste("Ancestry matrix (K =", k, ")"))
 
 axis(1, at = 1:length(bp$order),
-      labels = bp$order, las = 3,
-      cex.axis = .4)
+    labels = bp$order, las = 3,
+    cex.axis = 0.4)
 
-dev.off()
+if (plot) {
+    dev.off()  # Close the PDF device if opened
+}
