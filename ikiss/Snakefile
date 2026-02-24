@@ -56,7 +56,8 @@ def output_final(wildcards):
     if 'KMERS_MODULE' in ikiss_obj.tools_activated and not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated:
         if 'MAPPING_KMERS' in ikiss_obj.tools_activated:
             dico_final.update({
-                "bam" : rules.samtools_merge.output.combined
+                "global_bam" : rules.samtools_merge.output.combined,
+                "global_bam_stats": rules.samtools_merge.output.stats
                 })
             if 'INTERSECT' in ikiss_obj.tools_activated:
                 dico_final.update({
@@ -81,7 +82,6 @@ def output_final(wildcards):
                 dico_final.update({
                     "stats_by_method" : expand(rules.stats_intersect_and_outliers.output.stats_all, method=ikiss_obj.method),
                     "stats_all_kmers": expand(rules.stats_intersect_allkmers.output.stats_all),
-
                 })
         if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated:
             dico_final.update({
@@ -625,6 +625,7 @@ rule samtools_merge:
         dir = f"{output_dir}8.MAPPING_KMERS/"
     output:
         combined = f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_samtools_merge.bam",
+        stats = f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_samtools_merge.stats"
     log:
         output = f"{output_dir}LOGS/10.MERGE_KMERPOSITION/KMERPOSITION_SAMTOOLS_MERGE.o",
         error = f"{output_dir}LOGS/10.MERGE_KMERPOSITION/KMERPOSITION_SAMTOOLS_MERGE.e",
@@ -649,7 +650,8 @@ rule samtools_merge:
         (cd {params.dir} 
         echo {input.list} > bam_files.txt 
         sed -i 's/ /\\n/g' bam_files.txt
-        samtools merge -@ {threads} -b bam_files.txt {output.combined}) 1> {log.error} 2> {log.output}
+        samtools merge -@ {threads} -b bam_files.txt {output.combined}
+        samtools flagstats -@ {threads} -O tsv {output.combined} > {output.stats}  ) 1> {log.error} 2> {log.output}
         """
 ###################################################################################"
 ###################################################################################"
@@ -1835,6 +1837,8 @@ rule report_ikiss:
         txt_config = f"{output_dir}/config_corrected.yaml",
         workflow_steps = ikiss_obj.tools_activated,
         fastq_stats = rules.fastq_stats.output.fastq_table,
+        kmers_matrix_mapping_stats = rules.samtools_merge.output.stats if 'KMERS_MODULE' in ikiss_obj.tools_activated and not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated and 'MAPPING_KMERS' in ikiss_obj.tools_activated else "",
+        kmers_matrix_intersect_stats = rules.merging_annotations_and_binary_matrix.output.stats_by_sample if 'KMERS_MODULE' in ikiss_obj.tools_activated and not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated and 'MAPPING_KMERS' in ikiss_obj.tools_activated and 'INTERSECT' in ikiss_obj.tools_activated else "",
         list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.error, sample=SAMPLE) if 'KMERS_MODULE' in ikiss_obj.tools_activated else "",
         kmer_table_rep = f"{output_dir}3.TABLE2BED/" if 'KMERS_MODULE' in ikiss_obj.tools_activated else "",
         plots_pcadapt = f"{output_dir}6.PCADAPT" if 'PCADAPT' in ikiss_obj.tools_activated else "",
@@ -1957,7 +1961,7 @@ rule ipynb_convert_qmd:
     input:
         about_ipynb= rules.report_about_workflow.output.about_ipynb,
         reads_ipynb=rules.report_ikiss.output.reads_ipynb,
-        kmers_info=rules.report_ikiss.output.kmers_info
+        kmers_info=rules.report_ikiss.output.kmers_info,
     output:
         reads_qmd= f"{output_dir}REPORT/QMD/reads.qmd",
         kmers_qmd= f"{output_dir}REPORT/QMD/kmers_info.qmd",
@@ -1970,6 +1974,7 @@ rule ipynb_convert_qmd:
         cmd_pcadapt = f"quarto convert {output_dir}REPORT/QMD/pcadapt.ipynb" if 'PCADAPT' in ikiss_obj.tools_activated else "",
         cmd_lfmm = f"quarto convert {output_dir}REPORT/QMD/lfmm.ipynb" if 'LFMM' in ikiss_obj.tools_activated else "",
         cmd_snmf = f"quarto convert {output_dir}REPORT/QMD/snmf.ipynb" if 'SNMF' in ikiss_obj.tools_activated else "",
+        cmd_matrix = f"quarto convert {output_dir}REPORT/QMD/matrix_kmers.ipynb" if 'LFMM' not in ikiss_obj.tools_activated and 'PCADAPT' not in ikiss_obj.tools_activated else ""
     log:
         output=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.o",
         error=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.e"
@@ -1997,6 +2002,7 @@ rule ipynb_convert_qmd:
         quarto convert {input.about_ipynb}
         quarto convert {params.new_reads_ipynb}
         quarto convert {params.new_kmersinfo_ipynb}
+        {params.cmd_matrix}
         {params.cmd_pcadapt}
         {params.cmd_lfmm}
         {params.cmd_snmf}

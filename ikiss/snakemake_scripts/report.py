@@ -22,6 +22,10 @@ contigs_lfmm_csv = ""
 # intersect from contigs 
 stats_contigs_pcadapt = ""
 stats_contigs_lfmm = ""
+# matrix global
+kmers_matrix_intersect_stats = ""
+kmers_matrix_mapping_stats = ""
+# to _quarto.yml
 options=[]
 
 
@@ -40,6 +44,17 @@ new_quarto_yml = f"{book_dir_qmd}_quarto.yml"
 #print(snakemake.input.keys())
 
 ##### variables from input
+# pour les analyses globaux sans obtention d' outliers
+#if 'KMERS_MODULE' in ikiss_obj.tools_activated and not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated:
+#if 'kmer_module' in snakemake.input.keys() and "method_kmers" not in snakemake.input.keys():
+    ##  if config['WORKFLOW']['MAPPING_KMERS']:
+#    if 'global_bam_stats' in snakemake.input:
+#        kmers_matrix_mapping_stats=snakemake.input["global_stats"]
+    # if config['WORKFLOW']['INTERSECT']
+#    if 'global_matrix_with_annotation' in snakemake.input:
+#        kmers_matrix_intersect_stats = snakemake.input["global_matrix_with_annotation"]
+
+
 #if config['WORKFLOW']['SNMF']
 if "method_diversity" in snakemake.input.keys():
     for ele in list(snakemake.input["method_diversity"]):
@@ -92,7 +107,6 @@ if "stats_contigs" in snakemake.input.keys():
         elif 'LFMM' in ele:
             stats_contigs_lfmm = ele
 
-
 # variables from params
 kmer_module_file_list = list(snakemake.params.list_log_kmer_per_sample)
 rep_table2bed = snakemake.params.kmer_table_rep
@@ -102,6 +116,9 @@ plots_snmf = Path(snakemake.params.plots_snmf)
 phenotype_pca_html = Path(snakemake.params.phenotype_pca_html)
 contig_size = snakemake.params.contig_size
 fastq_stats = snakemake.params.fastq_stats
+kmers_matrix_intersect_stats = Path(snakemake.params.kmers_matrix_intersect_stats)
+kmers_matrix_mapping_stats = Path(snakemake.params.kmers_matrix_mapping_stats)
+
 
 #########################################################################
 ##                             READS INFO                              ##
@@ -228,8 +245,38 @@ with open(kmers_info_ipynb, 'w') as f:
     nbf.write(nb, f)
 nb = nbf.v4.new_notebook()
 
+#########################################################################
+##                             KMERS MATRIX                            ##
+#########################################################################
+if not "PCADAPT" in snakemake.params.workflow_steps and not "LFMM" in snakemake.params.workflow_steps:
+#if 'kmer_module' in snakemake.input.keys() and "method_kmers" not in snakemake.input.keys():
+    texte = f"""\
+    
+# Kmers matrix 
+ 
+iKISS generate a presence/absence matrix using the whole of kmers. In this step iKISS counts the number of kmers are present and absent by sample.
+
+You can explore the 16.KMERS_IN_GENES_MATRIX and the 17.MATRIX_AND_ANNOTATION directories.
+
+"""
+
+    code = f"""\
+    import pandas as pd
+    
+    file = "{kmers_matrix_intersect_stats}"
+    data = pd.read_csv(file, delimiter="\\t")
+    data.style.format(thousands=" ", precision=2)
+    """
+
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte))
+    nb['cells'].append(nbf.v4.new_code_cell(code))
 
 
+    reads_ipynb = f"{dir_jupyter}/matrix_kmers.ipynb"
+    with open(reads_ipynb, 'w') as f:
+        nbf.write(nb, f)
+    nb = nbf.v4.new_notebook()
+    options.append("    - matrix_kmers.qmd")
 
 #########################################################################
 ##                             SNMF                                 ##
