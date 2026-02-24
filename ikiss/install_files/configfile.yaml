@@ -34,7 +34,7 @@ PARAMS:
         K_MIN : 2
         K_MAX : 6
         REPETITIONS : 5
-        NB : 2
+        NB_PLOTS : 2
         BEST_K : 4
 
     # BONFERONNI, BH, FDR
@@ -42,6 +42,7 @@ PARAMS:
         K : 2
         CORRECTION: 'FDR'
         ALPHA : 0.05
+        NB_PLOTS : 2
 
     LFMM:
         K : 2
@@ -52,6 +53,7 @@ PARAMS:
         PHENOTYPE_PCA_ANALYSIS : true
         CORRECTION: 'BH'
         ALPHA : 0.05
+        NB_PLOTS : 2
 
     MAPPING_KMERS:
         REF: 'DATA_DIR/DATATEST/ref/reference.fasta'
