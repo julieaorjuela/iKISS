@@ -254,6 +254,8 @@ import pandas as pd
 file = "{kmers_matrix_mapping_stats}"
 columns=["QC-passed_reads", "QC-failed_reads ", "category_names"]
 data = pd.read_csv(file, delimiter="\\t", header=None, names=columns)
+data.style.format(thousands=" ", precision=2)
+
 """
     texte_global_matrix_with_annotation = f"""
 
