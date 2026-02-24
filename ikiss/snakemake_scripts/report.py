@@ -25,6 +25,8 @@ stats_contigs_lfmm = ""
 # matrix global
 kmers_matrix_intersect_stats = ""
 kmers_matrix_mapping_stats = ""
+kmers_table = ""
+
 # to _quarto.yml
 options=[]
 
@@ -42,18 +44,8 @@ new_quarto_yml = f"{book_dir_qmd}_quarto.yml"
 
 #print(snakemake.params['workflow_steps'])
 #print(snakemake.input.keys())
-
+#print(snakemake.params.keys())
 ##### variables from input
-# pour les analyses globaux sans obtention d' outliers
-#if 'KMERS_MODULE' in ikiss_obj.tools_activated and not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated:
-#if 'kmer_module' in snakemake.input.keys() and "method_kmers" not in snakemake.input.keys():
-    ##  if config['WORKFLOW']['MAPPING_KMERS']:
-#    if 'global_bam_stats' in snakemake.input:
-#        kmers_matrix_mapping_stats=snakemake.input["global_stats"]
-    # if config['WORKFLOW']['INTERSECT']
-#    if 'global_matrix_with_annotation' in snakemake.input:
-#        kmers_matrix_intersect_stats = snakemake.input["global_matrix_with_annotation"]
-
 
 #if config['WORKFLOW']['SNMF']
 if "method_diversity" in snakemake.input.keys():
@@ -118,6 +110,7 @@ contig_size = snakemake.params.contig_size
 fastq_stats = snakemake.params.fastq_stats
 kmers_matrix_intersect_stats = Path(snakemake.params.kmers_matrix_intersect_stats)
 kmers_matrix_mapping_stats = Path(snakemake.params.kmers_matrix_mapping_stats)
+kmers_table=Path(snakemake.input.kmers_table)
 
 
 #########################################################################
@@ -194,52 +187,6 @@ df_kmer_module.style.format(thousands=" ", precision=2)
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
-### kmers_table
-
-
-texte = f"""\
-
-## Kmers table 
-
-iKISS uses [kmersGWAS](https://github.com/voichek/kmersGWAS) tool to generate a binary table of kmers. 
-
-This absence/presence table is split in several ones. 
-
-Here you can see how many kmers are in each bim file. 
-
-"""
-
-code = f"""\
-from pathlib import Path, PurePosixPath
-import pandas as pd
-import subprocess
-
-bims = []
-nb_lines = []
-
-source = Path("{rep_table2bed}")
-for x in source.iterdir():
-    if x.name.endswith('.bim'):
-        file = f"{rep_table2bed}/{{x.name}}"
-        command = ["wc", "-l", file]
-        process = subprocess.Popen(command, stdout=subprocess.PIPE)
-        data = process.communicate()
-        lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
-        bims.append(x.name)
-        nb_lines.append(lines)
-        df = pd.DataFrame(list(zip(bims, nb_lines)), columns =['bim_name', 'nb_kmers'])
-total_kmers = df['nb_kmers'].sum()    
-
-print (f'The total number of kmers obtained is {{total_kmers:,}}')
-
-df.style.format(thousands=" ", precision=2)
-"""
-
-
-nb['cells'].append(nbf.v4.new_markdown_cell(texte))
-nb['cells'].append(nbf.v4.new_code_cell(code))
-
-
 kmers_info_ipynb = f"{dir_jupyter}/kmers_info.ipynb"
 with open(kmers_info_ipynb, 'w') as f:
     nbf.write(nb, f)
@@ -248,29 +195,92 @@ nb = nbf.v4.new_notebook()
 #########################################################################
 ##                             KMERS MATRIX                            ##
 #########################################################################
-if not "PCADAPT" in snakemake.params.workflow_steps and not "LFMM" in snakemake.params.workflow_steps:
-#if 'kmer_module' in snakemake.input.keys() and "method_kmers" not in snakemake.input.keys():
-    texte = f"""\
-    
-# Kmers matrix 
- 
-iKISS generate a presence/absence matrix using the whole of kmers. In this step iKISS counts the number of kmers are present and absent by sample.
+kmers_table_path = kmers_table.relative_to(Path(dir_jupyter).resolve().parent.parent)
+if "KMERS_MODULE" in snakemake.params.workflow_steps:
+    texte_intro = f"""
 
-You can explore the 16.KMERS_IN_GENES_MATRIX and the 17.MATRIX_AND_ANNOTATION directories.
+# Kmers matrix 
+
+iKISS uses [kmersGWAS](https://github.com/voichek/kmersGWAS) tool to generate a binary table of kmers.
+
+This binary file is {kmers_table_path}.
 
 """
+    ### kmers_table
+    texte_kmers_table = f"""\
 
-    code = f"""\
-    import pandas as pd
-    
-    file = "{kmers_matrix_intersect_stats}"
-    data = pd.read_csv(file, delimiter="\\t")
-    data.style.format(thousands=" ", precision=2)
+## Kmers table 
+
+Absence/presence table is split in several ones. 
+
+Here you can see how many kmers are in each bim file. 
+
     """
+    code_kmers_table = f"""\
+    from pathlib import Path, PurePosixPath
+    import pandas as pd
+    import subprocess
 
-    nb['cells'].append(nbf.v4.new_markdown_cell(texte))
-    nb['cells'].append(nbf.v4.new_code_cell(code))
+    bims = []
+    nb_lines = []
 
+    source = Path("{rep_table2bed}")
+    for x in source.iterdir():
+        if x.name.endswith('.bim'):
+            file = f"{rep_table2bed}/{{x.name}}"
+            command = ["wc", "-l", file]
+            process = subprocess.Popen(command, stdout=subprocess.PIPE)
+            data = process.communicate()
+            lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
+            bims.append(x.name)
+            nb_lines.append(lines)
+            df = pd.DataFrame(list(zip(bims, nb_lines)), columns =['bim_name', 'nb_kmers'])
+    total_kmers = df['nb_kmers'].sum()    
+
+    print (f'The total number of kmers obtained is {{total_kmers:,}}')
+
+    df.style.format(thousands=" ", precision=2)
+    """
+    texte_bam_stats = f"""        
+        
+## Kmers mapping global stats
+ 
+You can find here some statistical about mapping of all kmers on the reference.
+
+"""
+    code_bam_stats = f"""\
+import pandas as pd
+    
+file = "{kmers_matrix_mapping_stats}"
+columns=["QC-passed_reads", "QC-failed_reads ", "category_names"]
+data = pd.read_csv(file, delimiter="\\t", header=None, names=columns)
+"""
+    texte_global_matrix_with_annotation = f"""
+
+## Kmers intersection global stats
+ 
+You can find here some statistical about features intersection of all kmers on the reference
+"""
+    code_global_matrix_with_annotation = f"""\
+        import pandas as pd
+        
+        file = "{kmers_matrix_intersect_stats}"
+        data = pd.read_csv(file, delimiter="\\t")
+        data.style.format(thousands=" ", precision=2)
+        """
+
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_intro))
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_kmers_table))
+    nb['cells'].append(nbf.v4.new_code_cell(code_kmers_table))
+
+
+    if "MAPPING_KMERS" in snakemake.params.workflow_steps and 'PCADAPT' not in snakemake.params.methods_steps and 'LFMM' not in snakemake.params.methods_steps:
+        nb['cells'].append(nbf.v4.new_markdown_cell(texte_bam_stats))
+        nb['cells'].append(nbf.v4.new_code_cell(code_bam_stats))
+
+        if "INTERSECT" in snakemake.params.workflow_steps and 'PCADAPT' not in snakemake.params.methods_steps and 'LFMM' not in snakemake.params.methods_steps:
+            nb['cells'].append(nbf.v4.new_markdown_cell(texte_global_matrix_with_annotation))
+            nb['cells'].append(nbf.v4.new_code_cell(code_global_matrix_with_annotation))
 
     reads_ipynb = f"{dir_jupyter}/matrix_kmers.ipynb"
     with open(reads_ipynb, 'w') as f:
@@ -300,6 +310,7 @@ Follow the documentation using the snmf object created by iKISS with the `load.s
 [LEA SNMF doc](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html)
 
     """
+
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_snmf))
     #nb['cells'].append(nbf.v4.new_code_cell(texte_plot_snmf))
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_plot_snmf))
@@ -310,9 +321,6 @@ Follow the documentation using the snmf object created by iKISS with the `load.s
         nbf.write(nb, f)
     nb = nbf.v4.new_notebook()
     options.append("    - snmf.qmd")
-
-
-
 
 #########################################################################
 ##                             PCADAPT                                 ##
@@ -352,8 +360,6 @@ df.style.format(thousands=" ", precision=2)
 ### Plots 
 Explore the [6.PCADAPT]("../../../../../../{plots_pcadapt_path}) directory and check projection onto PC1 and PC2, Manhattan Plot, Q-Q plot and also statistical distribution of pvalues.
     """
-
-
 
     ##################################### OUTLIERS PCADAPT  ######################################
 
@@ -498,10 +504,6 @@ df.style.format(thousands=" ", precision=2)
     #options="    - pcadapt.qmd"
     options.append("    - pcadapt.qmd")
 
-
-
-
-
 #########################################################################
 ##                             LFMM                                    ##
 #########################################################################
@@ -536,7 +538,6 @@ nb_lines.append(lines)
 df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
 df.style.format(thousands=" ", precision=2)
     """
-
     texte_lfmm_bis = f"""\
 ### Plots 
 
@@ -649,7 +650,6 @@ sns.histplot(data=df2, x="len_contig", log_scale=False, bins=20, stat="count") "
 
 ### Contigs and annotation
 
-
     """
     code_texte_lfmm_intersect = f"""\
 from pathlib import Path, PurePosixPath
@@ -696,8 +696,6 @@ df.style.format(thousands=" ", precision=2)
     nb = nbf.v4.new_notebook()
 
     options.append("    - lfmm.qmd")
-
-
 
 ######### QUARTO YML #############
 
