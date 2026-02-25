@@ -18,10 +18,10 @@ keep-incomplete: False
 
 # Default resources for all rules
 default-resources:
-    #slurm_account: orjuela
+    slurm_account: orjuela
     #slurm_extra: ""
-    #slurm_partition: PARTITION
-    #mem_per_cpu: 4G
+    slurm_partition: PARTITION
+    mem_per_cpu: 4G
     runtime: 130h
     threads: 1
 
@@ -55,12 +55,10 @@ set-threads:
 set-resources:
   kmers_gwas_per_sample:
     threads: 4
-    mem-per-cpu: 25G
 
   kmers_to_use:
     threads: 8
-    mem-per-cpu: 25G
-  
+
   kmers_table:
     threads: 8
   
