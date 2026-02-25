@@ -55,12 +55,10 @@ set-threads:
 set-resources:
   kmers_gwas_per_sample:
     threads: 4
-    mem-per-cpu: 25G
 
   kmers_to_use:
     threads: 8
-    mem-per-cpu: 25G
-  
+
   kmers_table:
     threads: 8
   

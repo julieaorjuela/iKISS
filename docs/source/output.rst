@@ -176,6 +176,5 @@ This is a overwiew of iKISS output directory:
       LOGS
 
 
-.. note:: Note
-
+.. note::
     We recommended to remove 1.KMER_GWAS repertory after analysis.

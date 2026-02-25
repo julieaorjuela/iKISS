@@ -53,16 +53,20 @@ def output_final(wildcards):
         "kmer_module": f"{output_dir}3.TABLE2BED/",
     }
     #if self.config['WORKFLOW']['KMERS_MODULE']) and self.config['WORKFLOW']['INTERSECT']:
-    if 'KMERS_MODULE' in ikiss_obj.tools_activated and not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated:
-        if 'MAPPING_KMERS' in ikiss_obj.tools_activated:
-            dico_final.update({
-                "global_bam" : rules.samtools_merge.output.combined,
-                "global_bam_stats": rules.samtools_merge.output.stats
-                })
-            if 'INTERSECT' in ikiss_obj.tools_activated:
+    if ('KMERS_MODULE' in ikiss_obj.tools_activated):
+        dico_final.update({
+        "kmers_table" : rules.kmers_table.output.kmers_table,
+        })
+        if not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated:
+            if 'MAPPING_KMERS' in ikiss_obj.tools_activated:
                 dico_final.update({
-                "global_matrix_with_annotation": rules.merging_annotations_and_binary_matrix.output.annotations_and_binary_matrix_info
-                })
+                    "global_bam" : rules.samtools_merge.output.combined,
+                    "global_bam_stats": rules.samtools_merge.output.stats
+                    })
+                if 'INTERSECT' in ikiss_obj.tools_activated:
+                    dico_final.update({
+                    "global_matrix_with_annotation": rules.merging_annotations_and_binary_matrix.output.annotations_and_binary_matrix_info
+                    })
 
     if 'SNMF' in ikiss_obj.diversity_method:
         dico_final.update({
@@ -1836,6 +1840,7 @@ rule report_ikiss:
         book_dir_qmd=f"{output_dir}REPORT/QMD/",
         txt_config = f"{output_dir}/config_corrected.yaml",
         workflow_steps = ikiss_obj.tools_activated,
+        methods_steps = ikiss_obj.method,
         fastq_stats = rules.fastq_stats.output.fastq_table,
         kmers_matrix_mapping_stats = rules.samtools_merge.output.stats if 'KMERS_MODULE' in ikiss_obj.tools_activated and not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated and 'MAPPING_KMERS' in ikiss_obj.tools_activated else "",
         kmers_matrix_intersect_stats = rules.merging_annotations_and_binary_matrix.output.stats_by_sample if 'KMERS_MODULE' in ikiss_obj.tools_activated and not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated and 'MAPPING_KMERS' in ikiss_obj.tools_activated and 'INTERSECT' in ikiss_obj.tools_activated else "",
@@ -1851,6 +1856,7 @@ rule report_ikiss:
     output:
         reads_ipynb = f"{output_dir}REPORT/reads.ipynb",
         kmers_info = f"{output_dir}REPORT/kmers_info.ipynb",
+        matrix_kmers= f"{output_dir}REPORT/matrix_kmers.ipynb",
         yml=f"{output_dir}REPORT/QMD/_quarto.yml"
     log:
         output = f"{output_dir}LOGS/REPORT/report.o",
@@ -1962,19 +1968,22 @@ rule ipynb_convert_qmd:
         about_ipynb= rules.report_about_workflow.output.about_ipynb,
         reads_ipynb=rules.report_ikiss.output.reads_ipynb,
         kmers_info=rules.report_ikiss.output.kmers_info,
+        matrix_kmers=rules.report_ikiss.output.matrix_kmers,
     output:
         reads_qmd= f"{output_dir}REPORT/QMD/reads.qmd",
         kmers_qmd= f"{output_dir}REPORT/QMD/kmers_info.qmd",
         about_qmd= f"{output_dir}REPORT/QMD/about_workflow.qmd",
+        matrix_qmd= f"{output_dir}REPORT/QMD/matrix_kmers.qmd",
     params:
         qmd_dir = f"{output_dir}REPORT/QMD/",
         from_dir = f"{output_dir}REPORT/",
         new_reads_ipynb = f"{output_dir}REPORT/QMD/reads.ipynb",
         new_kmersinfo_ipynb = f"{output_dir}REPORT/QMD/kmers_info.ipynb",
+        new_matrix_ipynb= f"{output_dir}REPORT/QMD/matrix_kmers.ipynb",
         cmd_pcadapt = f"quarto convert {output_dir}REPORT/QMD/pcadapt.ipynb" if 'PCADAPT' in ikiss_obj.tools_activated else "",
         cmd_lfmm = f"quarto convert {output_dir}REPORT/QMD/lfmm.ipynb" if 'LFMM' in ikiss_obj.tools_activated else "",
         cmd_snmf = f"quarto convert {output_dir}REPORT/QMD/snmf.ipynb" if 'SNMF' in ikiss_obj.tools_activated else "",
-        cmd_matrix = f"quarto convert {output_dir}REPORT/QMD/matrix_kmers.ipynb" if 'LFMM' not in ikiss_obj.tools_activated and 'PCADAPT' not in ikiss_obj.tools_activated else ""
+        #cmd_matrix = f"quarto convert {output_dir}REPORT/QMD/matrix_kmers.ipynb" if 'LFMM' not in ikiss_obj.tools_activated and 'PCADAPT' not in ikiss_obj.tools_activated else ""
     log:
         output=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.o",
         error=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.e"
@@ -2002,13 +2011,13 @@ rule ipynb_convert_qmd:
         quarto convert {input.about_ipynb}
         quarto convert {params.new_reads_ipynb}
         quarto convert {params.new_kmersinfo_ipynb}
-        {params.cmd_matrix}
+        quarto convert {params.new_matrix_ipynb}
         {params.cmd_pcadapt}
         {params.cmd_lfmm}
         {params.cmd_snmf}
         )1>{log.output} 2>{log.error}
         """
-
+#{params.cmd_matrix}
 rule build_book:
     """copy template files to build report"""
     threads: 1
@@ -2016,6 +2025,7 @@ rule build_book:
         qmd_about_wf = rules.ipynb_convert_qmd.output.about_qmd,
         qmd_reads = rules.ipynb_convert_qmd.output.reads_qmd,
         qmd_kmers= rules.ipynb_convert_qmd.output.kmers_qmd,
+        qmd_matrix= rules.ipynb_convert_qmd.output.matrix_qmd,
         yml=rules.report_ikiss.output.yml,
         index_qmd=f"{ikiss_obj.snakemake_scripts}/report_template/index.qmd",
         ref_bib=f"{ikiss_obj.snakemake_scripts}/report_template/references.bib",
@@ -2054,7 +2064,7 @@ rule build_book:
             cp {input.logo} {params.book_dir_qmd};
             cp {input.ref_qmd} {params.book_dir_qmd};
             cd {params.book_dir_qmd};
-            quarto add --no-prompt --profile quarto quarto-ext/lightbox;
+            #quarto add --no-prompt --profile quarto quarto-ext/lightbox;
             quarto render --to html
             ln -s -f {output.html} {params.link_html}
             ) 1>{log.output} 2>{log.error}

@@ -22,23 +22,23 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
 +=====================+================================================+================+
 | KMER_SIZE           | Length of kmers (should be between 15-31)      |        31      |
 +---------------------+------------------------------------------------+----------------+
-| MAC                 | Minor allele count (min allowed appearance     |                |
+| MAC                 | Minor allele count (min allowed appearance     |   2            |
 |                     | of a kmer)                                     |                |
 +---------------------+------------------------------------------------+----------------+
-| P                   | Minimum percent of appearance in each strand   |                |
+| P                   | Minimum percent of appearance in each strand   |     0.2        |
 |                     | form                                           |                |
 +---------------------+------------------------------------------------+----------------+
-| MAF                 | Minimum allele frequency                       |                |
+| MAF                 | Minimum allele frequency                       |    0.05        |
 +---------------------+------------------------------------------------+----------------+
-| B                   | Number of kmers in each bed file               |                |
+| B                   | Number of kmers in each bed file               |   1000000      |
 +---------------------+------------------------------------------------+----------------+
-| SPLIT_LIST_SIZE     | Number of kmers by bed file                    |                |
+| SPLIT_LIST_SIZE     | Number of kmers by bed file                    |   100000       |
 +---------------------+------------------------------------------------+----------------+
-| MIN_LIST_SIZE       | Minimal number of kmers allowed in the         |                |
+| MIN_LIST_SIZE       | Minimal number of kmers allowed in the         |    50000       |
 |                     | smaller bed file after splitting               |                |
 +---------------------+------------------------------------------------+----------------+
 
 
 .. note::
 
-    if you active `KMERS_MODULE` and no active `PCADAPT` and `LFMM`, iKISS calculate occurrences of presence and absence of kmers into the populations using the whole of kmers and groups given by user into the SAMPLES_FILE. If `MAPPING` and `INTERSECT` are also activated you can check occurrences found into chosen features (genes).
+    if you active `KMERS_MODULE` and no active `PCADAPT` and `LFMM`, iKISS calculate occurrences of presence and absence of kmers into the populations using the whole of kmers and groups given by user into the SAMPLES_FILE. If `MAPPING` and `INTERSECT` are also activated you can check occurrences found into chosen features (genes). Check the 'go away in global mode' section.

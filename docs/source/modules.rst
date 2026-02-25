@@ -19,4 +19,11 @@ Go away with outliers
    kmer_assembly.rst
    intersect.rst
 
+Go away on global mode
+----------------------
+
+.. toctree::
+   :maxdepth: 2
+
+   mode_global.rst
 

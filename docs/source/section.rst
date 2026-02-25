@@ -39,7 +39,7 @@ In WORKFLOW section, several modes can be launched:
 +----------------------+-----------------------------------------------------------------------------------------------------------------------------+
 | Tool                 | Description                                                                                                                 |
 +======================+=============================================================================================================================+
-| **KMERS_GWAS**       | Convert reads in kmers, filter them and create a format ready to use in population genomics                                 |
+| **KMERS_MODULE**       | Convert reads in kmers, filter them and create a format ready to use in population genomics                                 |
 +----------------------+-----------------------------------------------------------------------------------------------------------------------------+
 | **PCADAPT**          | Detects genetic markers (kmers) involved in biological adaptation and provides outlier detection based on Principal         |
 |                      | Component Analysis (PCA).                                                                                                   |
@@ -58,7 +58,7 @@ In WORKFLOW section, several modes can be launched:
 
 .. note::
 
-    `KMERS_GWAS` step has to be activated by default.
+    `KMERS_MODULE` step has to be activated by default.
 
 .. note::
 
