@@ -4,8 +4,21 @@ from pathlib import Path
 from .module import IKISS
 
 from .global_variables import GIT_URL, DOCS, DATATEST_URL_FILES, APPTAINER_URL_FILES
-from ._version import version as __version__
-from ._version import version_tuple
+#from ._version import version as __version__
+#from ._version import version_tuple
+
+from importlib.metadata import version
+def get_version() -> str:
+    """
+    Retrieve the version of the ikiss package.
+
+    Returns:
+        str: The version of the ikiss package.
+    """
+    return version("ikiss")
+
+__version__ = get_version()
+
 
 logo = Path(__file__).parent.resolve().joinpath('logo_ikiss.png').as_posix()
 
