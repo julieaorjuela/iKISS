@@ -9,6 +9,8 @@ iKISS uses `KmersGWAS <https://github.com/voichek/kmersGWAS>`_,
 `PCADAPT <https://cran.r-project.org/web/packages/pcadapt/readme/README.html>`_
 and `LFMM <https://bcm-uga.github.io/lfmm/articles/lfmm>`_  to select genomics regions under selection.
 
+IKISS also proposes study the populations structure using kmers and the `SNMF package <http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html>`_
+
 
 Documentation
 ==============
