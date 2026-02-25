@@ -23,7 +23,7 @@ before_script:
   - ikiss install -m local
   - ikiss -e
   - ikiss edit_profile &
-  - sed -i '21,24d' ~/.config/ikiss-snake8/config.yaml
+  #- sed -i '21,24d' ~/.config/ikiss-snake8/config.yaml
   - ikiss --help
 
 
