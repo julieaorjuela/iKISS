@@ -54,7 +54,7 @@ Local mode
 
 .. note::
 
-    Only --env apptainner is allowed in iKISS. module environment are not used by iKISS.
+    Only --env apptainer is allowed in iKISS. module environment are not used by iKISS.
 
 .. note::
 
