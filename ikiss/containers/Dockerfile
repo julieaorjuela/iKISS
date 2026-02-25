@@ -1,6 +1,6 @@
 #INFORMATION
 #MAINTAINER Julie Orjuela
-#version="2.1"
+#version="2.2"
 #software="base dockerfile to launch pypi packages test"
 #description="contains minimal dependencies for gitlab dojo test, updated for Ubuntu 24.04 and change apptainner instead of singularity"
 FROM ubuntu:noble
@@ -39,7 +39,6 @@ RUN apt-get update && \
     zlib1g-dev \
     cmake \
     cryptsetup \
-    squashfs-tools \
     zip \
     util-linux \
     libbz2-dev \
@@ -84,14 +83,15 @@ RUN apt-get update && \
     pkg-config \
     cryptsetup-bin \
     squashfs-tools \
+    squashfuse fuse3 libfuse3-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # Install Apptainer from source
-RUN wget https://github.com/apptainer/apptainer/releases/download/v1.2.5/apptainer-1.2.5.tar.gz && \
-    tar -xzf apptainer-1.2.5.tar.gz && \
-    rm apptainer-1.2.5.tar.gz
+RUN wget https://github.com/apptainer/apptainer/releases/download/v1.4.5/apptainer-1.4.5.tar.gz && \
+    tar -xzf apptainer-1.4.5.tar.gz && \
+    rm apptainer-1.4.5.tar.gz
 ENV PKG_CONFIG_PATH=/usr/lib/pkgconfig:/usr/lib/x86_64-linux-gnu/pkgconfig/
-RUN cd /apptainer-1.2.5 && \
+RUN cd /apptainer-1.4.5 && \
     ./mconfig -p /usr/local && \
     make -C builddir && \
     make -C builddir install || (cat builddir/config.log && exit 1)
