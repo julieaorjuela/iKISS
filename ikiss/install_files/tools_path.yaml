@@ -1,6 +1,6 @@
 
 APPTAINER:
-    TOOLS : 'INSTALL_PATH/containers/Singularity.ikiss_tools.sif'
+    TOOLS : 'INSTALL_PATH/containers/apptainer.ikiss_tools.sif'
 
 ENV-MODULES:
     KMERS_GWAS : "bioinfo/kmersGWAS/0.2-beta"
