@@ -29,7 +29,7 @@ description_tools = f"""
     @author: Julie Orjuela (IRD)
     @email: julie.orjuela@ird.fr
     Please cite our git: {GIT_URL}
-    Licenced under MIT 
+    Licenced under GNUv3  
     Intellectual property belongs to IRD and authors."""
 
 dico_tool = {

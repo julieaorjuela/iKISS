@@ -17,6 +17,8 @@ Documentation
 
 Online documentation is on `ReadTheDocs <https://ikiss.readthedocs.io/en/latest/index.html>`_.
 
+.. image:: docs/source/_static/ikiss_overview.png
+
 
 Authors
 ========
