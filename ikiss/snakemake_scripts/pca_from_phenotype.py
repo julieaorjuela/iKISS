@@ -105,9 +105,9 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 texte = f"""\
 ## PCA using given variable in phenotype.txt file
 
-We remove first and second colon """
+We remove accession_id column """
 code = f"""\
-X = df.drop(['accession_id','group'], axis=1)
+X = df.drop(['accession_id'], axis=1)
 print(X.head())"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
@@ -199,9 +199,9 @@ modelPCA = PCA(n_components=n_components)
 modelPCA.fit(x)
 ## transform of x (matrice de zscores)
 df2 = pd.DataFrame(data=modelPCA.transform(x), columns=[f'Dim{{str(x+1)}}' for x in range(0, n_components)]) 
-# we include colonne accesion_id and groups columns
+# we include colonne accesion_id column
 df1 = pd.DataFrame(data=df['accession_id'])
-df1['group'] = df['group'].values
+#df1['group'] = df['group'].values
 dfPCA = pd.concat([df1, df2], axis = 1) 
 dfPCA.head()"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
@@ -209,7 +209,7 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 
 
 texte = f"""\
-Saving csv file with PCA dimensions obtained by sample (id and group columns are added)"""
+Saving csv file with PCA dimensions obtained by sample (id column was added)"""
 code = f"""\
 dfPCA.to_csv("{csv}", index=False, sep = '\\t', header=True)"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
@@ -237,7 +237,7 @@ font1 = fm.FontProperties(size=16)
 font2 = fm.FontProperties(size=32)
 
 fig6 = plt.figure(figsize=(24, 24))
-ax = sns.lmplot(x='Dim1',y='Dim2', hue='group', data=dfPCA,
+ax = sns.lmplot(x='Dim1',y='Dim2', data=dfPCA,
                 fit_reg=False, height=12, aspect=2 )
 plt.title('PCA from phenotype file in iKISS ', fontproperties=font2)
 plt.xlabel('Dimension 1', fontproperties=font1)

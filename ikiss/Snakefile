@@ -115,7 +115,7 @@ rule kmers_gwas_per_sample:
     input:
         forw = f"{fastq_dir}{{sample}}_R1{ikiss_obj.fastq_files_ext}"
     params:
-        rev = f"{fastq_dir}{{sample}}_R2{ikiss_obj.fastq_files_ext}",
+        rev = "" if not ikiss_obj.reverse else f"{fastq_dir}{{sample}}_R2{ikiss_obj.fastq_files_ext}",
         name = f"{{sample}}",
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         dir = f"{output_dir}1.KMERS_MODULE/{{sample}}"
@@ -826,18 +826,19 @@ rule merge_method:
         tools_config['APPTAINER']['TOOLS']
     shell:
         """
-        (if [[ {params.method} == LFMM ]]
-            then
-            mkdir -p {params.dir}
-            cd {params.dir} 
-            echo -e 'sequence\tbedname\tsegment_nb\tpvalue' > tmp.csv
-            cat *outliers.csv >> tmp.csv
+        (if [[ "{params.method}" == "LFMM" ]]; then
+            cd {params.dir}
+            FILE=$(ls | head -1)
+            head -n 1 $FILE > tmp.csv
+            awk 'FNR>1' *outliers.csv >> tmp.csv
             mv tmp.csv {output.outliers_combined}
-            cat *pvalues.csv > {output.pvalues_combined}
+            FILE=$(ls | head -1)
+            head -n 1 $FILE > tmp.csv
+            awk \'FNR>1\' *pvalues.csv >> tmp.csv
+            mv tmp.csv {output.pvalues_combined}
         fi
 
         if [[ {params.method} == PCADAPT ]]; then
-            mkdir -p {params.dir}
             cd {params.dir}
             echo -e '\tbedname\tsegment_nb\tkmer_number\tsequence\tpvalue.X1\tpvalue.X2' > tmp.csv
             cat *pvalues.csv >> tmp.csv

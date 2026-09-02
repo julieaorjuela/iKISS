@@ -87,9 +87,9 @@ class IKISS(SnakEcdysis):
         def get_dico_phenotype_and_pop(self, path):
             # check of header
             infile = open(path, 'r')
-            if not 'accession_id\tgroup' in infile.readline():
+            if not 'accession_id' in infile.readline():
                 raise ValueError(
-                    f"PHENOTYPE_FILE CHECKING FAIL : Please add accession_id\tgroup in PHENOTYPE_FILE tabulated header !")
+                    f"PHENOTYPE_FILE CHECKING FAIL : Please add accession_id in PHENOTYPE_FILE tabulated header !")
             infile.close()
             # populating self.samples
             with open(path, "r") as phenotype_open:
