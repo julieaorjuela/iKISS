@@ -70,7 +70,6 @@ option_list <- list(
 )
 
 ##### PARSE COMMAND LINE ARGUMENTS #####
-# Create parser and get arguments
 myArgs <- parse_args(
   OptionParser(usage = "%prog [options]",
                option_list = option_list,
@@ -87,18 +86,6 @@ nb_kpops <- myArgs$kpops
 correction <- myArgs$correction
 alpha <- myArgs$alpha
 plot <- myArgs$plot
-#
-# bed <- "/home/orjuela/Documents/2025/TEST_IKISS/ikiss_OUTPUT/3.TABLE2BED/output_file.0.bed"
-# bim <- "/home/orjuela/Documents/2025/TEST_IKISS/ikiss_OUTPUT/3.TABLE2BED/output_file.0.bim"
-# fam <- "/home/orjuela/Documents/2025/TEST_IKISS/ikiss_OUTPUT/3.TABLE2BED/output_file.0.fam"
-# out <- "output_file.0_1_LFMM_outliers.csv"
-# kmer_list <- "/home/orjuela/Documents/2025/TEST_IKISS/ikiss_OUTPUT/5.RANGES/output_file.0/1.txt"
-# phenotype_file <- "/home/orjuela/Documents/2025/TEST_IKISS/ikiss_OUTPUT/6.LFMM_PHENO/PCA_from_phenotype.csv"
-# nb_kpops <- 1
-# correction <- "FDR"
-# alpha <- 0.05
-# plot <- F
-#
 
 # Validate required parameters
 if (is.null(bed)) stop("BED file must be provided. Use '--help' for usage information.")
@@ -116,16 +103,6 @@ library('tidyr')      # For data reshaping (e.g., pivot_wider)
 library('dplyr')      # For data manipulation
 library('ggplot2')    # For advanced plotting
 
-
-# Extract base name from BED file (without extension)
-base_name <- gsub("(^.*)\\..*$", "\\1", bed)
-# Build suffix with correction method and alpha (as percentage)
-correction_suffix <- paste0(correction,"-",alpha)
-# Build final output filenames
-#out <- paste0(base_name, ".", nb_kpops, "_LFMM_outliers_", correction_suffix, ".csv")
-#out_piled <- paste0(base_name, ".", nb_kpops, "_LFMM_outliers_", correction_suffix, "_wide.csv")
-#out_all <- paste0(base_name, ".", nb_kpops, "_LFMM_pvalues_", correction_suffix, ".csv")
-
 out_piled <- str_replace(out, "_outliers.csv", "_outliers_piled.csv")
 out_all <- str_replace(out, "_outliers.csv", "_pvalues.csv")
 
@@ -139,19 +116,17 @@ segment_nb <- ss[[1]][3]
 set.seed(987654321)
 
 #### READ AND PROCESS SAMPLE INFORMATION ####
-# Read sample information from FAM file
 file_to_pop <- read.delim(fam, sep = ' ', header = FALSE)
-# Get number of samples from FAM file
-nb_samples <- length(file_to_pop[[1]])
 
 #### PROCESS PHENOTYPE DATA ####
 # Phenotype data contains z-scores for individuals with available phenotypic measurements
 phenotype <- read.delim(phenotype_file, sep = '\t', header = TRUE)
 # Remove any rows with missing values
 phenotype <- na.omit(phenotype)
+# Get number of samples
+nb_samples <- length(phenotype[[1]])
 
 #### PROCESS GENOTYPE DATA ####
-# Genotypes represent presence/absence matrix of kmers
 # Create BEDMatrix object from BED file
 bed <- BEDMatrix(bed, simple_names = TRUE)
 # Read list of kmers to analyze
@@ -159,7 +134,7 @@ kl <- scan(kmer_list)
 # Subset BEDMatrix to include only selected kmers
 genotype <- bed[1:nb_samples, sort(kl)]
 # Further subset to include only samples present in phenotype data
-#genotype_reduit <- genotype[which(rownames(genotype) %in% phenotype[,1]),]
+#genotype_reduit <- genotype[which(rownames(genotype) %in% phenotype[1]),]
 
 #### PERFORM LFMM ANALYSIS ####
 # The ridge_lfmm function returns:
@@ -169,15 +144,10 @@ genotype <- bed[1:nb_samples, sort(kl)]
 # Results can be used for association studies
 
 # Run LFMM model
-mod.lfmm <- lfmm_ridge(Y = genotype,
-                      X = phenotype[,2:ncol(phenotype)],
-                      K = nb_kpops)
+mod.lfmm <- lfmm_ridge(Y = genotype, X = phenotype[,2:ncol(phenotype)], K = nb_kpops)
 
 # Perform association tests
-asso.lffm <- lfmm_test(Y = genotype,
-                      X = phenotype[,2:ncol(phenotype)],
-                      lfmm = mod.lfmm,
-                      calibrate = "gif")
+asso.lffm <- lfmm_test(Y = genotype, X = phenotype[,2:ncol(phenotype)], lfmm = mod.lfmm, calibrate = "gif")
 
 # Extract results
 pvalues <- asso.lffm$calibrated.pvalue
@@ -234,27 +204,7 @@ final_outliers_wide <- final_outliers %>%
     values_from = pvalue)
 
 
-##### OUTLIERS on mode WIDE : PBM
-
-# getting a output name to rescue pvalues and scores
-# doing a vector including original file bed and segment name
-#filename_vector <- rep(c(short_bed_name),times=(length(final_outliers_wide$sequence)))
-#segment_vector <- rep(c(segment_nb),times=(length(final_outliers_wide$sequence)))
-#final_outliers_wide <- final_outliers_wide %>% mutate(filename_vector, segment_vector, .after=sequence)
-
-# Write wide format output file (tab-separated)
-# write.table(
-#   final_outliers_wide,
-#   file = out,
-#   sep = "\t",
-#   row.names = FALSE,
-#   col.names = TRUE,
-#   quote = FALSE,
-#   na = "NA"
-# )
-
 ####### ALL P-VALUES ####
-# Prepare all p-values for output
 df_all <- data.frame(
   kmer = rownames(pvalues),  # Ajoute les kmer comme colonne
   pvalues  # Ajoute toutes les colonnes de pvalues (group, Dim1, Dim2, etc.)
@@ -291,7 +241,6 @@ write.table(
   quote = FALSE,
   na = "NA"
 )
-
 
 #### GENERATE DIAGNOSTIC PLOTS (IF REQUESTED) ####
 if (plot) {
