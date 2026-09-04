@@ -48,7 +48,7 @@ option_list <- list(
               default = NULL,
               help = "Phenotype file containing trait measurements"),
 
-  make_option(c("-x", "--pcaAxes"),
+  make_option(c("-x", "--nb_k"),
               type = "integer",
               default = 2,
               help = "Number of PCA axes to use (default: 2)"),
@@ -83,7 +83,7 @@ fam <- myArgs$famFile
 out <- myArgs$outFilePath
 kmer_list <- myArgs$kmerList
 phenotype_file <- myArgs$phenoFile
-nb_axes_pca <- myArgs$pcaAxes
+nb_kpops <- myArgs$kpops
 correction <- myArgs$correction
 alpha <- myArgs$alpha
 plot <- myArgs$plot
@@ -94,7 +94,7 @@ plot <- myArgs$plot
 # out <- "output_file.0_1_LFMM_outliers.csv"
 # kmer_list <- "/home/orjuela/Documents/2025/TEST_IKISS/ikiss_OUTPUT/5.RANGES/output_file.0/1.txt"
 # phenotype_file <- "/home/orjuela/Documents/2025/TEST_IKISS/ikiss_OUTPUT/6.LFMM_PHENO/PCA_from_phenotype.csv"
-# nb_axes_pca <- 1
+# nb_kpops <- 1
 # correction <- "FDR"
 # alpha <- 0.05
 # plot <- F
@@ -122,9 +122,9 @@ base_name <- gsub("(^.*)\\..*$", "\\1", bed)
 # Build suffix with correction method and alpha (as percentage)
 correction_suffix <- paste0(correction,"-",alpha)
 # Build final output filenames
-#out <- paste0(base_name, ".", nb_axes_pca, "_LFMM_outliers_", correction_suffix, ".csv")
-#out_piled <- paste0(base_name, ".", nb_axes_pca, "_LFMM_outliers_", correction_suffix, "_wide.csv")
-#out_all <- paste0(base_name, ".", nb_axes_pca, "_LFMM_pvalues_", correction_suffix, ".csv")
+#out <- paste0(base_name, ".", nb_kpops, "_LFMM_outliers_", correction_suffix, ".csv")
+#out_piled <- paste0(base_name, ".", nb_kpops, "_LFMM_outliers_", correction_suffix, "_wide.csv")
+#out_all <- paste0(base_name, ".", nb_kpops, "_LFMM_pvalues_", correction_suffix, ".csv")
 
 out_piled <- str_replace(out, "_outliers.csv", "_outliers_piled.csv")
 out_all <- str_replace(out, "_outliers.csv", "_pvalues.csv")
@@ -159,7 +159,7 @@ kl <- scan(kmer_list)
 # Subset BEDMatrix to include only selected kmers
 genotype <- bed[1:nb_samples, sort(kl)]
 # Further subset to include only samples present in phenotype data
-genotype_reduit <- genotype[which(rownames(genotype) %in% phenotype[,1]),]
+#genotype_reduit <- genotype[which(rownames(genotype) %in% phenotype[,1]),]
 
 #### PERFORM LFMM ANALYSIS ####
 # The ridge_lfmm function returns:
@@ -169,12 +169,12 @@ genotype_reduit <- genotype[which(rownames(genotype) %in% phenotype[,1]),]
 # Results can be used for association studies
 
 # Run LFMM model
-mod.lfmm <- lfmm_ridge(Y = genotype_reduit,
+mod.lfmm <- lfmm_ridge(Y = genotype,
                       X = phenotype[,2:ncol(phenotype)],
-                      K = nb_axes_pca)
+                      K = nb_kpops)
 
 # Perform association tests
-asso.lffm <- lfmm_test(Y = genotype_reduit,
+asso.lffm <- lfmm_test(Y = genotype,
                       X = phenotype[,2:ncol(phenotype)],
                       lfmm = mod.lfmm,
                       calibrate = "gif")
