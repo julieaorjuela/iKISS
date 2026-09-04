@@ -48,7 +48,7 @@ option_list <- list(
               default = NULL,
               help = "Phenotype file containing trait measurements"),
 
-  make_option(c("-x", "--nb_k"),
+  make_option(c("-x", "--kpops"),
               type = "integer",
               default = 2,
               help = "Number of PCA axes to use (default: 2)"),
@@ -137,12 +137,6 @@ genotype <- bed[1:nb_samples, sort(kl)]
 #genotype_reduit <- genotype[which(rownames(genotype) %in% phenotype[1]),]
 
 #### PERFORM LFMM ANALYSIS ####
-# The ridge_lfmm function returns:
-# - U: latent variable score matrix
-# - V: latent variable loading matrix
-# - B: effect sizes for all SNPs
-# Results can be used for association studies
-
 # Run LFMM model
 mod.lfmm <- lfmm_ridge(Y = genotype, X = phenotype[,2:ncol(phenotype)], K = nb_kpops)
 
