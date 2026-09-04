@@ -1244,11 +1244,11 @@ rule aggregate_presence_absence_matrix:
     shell:
         """
         (cd {params.dir}
-        head -n1 {input.list_matrix[0]} > head.txt 
-        for file in {input.list_matrix}; 
-            do 
-                cat head.txt > {output.global_matrix};
-                grep -v ^"kmer" $file >> {output.global_matrix};
+        head -n1 {input.list_matrix[0]} > head.txt
+        cat head.txt > {output.global_matrix};
+        for file in {input.list_matrix}; do
+            do
+               grep -v ^"kmer" $file >> {output.global_matrix};
             done
         rm head.txt
         ) 2> {log.output}
