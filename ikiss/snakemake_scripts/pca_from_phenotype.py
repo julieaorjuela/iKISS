@@ -198,11 +198,8 @@ code = f"""\
 modelPCA = PCA(n_components=n_components)
 modelPCA.fit(x)
 ## transform of x (matrice de zscores)
-df2 = pd.DataFrame(data=modelPCA.transform(x), columns=[f'Dim{{str(x+1)}}' for x in range(0, n_components)]) 
-# we include colonne accesion_id column
-df1 = pd.DataFrame(data=df['accession_id'])
-#df1['group'] = df['group'].values
-dfPCA = pd.concat([df1, df2], axis = 1) 
+df1 = pd.DataFrame(data=modelPCA.transform(x), columns=[f'Dim{{str(x+1)}}' for x in range(0, n_components)], index=df['accession_id']) 
+dfPCA=pd.DataFrame.reset_index(df1)
 dfPCA.head()"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
@@ -299,8 +296,8 @@ fig8 = cluster.biplot(cscore=x,
                r=600,
                #theme='white',
                show=True)"""
-nb['cells'].append(nbf.v4.new_markdown_cell(texte))
-nb['cells'].append(nbf.v4.new_code_cell(code))
+#nb['cells'].append(nbf.v4.new_markdown_cell(texte))
+#nb['cells'].append(nbf.v4.new_code_cell(code))
 
 with open(jupyter, 'w') as f:
     nbf.write(nb, f)
