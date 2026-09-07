@@ -147,6 +147,20 @@ asso.lffm <- lfmm_test(Y = genotype, X = phenotype[,2:ncol(phenotype)], lfmm = m
 pvalues <- asso.lffm$calibrated.pvalue
 scores <- asso.lffm$score
 
+# ── FIX : garantir que pvalues est toujours une matrice nommée ──────────────
+# Quand X n'a qu'une seule colonne, lfmm_test retourne un vecteur ou une
+# matrice sans colnames → on force la conversion en matrice nommée.
+if (is.null(dim(pvalues))) {
+  # cas vecteur : on le transforme en matrice colonne
+  pvalues <- matrix(pvalues, ncol = 1)
+}
+if (is.null(colnames(pvalues))) {
+  # récupère le(s) nom(s) de colonne(s) du phénotype (hors 1ère colonne id)
+  colnames(pvalues) <- colnames(phenotype)[2:ncol(phenotype)]
+}
+rownames(pvalues) <- colnames(genotype)
+
+
 #### DETECT SIGNIFICANT OUTLIERS ####
 # Initialize list to store outliers for each phenotype/climatic variable
 outliers_list <- list()
@@ -180,6 +194,8 @@ for (col_name in colnames(pvalues)) {
 
 # Combine all outliers into single dataframe
 final_outliers <- do.call(rbind, outliers_list)
+#colnames(final_outliers)
+
 colnames(final_outliers)[1] <- "sequence"
 ##### PILED
 # Write significant kmers to output file
