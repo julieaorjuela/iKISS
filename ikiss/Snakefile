@@ -825,7 +825,7 @@ rule merge_method:
     container:
         tools_config['APPTAINER']['TOOLS']
     script:
-        "python3 {ikiss_obj.snakemake_scripts}/merge_method.py"
+        f"{ikiss_obj.snakemake_scripts}/merge_method.py"
 
 # input function for rule aggregate, return paths to all files produced by the checkpoint 'somestep'
 def aggregate_segments_snmf(wildcards):
