@@ -110,6 +110,8 @@ Cause : `generate_random_plot_segments()` tourne au parsing (liste vide au premi
 - Fonction évaluée paresseusement après les checkpoints : liste triée de tous les couples `(bed, segment)`, tirage avec `random.Random(graine fixe)` ; chaque méthode prend les `NB_PLOTS` premiers de la même permutation.
 - sNMF utilise le même tirage (mêmes segments) ; corriger le `return` mal placé dans `aggregate_segments_snmf` (seul le premier bed était utilisé). `SNMF/NB_PLOTS` = nombre de segments analysés par sNMF (clarifier le commentaire).
 - Corriger `module.py` : `times_lfmm` lit `PARAMS/SNMF/NB_PLOTS` au lieu de `LFMM`.
+- `split_bed.py` mélange les kmers avec `random.sample` sans graine : deux runs sur les mêmes données découpent des segments différents, donc des ACP par segment et des outliers différents (constaté sur DATATEST : 52 328 vs 52 344 outliers PCADAPT avec les mêmes 459 517 kmers). Ajouter la même graine interne (`global_variables.py`), passée en argument `--seed`.
+- Les fichiers de segments `5.RANGES/{bed}/{i}.txt` n'ont pas de retour à la ligne final : en profiter pour en ajouter un.
 
 ### Bug : DAG du rapport
 - `rule_graph` devient `localrule` et écrit seulement `REPORT/QMD/dag.dot` ; le rapport l'intègre via un bloc Quarto ```` ```{dot} ```` (`//| file: dag.dot`), sans binaire `dot`.
