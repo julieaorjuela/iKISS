@@ -1,0 +1,49 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+iKISS (Kmer Inference Selection and Structure) is a reference-free Snakemake pipeline that finds k-mers under selection (PCADAPT, LFMM), looks at population structure (sNMF), and can map, assemble and annotate the outlier k-mers. It is packaged as a Python CLI (`ikiss`) built on top of **snakecdysis** (pinned to `2.0.1`), which provides the `install`, `test_install`, `run`, `edit_profile` and related subcommands.
+
+The work plan for the current `refactor` branch is in `cahier_charges.md` (in French). Read it before starting refactor work. Rules from it:
+- **Never commit.** Suggest commit messages instead; the user commits.
+- Keep the existing variables and rules where possible instead of adding new ones.
+- New or changed scripts in `snakemake_scripts/` must have a CLI (`argparse` in Python, `optparse` in R) so they can run outside Snakemake. Call them from a `shell:` block with CLI flags, not from `script:` with the `snakemake.input/output` object. **Exception:** the report scripts (`report.py`, `generate_tools.py`, `get_versions.py`) keep `script:` and the `snakemake` object, because they are never run outside Snakemake.
+- The design decisions for the whole refactor are in the "Décisions de conception" section at the end of `cahier_charges.md`. Follow them rather than the original wording above that section.
+
+## Commands
+
+```bash
+pip install -e .                    # version comes from git tags via setuptools_scm
+ikiss install --mode local --env apptainer   # or --mode slurm; downloads the .sif to ikiss/containers/
+ikiss test_install -d TEST          # downloads DATATEST and writes TEST/data_test_config.yaml
+ikiss run -c TEST/data_test_config.yaml --cores 8 --apptainer-args "--bind /data,/home"
+ikiss run -c TEST/data_test_config.yaml --dry-run   # extra args are passed to snakemake
+ikiss edit_profile                  # edit the Snakemake profile (executor, resources, threads)
+cd docs && make html                # Sphinx docs; needs `pip install -e .[docs]`
+```
+
+There is no unit test suite. The only test is an end-to-end run on the DATATEST dataset (`ikiss test_install` followed by `ikiss run`). GitLab CI (`.gitlab-ci.yml`) runs that test only when a commit message starts with `RUN_TEST:`, a tag matches `v*rc`, the pipeline is started manually, or the commit is part of a merge request. It runs the install stage when a commit message starts with `RUN_INSTALL:`.
+
+Other arguments given to `ikiss run` are passed through to Snakemake (for example `--rerun-incomplete`, `--nolock`, `--set-threads rule=N`). There is no `run_local` command in the current snakecdysis, even though the Sphinx docs still mention it; the executor (local or slurm) comes from the profile (`~/.config/ikiss-snake8/config.yaml`).
+
+The container path comes from `tools_path.yaml` in the active profile directory (`~/.config/ikiss-snake8/tools_path.yaml`) when that file exists; `ikiss/install_files/tools_path.yaml` is only a fallback. `~/.config/ikiss/` is left over from an older version and is not read. The local test dataset is in `/data/IKISS_TEST/TEST` (`data_test_config.yaml`, `DATATEST/`).
+
+## Architecture
+
+- `ikiss/__init__.py` builds `dico_tool` (paths to the Snakefile, `snakemake_scripts/` and the container/datatest URLs). `main.py` passes it to `snakecdysis.main_wrapper`, which creates the CLI.
+- `ikiss/module.py`: `IKISS(SnakEcdysis)` is created at the top of the `Snakefile`. It validates the config: it checks that the `WORKFLOW` flags are consistent with each other, that FASTQ sample names match `SAMPLES_FILE` and `PHENOTYPE_FILE`, and that `PARAMS` values are integers where required. It then exposes `tools_activated`, `method` (PCADAPT/LFMM), `diversity_method` (SNMF), `samples`, `phenotype` and `fastq_files_ext`, and writes `config_corrected.yaml` to the output directory. Put new config validation here.
+- `ikiss/global_variables.py`: allowed extensions, methods and mapping modes, plus download URLs.
+- `ikiss/Snakefile` (single file, about 2000 lines): the workflow. Outputs go into numbered directories under `DATA/OUTPUT` (`1.KMERS_MODULE`, `2.KMERS_TABLE`, `3.TABLE2BED`, `5.RANGES`, `6.{method}`, `7.MERGED_{method}`, …, `LOGS/`, `BENCHMARK/`, `REPORT/`).
+  - Main flow: KMC counting per sample → kmersGWAS table → **checkpoint `kmers_table_to_bed`** (several PLINK bed files) → **checkpoint `split_bed`** (k-mer segments in `5.RANGES/{bed}/{segment}.txt`) → PCADAPT/LFMM/sNMF run on each segment (R scripts) → `merge_method` → optional mapping (bwa-aln or bwa-mem2), assembly of outliers (mergetags), and bedtools intersect with the GFF → Quarto report.
+  - Aggregating functions such as `aggregate_segments` and `aggregate_segments_snmf` resolve the two nested checkpoints with `glob`. A third checkpoint, `extract_fasta_after_intersect_all_kmers`, is used in the path with no method.
+  - `output_final()` builds the target set from the `WORKFLOW` flags. The `final` rule only asks for the Quarto report `REPORT/QMD/ikiss_report/index.html`.
+  - Each rule declares both `container: tools_config['APPTAINER']['TOOLS']` and `envmodules: tools_config["ENV-MODULES"][...]`, so it can run with either deployment method. Keep both when you add a rule.
+  - The PCADAPT and LFMM segments to plot are drawn at random (`generate_random_plot_segments`) when the DAG is built. This is a known cause of those rules re-running on relaunch (see `cahier_charges.md`).
+- `ikiss/install_files/`: `configfile.yaml` (template user config with `DATA` / `WORKFLOW` / `PARAMS`), `config.yaml` (Snakemake profile template; placeholders `EXECUTOR`, `DEPLOYMENT`, `PARTITION` are filled in at install) and `tools_path.yaml` (container path and env-module names). The local `tools_path.yaml` contains a machine-specific absolute path; do not commit that change.
+- `ikiss/snakemake_scripts/`: helper Python and R scripts (`pcadapt.R`, `lfmm.R`, `snmf.R`, `outliers_and_position.py`, `stats_intersect.py`, …) and `report_template/` (Quarto book: `_quarto.yml`, `index.qmd`, `references.bib`). The report rules copy the template into `REPORT/QMD`, convert the generated notebooks with `quarto convert`, and render the result with `quarto render`.
+- `ikiss/containers/`: `apptainer.ikiss_tools.def` builds the tools image (the `.sif` every rule runs in). Add any missing report or tool dependencies there. The recipe ends with a check that every required R package loads, so a failed install stops the build. `Dockerfile` is only the GitLab CI base image (Apptainer + Python to `pip install ikiss`), not a tools image.
+- `ikiss/notebooks/`: analysis notebooks for users (Manhattan plots, sNMF, climate extraction, sex detection, genome offset). They are not part of the pipeline yet; the later parts of `cahier_charges.md` plan to integrate them.
+
+Input formats: the samples file must have a tab-separated header `accession_id\tgroup`, and the phenotype file must have a first column named `accession_id`. FASTQ files must be named `{sample}_R1{ext}` and, when paired, `{sample}_R2{ext}`, and every FASTQ file must use the same extension.

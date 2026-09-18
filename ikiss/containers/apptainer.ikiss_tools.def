@@ -10,6 +10,8 @@ apt install -y python3-all-dev python3-pip python3-venv jupyter-core
 apt -y install libz-dev libbz2-dev libncurses-dev autoconf automake curl gnuplot liblzma-dev libcrypto++-dev
 apt -y install git curl less locate build-essential openssh-server
 apt -y install wget unzip
+# libuv for R fs (rmarkdown); graphviz for DAG; abseil (R s2) and GDAL/GEOS/PROJ/udunits for R spatial packages (sf, terra, geodata)
+apt -y install libuv1-dev graphviz libabsl-dev libgdal-dev libgeos-dev libproj-dev libudunits2-dev libsqlite3-dev
 apt install -y software-properties-common
 apt install -y python-is-python3
 apt update
@@ -25,6 +27,8 @@ python3 -m venv /.envs/ikiss_dependencies
 /.envs/ikiss_dependencies/bin/python3 -m pip install numpy pandas argparse random2 pathlib nbformat ipykernel
 /.envs/ikiss_dependencies/bin/python3 -m pip install seaborn matplotlib scikit-learn
 /.envs/ikiss_dependencies/bin/python3 -m pip install bioinfokit jupyter itables pyyaml
+/.envs/ikiss_dependencies/bin/python3 -m pip install pysam
+/.envs/ikiss_dependencies/bin/python3 -c "import pysam, pandas, numpy, matplotlib, seaborn, nbformat"
 
 # BWAMEM2 version >2.2.1
 wget https://github.com/bwa-mem2/bwa-mem2/releases/download/v2.2.1/bwa-mem2-2.2.1_x64-linux.tar.bz2
@@ -99,7 +103,8 @@ apt install -y --no-install-recommends r-base pandoc
 # R packages
 R --slave -e 'install.packages(c("rmarkdown","tinytex"))'
 Rscript -e 'install.packages("BiocManager", repos="https://cloud.r-project.org")'
-Rscript -e 'BiocManager::install(version = "3.21", ask = FALSE)'
+# Bioconductor version follows the installed R (pinning it breaks when CRAN ships a new R)
+Rscript -e 'BiocManager::install(ask = FALSE)'
 Rscript -e 'BiocManager::install("LEA", force = TRUE, ask = FALSE)'
 Rscript -e "library(BiocManager); install('remotes')"
 Rscript -e "library(BiocManager); install('Gviz')"
@@ -114,6 +119,10 @@ R -e "install.packages('seqRFLP')"
 R -e "install.packages('stringr')"
 R -e "install.packages('lfmm')"
 R -e "install.packages('rlist')"
+# merge_method.R, sex detection, genome offset, notebooks
+Rscript -e 'install.packages(c("data.table", "dplyr", "tidyr", "viridis", "sf", "terra", "geodata", "rnaturalearth", "rnaturalearthdata"), repos="https://cloud.r-project.org")'
+# install.packages() does not fail on error: check every package loads so the build fails loudly
+Rscript -e 'pkgs <- c("rmarkdown", "optparse", "BEDMatrix", "pcadapt", "lfmm", "LEA", "qvalue", "stringr", "rlist", "ggplot2", "data.table", "dplyr", "tidyr", "viridis", "sf", "terra", "geodata", "rnaturalearth", "rnaturalearthdata"); for (p in pkgs) library(p, character.only = TRUE); stopifnot(exists("genetic.offset", asNamespace("LEA")))'
 
 %environment
 export PATH=/bedtools2/bin:/kmer_gwas/bin:/kmer_gwas/external_programs:/usr/local/bin:/seqkit_2.4.0:/seqtk-1.3:/bwa-mem2-2.2.1:/bwa:/dekupl-mergeTags/:$PATH
