@@ -4,85 +4,105 @@ import pandas as pd
 
 parser = argparse.ArgumentParser()
 parser.add_argument("-v", "--verbose", help="increase output verbosity", action="store_true")
-#parser.add_argument("-p", "--outliers", help="outliers from lfmm or pcadapt", type=str)
-parser.add_argument("-o", "--bed", help="bed file from bedtools intersect (bam and gff intersection, )", type=str, required=True)
-parser.add_argument("-m", "--mapq", help="mapq filter used in stats )", type=int)
-parser.add_argument("-n", "--nbinfeature", help="contigs/kmers number used in stats)", type=int)
+parser.add_argument("-o", "--bed", help="bed file from bedtools intersect", type=str, required=True)
+parser.add_argument("-m", "--mapq", help="mapq filter used in stats", type=int)
+parser.add_argument("-n", "--nbinfeature", help="contigs/kmers number used in stats", type=int)
 
 args = parser.parse_args()
 
-if args.mapq!=None:
+if args.mapq is not None:
     mapq = args.mapq
-else :
+else:
     mapq = 10
 
-if args.nbinfeature!=None:
+if args.nbinfeature is not None:
     nbinfeature = int(args.nbinfeature)
-else :
+else:
     nbinfeature = 2
 
-# 1. Les kmers/contigs mappés sur le pangenome
+# 1. Charger le fichier BED
 bed = args.bed
 bed = Path(bed).resolve()
 name_bed = PurePosixPath(bed).stem
 dir_bed = PurePosixPath(bed).parent
 element = "feature"
 
+def stats_from_intersect_element_and_ref(df, direc, element, nbinfeature):
+    # Compter le nombre de kmers/contigs par gène
+    gp = df.groupby('contig_bam')['ID'].value_counts().reset_index(name='counts')
+    gp.to_csv(f"{direc}/nb_{element}_by_gene.csv", index=False)
 
-def stats_from_intersect_element_and_ref (df, direc, element, nbinfeature):
-    # on compte combien des kmers par gene sur c/contig
-    gp = df.groupby('contig_bam')['ID_gene'].value_counts().reset_index(name='counts')
-    # combien des kmers par contig (plus light)
-    gp.groupby('contig_bam')['counts'].sum()
-    gp.to_csv(f"{direc}/nb_{element}_by_gene.csv",index=False)
-    # on garde les genes qui ont au moins 10 kmers
+    # Filtrer les gènes avec au moins `nbinfeature` kmers/contigs
     gp10 = gp.query("counts >= @nbinfeature")
-    gp10.to_csv(f"{direc}/nb_{element}_by_gene_filter.csv",index=False)
-    # combien de kmers par chromosome
+    gp10.to_csv(f"{direc}/nb_{element}_by_gene_filter.csv", index=False)
+
+    # Compter le nombre de kmers/contigs par chromosome
     nb_km_by_chr = gp10.groupby('contig_bam')['counts'].sum()
-    nb_km_by_chr.to_csv(f"{direc}/nb_{element}_by_chr.csv",index=True)
-    # combien de genes dans c/chr
-    nb_gn_by_chr = gp10.groupby('contig_bam')['ID_gene'].count()
-    nb_gn_by_chr.to_csv(f"{direc}/nb_{element}_by_chr.csv",index=True)
+    nb_km_by_chr.to_csv(f"{direc}/nb_{element}_by_chr.csv", index=True)
 
+    # Compter le nombre de gènes par chromosome
+    nb_gn_by_chr = gp10.groupby('contig_bam')['ID'].count()
+    nb_gn_by_chr.to_csv(f"{direc}/nb_{element}_by_chr.csv", mode='a', index=True)
 
+# Charger le fichier BED
 df_intersection = pd.read_csv(bed, delimiter='\t', header=None)
-len(df_intersection)
-df_intersection.columns
-df_intersection.drop([6, 7, 8, 9, 10, 11, 13, 17, 18, 19], axis = 1, inplace=True)
-df_intersection.head()
-df_intersection.rename(columns={0: "contig_bam", 1: "start", 2: "stop", 3: "name", 4: "MAPQ", 5: "brin",
-                                12: "contig_gff", 14: "feature", 15: "start_gene", 16: "stop_gene", 20: "gene_info"}, inplace=True)
-new_df_intersection = df_intersection.gene_info.str.split(";",expand=True)
-df = pd.concat([df_intersection, new_df_intersection[[0,1,2,3]] ], axis=1)
-df.rename(columns={0: "ID_gene", 1: "Name_gene", 2: "Biotype_gene", 3: "Note_gene"}, inplace=True)
 
-# filtering by MAPQ15
+# Supprimer les colonnes inutiles
+df_intersection.drop([6, 7, 8, 10, 11, 13, 17, 18, 19], axis=1, inplace=True)
+
+# Renommer les colonnes de base
+df_intersection.rename(
+    columns={
+        0: "contig_bam",
+        1: "start",
+        2: "stop",
+        3: "name",
+        4: "MAPQ",
+        5: "brin",
+        12: "contig_gff",
+        14: "feature",
+        15: "start_gene",
+        16: "stop_gene",
+        20: "gene_info"
+    },
+    inplace=True
+)
+
+# Extraire les paires clé:valeur de la colonne `gene_info`
+def extract_key_value_pairs(gene_info_series):
+    # Initialiser une liste pour stocker les dictionnaires
+    dict_list = []
+
+    # Parcourir chaque ligne de la colonne `gene_info`
+    for info in gene_info_series:
+        if pd.isna(info):
+            dict_list.append({})
+            continue
+
+        # Diviser les paires clé:valeur
+        pairs = info.split(';')
+        info_dict = {}
+
+        for pair in pairs:
+            if '=' in pair:
+                key, value = pair.split('=', 1)
+                info_dict[key] = value
+
+        dict_list.append(info_dict)
+
+    return dict_list
+
+# Appliquer la fonction pour extraire les paires clé:valeur
+key_value_list = extract_key_value_pairs(df_intersection['gene_info'])
+
+# Créer un DataFrame à partir des dictionnaires
+df_key_value = pd.DataFrame(key_value_list)
+
+# Fusionner avec le DataFrame principal
+df = pd.concat([df_intersection, df_key_value], axis=1)
+
+# Filtrer par MAPQ
 df15 = df.query(f"MAPQ > {mapq}")
-df15.groupby(['contig_bam']).count()
 
-# stats
-stats_from_intersect_element_and_ref(df15, "intersect_stats", element, nbinfeature)
-
-def histo_nb_genes_by_chr (nb_kmers_pan_df):
-    import pandas as pd
-    import seaborn as sns
-    nb_kmers_pan = nb_kmers_pan_df[~nb_kmers_pan_df["contig_bam"].str.contains("Chr")]['ID_gene'].sum()
-    nb_kmers_un = nb_kmers_pan_df[nb_kmers_pan_df["contig_bam"].str.contains("ChrU")]['ID_gene'].sum()
-    df = nb_kmers_pan_df[nb_kmers_pan_df["contig_bam"].str.contains("^Chr[0-9]+")]
-    df2 = pd.DataFrame({"contig_bam":["PAN"],
-                        "ID_gene":[nb_kmers_pan]})
-    df3 = pd.DataFrame({"contig_bam":["UNKNOWN"],
-                        "ID_gene":[nb_kmers_un]})
-    pd.concat([df, df3, df2], ignore_index=True)
-    print (pd.concat([df, df3, df2], ignore_index=True))
-
-    # TODO: plot in report
-    sns.histplot (pd.concat([df, df3, df2]), x="contig_bam",y="ID_gene")
-    #ignore_index=True
-    #fig.show()
-
-# only for rice
-#nb_kmers_pan_df = pd.read_csv("outliers_kmers/nb_gene_by_chr.csv", delimiter=',')
-#histo_nb_genes_by_chr(nb_kmers_pan_df)
-
+# Statistiques
+stats_from_intersect_element_and_ref(df15, dir_bed, element, nbinfeature)
