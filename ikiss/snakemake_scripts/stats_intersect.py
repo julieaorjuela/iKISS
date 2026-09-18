@@ -7,6 +7,7 @@ parser.add_argument("-v", "--verbose", help="increase output verbosity", action=
 parser.add_argument("-o", "--bed", help="bed file from bedtools intersect", type=str, required=True)
 parser.add_argument("-m", "--mapq", help="mapq filter used in stats", type=int)
 parser.add_argument("-n", "--nbinfeature", help="contigs/kmers number used in stats", type=int)
+parser.add_argument("-d", "--outdir", help="output directory for stats files (default: directory of --bed)", type=str)
 
 args = parser.parse_args()
 
@@ -25,11 +26,15 @@ bed = args.bed
 bed = Path(bed).resolve()
 name_bed = PurePosixPath(bed).stem
 dir_bed = PurePosixPath(bed).parent
+outdir = Path(args.outdir).resolve() if args.outdir else Path(dir_bed)
+outdir.mkdir(parents=True, exist_ok=True)
 element = "feature"
 
 def stats_from_intersect_element_and_ref(df, direc, element, nbinfeature):
     # Compter le nombre de kmers/contigs par gène
     gp = df.groupby('contig_bam')['ID'].value_counts().reset_index(name='counts')
+    # explicit order: value_counts does not order ties the same way across pandas versions
+    gp = gp.sort_values(['contig_bam', 'counts', 'ID'], ascending=[True, False, True], ignore_index=True)
     gp.to_csv(f"{direc}/nb_{element}_by_gene.csv", index=False)
 
     # Filtrer les gènes avec au moins `nbinfeature` kmers/contigs
@@ -105,4 +110,4 @@ df = pd.concat([df_intersection, df_key_value], axis=1)
 df15 = df.query(f"MAPQ > {mapq}")
 
 # Statistiques
-stats_from_intersect_element_and_ref(df15, dir_bed, element, nbinfeature)
+stats_from_intersect_element_and_ref(df15, outdir, element, nbinfeature)
