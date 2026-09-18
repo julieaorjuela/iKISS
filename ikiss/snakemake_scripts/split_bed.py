@@ -15,6 +15,7 @@ parser.add_argument('--file_length', type=int, default=10000000)
 parser.add_argument('--min_length', type=int, default=5000)
 parser.add_argument('--output-name', help="output name")
 parser.add_argument('--output-dir', help="output dir")
+parser.add_argument('--seed', type=int, default=42, help="seed of the k-mer shuffle (same seed -> same segments)")
 args = parser.parse_args()
 
 SEGMENT_LENGTH = args.list_length
@@ -25,7 +26,7 @@ DIR = args.output_dir
 
 # doing a list with random numbers, with duplicates!
 #res = [random.randrange(1, FILE_LENGTH, 1) for i in range(FILE_LENGTH)]
-res = random.sample(range(1, FILE_LENGTH+1), FILE_LENGTH)
+res = random.Random(args.seed).sample(range(1, FILE_LENGTH+1), FILE_LENGTH)
 
 n = SEGMENT_LENGTH
 
@@ -49,5 +50,5 @@ for elem in final:
         vec = []
         for v in elem:
             vec.append(int(v))
-        segment.write((str(vec).replace('[', '')).replace(']','').replace("\'",'').replace(',',''))
+        segment.write((str(vec).replace('[', '')).replace(']','').replace("\'",'').replace(',','') + "\n")
 

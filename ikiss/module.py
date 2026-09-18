@@ -226,7 +226,7 @@ class IKISS(SnakEcdysis):
             if type(self.config['PARAMS']['LFMM']['NB_PLOTS']) is not int:
                 raise TypeError( f"CONFIG FILE CHECKING ERROR :  PARAMS/LFMM/NB_PLOTS is not a integer !! \n")
             else:
-                self.times_lfmm = self.config['PARAMS']['SNMF']['NB_PLOTS']
+                self.times_lfmm = self.config['PARAMS']['LFMM']['NB_PLOTS']
 
         if self.config['WORKFLOW']['SNMF']:
             if type(self.config['PARAMS']['SNMF']['NB_PLOTS']) is not int:

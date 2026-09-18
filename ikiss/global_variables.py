@@ -15,3 +15,7 @@ APPTAINER_URL_FILES = [('https://itrop.ird.fr/ikiss_utilities/apptainer.ikiss_to
               'INSTALL_PATH/containers/apptainer.ikiss_tools.sif')]
 
 DATATEST_URL_FILES = ("https://itrop.ird.fr/ikiss_utilities/DATATEST.zip", "DATATEST.zip")
+
+# seed shared by every random draw of the workflow (split of k-mers into segments,
+# segments plotted by PCADAPT/LFMM and analysed by SNMF): same data -> same segments
+RANDOM_SEED = 42

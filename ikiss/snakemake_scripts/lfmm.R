@@ -6,14 +6,14 @@
 # Created on: 20/10/2022
 # Last updated: 24/07/2026
 
-# This script performs LFMM analysis on a subset of random kmers from PLINK BED/BIM/FAM files,
-# using phenotype data. It detects significant kmers associated with phenotypic traits,
-# corrects for multiple testing, and outputs results and diagnostic plots.
+# This script performs LFMM analysis on a segment of kmers from PLINK BED/BIM/FAM files,
+# using phenotype data, and writes the calibrated pvalues of every kmer for every phenotype
+# (plus diagnostic plots). Outliers are selected afterwards by merge_method.R, with a
+# multiple testing correction over all the kmers (genome-wide), not segment by segment.
 
 #### LOAD REQUIRED PACKAGES ####
 # Suppress package startup messages for cleaner output
 suppressPackageStartupMessages(library("optparse"))  # For command line argument parsing
-suppressPackageStartupMessages(library(Biostrings))  # For biological sequence handling
 
 #### COMMAND LINE ARGUMENTS PARSING ####
 # Define all possible command line options
@@ -36,7 +36,7 @@ option_list <- list(
   make_option(c("-o", "--outFilePath"),
               type = "character",
               default = NULL,
-              help = "Output path for significant kmers with p-values"),
+              help = "Path of the pvalues file (tsv) written for all kmers of the segment"),
 
   make_option(c("-k", "--kmerList"),
               type = "character",
@@ -53,15 +53,20 @@ option_list <- list(
               default = 2,
               help = "Number of PCA axes to use (default: 2)"),
 
-  make_option(c("-c", "--correction"),
-              type = "character",
-              default = "FDR",
-              help = "Multiple testing correction method (FDR, BONFERONNI, or BH)"),
-
   make_option(c("-f", "--alpha"),
               type = "double",
               default = 0.1,
-              help = "Significance threshold for outlier detection (default: 0.1)"),
+              help = "pvalue threshold drawn on the diagnostic plots only (default: 0.1)"),
+
+  make_option(c("--bedname"),
+              type = "character",
+              default = NULL,
+              help = "bed name written in the output (e.g. output_file.0)"),
+
+  make_option(c("--segment"),
+              type = "character",
+              default = NULL,
+              help = "segment number written in the output"),
 
   make_option(c("--plot"),
               type = "character",
@@ -83,58 +88,48 @@ out <- myArgs$outFilePath
 kmer_list <- myArgs$kmerList
 phenotype_file <- myArgs$phenoFile
 nb_kpops <- myArgs$kpops
-correction <- myArgs$correction
+bedname <- myArgs$bedname
+segment_nb <- myArgs$segment
 alpha <- myArgs$alpha
-plot <- myArgs$plot
+plot <- as.logical(myArgs$plot)
 
 # Validate required parameters
 if (is.null(bed)) stop("BED file must be provided. Use '--help' for usage information.")
 if (is.null(bim)) stop("BIM file must be provided. Use '--help' for usage information.")
 if (is.null(fam)) stop("FAM file must be provided. Use '--help' for usage information.")
 if (is.null(phenotype_file)) stop("Phenotype file must be provided. Use '--help' for usage information.")
+if (is.null(out)) stop("Output pvalues file must be provided. Use '--help' for usage information.")
+if (is.null(bedname) || is.null(segment_nb)) stop("--bedname and --segment must be provided. Use '--help' for usage information.")
 
 #### LOAD ADDITIONAL REQUIRED PACKAGES ####
 library("BEDMatrix")  # Efficient handling of PLINK BED files
 library("lfmm")       # Latent Factor Mixed Models package
 library("rlist")      # List manipulation utilities
 library("stringr")    # String manipulation functions
-library('qvalue')     # Q-value calculation for FDR control
-library('tidyr')      # For data reshaping (e.g., pivot_wider)
 library('dplyr')      # For data manipulation
 library('ggplot2')    # For advanced plotting
 
-out_piled <- str_replace(out, "_outliers.csv", "_outliers_piled.csv")
-out_all <- str_replace(out, "_outliers.csv", "_pvalues.csv")
-
-# finding suffix of _outliers.csv file
-short_segment_name <- sub(pattern = "(.*)_LFMM_outliers.csv", replacement = "\\1", basename(out))
-ss <- str_split(short_segment_name, "_")
-short_bed_name <- paste (ss[[1]][1],"_",ss[[1]][2], sep = "")
-segment_nb <- ss[[1]][3]
-
 # Set random seed for reproducibility
 set.seed(987654321)
-
-#### READ AND PROCESS SAMPLE INFORMATION ####
-file_to_pop <- read.delim(fam, sep = ' ', header = FALSE)
 
 #### PROCESS PHENOTYPE DATA ####
 # Phenotype data contains z-scores for individuals with available phenotypic measurements
 phenotype <- read.delim(phenotype_file, sep = '\t', header = TRUE)
 # Remove any rows with missing values
 phenotype <- na.omit(phenotype)
-# Get number of samples
-nb_samples <- length(phenotype[[1]])
 
 #### PROCESS GENOTYPE DATA ####
-# Create BEDMatrix object from BED file
+# Create BEDMatrix object from BED file (sample names from the fam, kmer sequences as column names)
 bed <- BEDMatrix(bed, simple_names = TRUE)
 # Read list of kmers to analyze
-kl <- scan(kmer_list)
-# Subset BEDMatrix to include only selected kmers
-genotype <- bed[1:nb_samples, sort(kl)]
-# Further subset to include only samples present in phenotype data
-#genotype_reduit <- genotype[which(rownames(genotype) %in% phenotype[1]),]
+kl <- scan(kmer_list, quiet = TRUE)
+# Align samples by name: keep samples having a phenotype, in the order of the fam file
+# (rows were previously taken by position, which assumed the same order in both files)
+idx <- match(rownames(bed), phenotype[[1]])
+keep <- !is.na(idx)
+if (sum(keep) == 0) stop("no sample of the fam file is found in the first column of the phenotype file")
+genotype <- bed[keep, sort(kl), drop = FALSE]
+phenotype <- phenotype[idx[keep], , drop = FALSE]
 
 #### PERFORM LFMM ANALYSIS ####
 # Run LFMM model
@@ -161,59 +156,6 @@ if (is.null(colnames(pvalues))) {
 rownames(pvalues) <- colnames(genotype)
 
 
-#### DETECT SIGNIFICANT OUTLIERS ####
-# Initialize list to store outliers for each phenotype/climatic variable
-outliers_list <- list()
-
-# Loop through each phenotype column to detect and store significant kmers
-for (col_name in colnames(pvalues)) {
-  col_pvalues <- pvalues[, col_name]
-
-  # Apply multiple testing correction
-  if (correction == "BONFERONNI") {
-    padj <- p.adjust(col_pvalues, method = "bonferroni")
-  } else if (correction == "BH") {
-    padj <- p.adjust(col_pvalues, method = "BH")
-  } else if (correction == "FDR") {
-    padj <- p.adjust(col_pvalues, method = "fdr")
-  }
-
-  # Identify significant kmers (outliers)
-  outliers <- which(padj < alpha)
-
-  # Store outliers if any found
-  if (length(outliers) > 0) {
-    outliers_list[[col_name]] <- data.frame(
-      kmer = rownames(pvalues)[outliers],
-      phenotype = col_name,
-      pvalue = col_pvalues[outliers],
-      stringsAsFactors = FALSE
-    )
-  }
-}
-
-# Combine all outliers into single dataframe
-final_outliers <- do.call(rbind, outliers_list)
-#colnames(final_outliers)
-
-colnames(final_outliers)[1] <- "sequence"
-##### PILED
-# Write significant kmers to output file
-write.table(final_outliers,
-          file = out_piled,
-          row.names = FALSE,
-          col.names = TRUE,
-          quote = FALSE,
-          sep = "\t"
-)
-
-# Reshape to wide format
-final_outliers_wide <- final_outliers %>%
-  pivot_wider(
-    names_from = phenotype,
-    values_from = pvalue)
-
-
 ####### ALL P-VALUES ####
 df_all <- data.frame(
   kmer = rownames(pvalues),  # Ajoute les kmer comme colonne
@@ -225,32 +167,18 @@ colnames(df_all)[1] <- "sequence"
 rownames(df_all) <- NULL
 # Write all p-values to output file (tab-separated)
 
-filename_vector <- rep(c(short_bed_name),times=(length(df_all$sequence)))
+filename_vector <- rep(c(bedname),times=(length(df_all$sequence)))
 segment_vector <- rep(c(segment_nb),times=(length(df_all$sequence)))
 df_all <- df_all %>% mutate(filename_vector, segment_vector, .after=sequence)
 names(df_all) <- gsub("filename_vector", "bedname", names(df_all))
 names(df_all) <- gsub("segment_vector", "segment_nb", names(df_all))
 write.table(df_all,
-            file= out_all,
+            file= out,
             quote = FALSE,
             col.names = TRUE,
             row.names = FALSE,
             sep = "\t"
             )
-
-#### ALL PVALUES ONLY ON OUTLIERS
-df_outliers_all_pvalues <- inner_join(final_outliers_wide[1],df_all, by="sequence")
-colnames(df_outliers_all_pvalues)[1] <- "sequence"
-
-write.table(
-  df_outliers_all_pvalues,
-  file = out,
-  sep = "\t",
-  row.names = FALSE,
-  col.names = TRUE,
-  quote = FALSE,
-  na = "NA"
-)
 
 #### GENERATE DIAGNOSTIC PLOTS (IF REQUESTED) ####
 if (plot) {

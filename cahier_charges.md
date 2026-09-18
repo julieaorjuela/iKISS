@@ -74,7 +74,7 @@ Cette section fixe les décisions prises lors de la revue du plan. Elle prime su
 
 ### Correction multiple génome-entier (PCADAPT et LFMM)
 - `pcadapt.R` et `lfmm.R` n'écrivent plus que `_pvalues.csv` par segment (plus de sélection d'outliers ni de `_piled`). `pcadapt.R` ajoute la colonne `PC` (`get.pc`) pour **tous** les kmers du segment.
-- `merge_method.py` est remplacé par `merge_method.R` (optparse, `data.table::fread`, `qvalue`) : concatène les pvalues, applique `CORRECTION`/`ALPHA` **une seule fois sur l'ensemble des kmers**, par variable (phénotype LFMM ou PC PCADAPT), et écrit `merged_{method}_outliers.csv` au même format qu'aujourd'hui (LFMM : `sequence, bedname, segment_nb`, pvalues par variable).
+- `merge_method.py` est remplacé par `merge_method.R` (optparse, `data.table::fread`, `qvalue`) : concatène les pvalues, applique `CORRECTION`/`ALPHA` **une seule fois sur l'ensemble des kmers** — LFMM : par phénotype ; PCADAPT : sur la pvalue **globale** `pcadapt$pvalues` (comme aujourd'hui, décision Q27), les pvalues par PC (`pvalue.PC1…PCK`) et `PC` (`get.pc`) restant informatives — et écrit `merged_{method}_outliers.csv` au même format qu'aujourd'hui (LFMM : `sequence, bedname, segment_nb`, pvalues par variable).
 - `FDR` = q-value de Storey pour les deux méthodes (changement pour LFMM, où `fdr` valait BH). `BONFERONNI` garde son orthographe (valeur de config).
 - `merge_method.R` écrit aussi `merged_{method}_outliers.fasta.gz`, en-tête `>{bedname}_{sequence}` (identifiant commun aux deux méthodes ; chaque kmer n'appartient qu'à un seul bed).
 
