@@ -65,7 +65,7 @@ Cette section fixe les décisions prises lors de la revue du plan. Elle prime su
 
 ## Règles transverses
 
-- Pas de commit par Claude : il propose des messages, l'user commit.
+- Depuis le 2026-09-18 : Claude peut commit (un commit par étape validée, sans `ikiss/install_files/tools_path.yaml`), mais ne push jamais : le push reste à l'user.
 - Tous les scripts de `snakemake_scripts/` passent en CLI (`argparse` pour Python, `optparse` pour R), **sauf** les scripts du rapport (`report.py`, `generate_tools.py`, `get_versions.py`) qui restent en `script:` avec l'objet `snakemake` (jamais lancés hors Snakemake). Dans `report.py`, passer des inputs nommés (`stats_pcadapt=…`, `stats_lfmm=…`) au lieu de détecter la méthode par sous-chaîne dans le chemin.
 - Constantes internes (pas de nouvelle variable de config) dans `global_variables.py` : `MAX_CONTIGS_REPORT = 100`, graine aléatoire des segments.
 - Les nettoyages de fichiers intermédiaires se font avec de vrais `temp()` sur des `output:` (jamais `temp()` dans `params:`, qui n'a aucun effet) ; `--notemp` permet de les garder pour débugger.

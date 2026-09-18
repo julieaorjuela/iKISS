@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 iKISS (Kmer Inference Selection and Structure) is a reference-free Snakemake pipeline that finds k-mers under selection (PCADAPT, LFMM), looks at population structure (sNMF), and can map, assemble and annotate the outlier k-mers. It is packaged as a Python CLI (`ikiss`) built on top of **snakecdysis** (pinned to `2.0.1`), which provides the `install`, `test_install`, `run`, `edit_profile` and related subcommands.
 
 The work plan for the current `refactor` branch is in `cahier_charges.md` (in French). Read it before starting refactor work. Rules from it:
-- **Never commit.** Suggest commit messages instead; the user commits.
+- **Commit, never push.** Since 2026-09-18 Claude may commit on the `refactor` branch (one commit per validated step, excluding `ikiss/install_files/tools_path.yaml`); pushing stays with the user.
 - Keep the existing variables and rules where possible instead of adding new ones.
 - New or changed scripts in `snakemake_scripts/` must have a CLI (`argparse` in Python, `optparse` in R) so they can run outside Snakemake. Call them from a `shell:` block with CLI flags, not from `script:` with the `snakemake.input/output` object. **Exception:** the report scripts (`report.py`, `generate_tools.py`, `get_versions.py`) keep `script:` and the `snakemake` object, because they are never run outside Snakemake.
 - The design decisions for the whole refactor are in the "Décisions de conception" section at the end of `cahier_charges.md`. Follow them rather than the original wording above that section.
