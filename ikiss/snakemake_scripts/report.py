@@ -377,9 +377,8 @@ import pandas as pd
 file = Path("{stats_pcadapt}")
 file = Path(file).resolve()
 name = 'KMERS_AND_POSITIONS'
-stats_df = pd.read_json(file)
+stats_df = pd.read_csv(file, sep='\t').set_index('metric')
 stats_df.columns = ['INFO']
-stats_df.iloc[1].apply(int)
 stats_df.style.format(thousands=" ", precision=2)
 """
 
@@ -573,7 +572,7 @@ import pandas as pd
 file = Path("{stats_lfmm}")
 file = Path(file).resolve()
 name = 'KMERS_AND_POSITIONS'
-stats_df = pd.read_json(file)
+stats_df = pd.read_csv(file, sep='\t').set_index('metric')
 stats_df.columns = ['INFO']
 stats_df.style.format(thousands=" ", precision=2)
     """
