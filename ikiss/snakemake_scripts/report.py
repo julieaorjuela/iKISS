@@ -220,7 +220,7 @@ if "KMERS_MODULE" in snakemake.params.workflow_steps:
 
 # Kmers matrix 
 
-iKISS uses [kmersGWAS](https://github.com/voichek/kmersGWAS) tool to generate a binary table of kmers.
+iKISS counts the kmers of every sample with KMC [@kokot_kmc_2017] and builds a binary table of kmers with [kmersGWAS](https://github.com/voichek/kmersGWAS) [@voichek_identifying_2020].
 
 This binary file is {kmers_table_path}.
 
@@ -263,6 +263,9 @@ Here you can see how many kmers are in each bim file.
     texte_bam_stats = f"""        
         
 ## Kmers mapping global stats
+
+Kmers are mapped on the reference with bwa [@bwa] or bwa-mem2 [@bwamem2] and the alignments are
+handled with samtools [@samtools].
  
 You can find here some statistical about mapping of all kmers on the reference.
 
@@ -280,7 +283,8 @@ data.style.format(thousands=" ", precision=2)
 
 ## Kmers intersection global stats
  
-You can find here some statistical about features intersection of all kmers on the reference
+You can find here some statistical about features intersection of all kmers on the reference,
+computed with bedtools [@bedtools]
 """
     code_global_matrix_with_annotation = f"""\
         import pandas as pd
@@ -316,7 +320,7 @@ if "SNMF" in snakemake.params.workflow_steps:
     texte_snmf = f"""\
 # SNMF
 
-iKISS uses [snmf](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html) analyze population genetic structure using directly variation from reads.
+iKISS uses [snmf](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html) [@snmf], from the LEA package [@lea], to analyze population genetic structure using directly variation from reads.
 
 """
     texte_plot_snmf = f"""\
@@ -354,7 +358,7 @@ if "PCADAPT" in snakemake.params.workflow_steps:
     texte_pcadapt = f"""\
 # PCADAPT
 
-iKISS uses [pcadapt](https://cran.r-project.org/web/packages/pcadapt/index.html) tool to detect significant kmers under selection.
+iKISS uses [pcadapt](https://cran.r-project.org/web/packages/pcadapt/index.html) [@luu_pcadapt_2017; @prive_performing_2020] to detect significant kmers under selection.
 
 Kmers under selection detected by pcadapt are summary here.
 
@@ -415,7 +419,7 @@ stats_df.style.format(thousands=" ", precision=2)
 
 ### Outliers and annotation 
 
-Kmers detected by PCADAPT were mapped and intersected with an annotated reference.  
+Kmers detected by PCADAPT were mapped and intersected with an annotated reference using bedtools [@bedtools].  
 
     """
 
@@ -443,6 +447,8 @@ df.style.format(thousands=" ", precision=2)
     texte_pcadapt_assembly = f"""\
 
 ## Assembly kmers under selection 
+
+Outlier kmers are assembled into contigs with mergeTags [@mergetags], from the DE-kupl suite [@dekupl].
 
 Distribution of contigs assembled using kmers under selection detected by PCADAPT in {contigs_pcadapt_csv}.
 """
@@ -545,7 +551,7 @@ if "LFMM" in snakemake.params.workflow_steps:
     texte_lfmm = f"""\
 # LFMM 
 
-iKISS uses [lfmm](https://cran.r-project.org/web/packages/pcadapt/index.html) tool to detect significant kmers associated with a phenotype.
+iKISS uses [lfmm](https://bcm-uga.github.io/lfmm/) [@lfmm] to detect significant kmers associated with a phenotype.
 
 Number of kmers under selection detected by lfmm are summary here.
 
@@ -617,7 +623,7 @@ stats_df.style.format(thousands=" ", precision=2)
 
 ### Outliers and annotation 
 
-Kmers detected by LFMM were mapped and intersected with the annotation.
+Kmers detected by LFMM were mapped and intersected with the annotation using bedtools [@bedtools].
 
     """
 

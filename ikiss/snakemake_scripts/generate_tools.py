@@ -38,6 +38,11 @@ text = """
 # About Workflow 
 
 ## Version of tools used
+
+iKISS runs KMC [@kokot_kmc_2017] and kmersGWAS [@voichek_identifying_2020] to count the kmers and
+build the kmer table, bwa [@bwa] or bwa-mem2 [@bwamem2] and samtools [@samtools] to map them,
+seqkit [@seqkit] and seqtk [@seqtk] to handle the sequences, bedtools [@bedtools] to intersect them
+with the annotation and mergeTags [@mergetags; @dekupl] to assemble the outliers.
 """
 
 code_version = f"""
