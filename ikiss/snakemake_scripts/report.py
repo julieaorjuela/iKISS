@@ -768,6 +768,95 @@ df.style.format(thousands=" ", precision=2)
     options.append("    - lfmm.qmd")
 
 #########################################################################
+##                         SEX DETECTION                               ##
+#########################################################################
+
+if "SEX_DETECTION" in snakemake.params.workflow_steps:
+    sex_kmers_file = snakemake.input["sex_kmers"]
+    contigs_sex_file = snakemake.input["contigs_sex_kmers"]
+
+    texte_sex = f"""\
+# Sex detection
+
+The kmers associated with the column `{snakemake.params.sex_column}` of the phenotype file are the
+ones LFMM finds significant for it, with the same correction over all the kmers as the other
+phenotypes. Their presence/absence pattern is read from the kmers table with
+[kmersGWAS](https://github.com/voichek/kmersGWAS) [@voichek_identifying_2020], and each of them is
+classified with its frequency in each sex:
+
+- **MALE**: present in at least {snakemake.params.sex_min_freq} of the samples
+  `{snakemake.params.sex_column} = {snakemake.params.sex_male}` and in at most
+  {snakemake.params.sex_max_freq} of the samples `{snakemake.params.sex_column} = {snakemake.params.sex_female}`
+- **FEMALE**: the other way round
+- **NONE**: neither
+
+`M1` and `F1` are those frequencies, `nM1` and `nF1` the number of samples of each sex carrying the
+kmer.
+"""
+
+    code_sex_counts = f"""\
+import pandas as pd
+
+sex_kmers = pd.read_csv("{sex_kmers_file}", sep='\t')
+counts = sex_kmers['class'].value_counts().rename_axis('class').reset_index(name='nb_kmers')
+counts.style.format(thousands=" ", precision=2)
+"""
+
+    texte_sex_plot = f"""\
+### Frequency in each sex
+
+Every dot is a kmer: the sex specific ones are in the upper left and lower right corners.
+"""
+
+    code_sex_plot = f"""\
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# a run can give millions of kmers: a sample of them is enough to see the cloud
+plot_data = sex_kmers.sample(n=min(len(sex_kmers), 50000), random_state=42)
+figure, axes = plt.subplots(figsize=(7, 6))
+sns.scatterplot(data=plot_data, x="M1", y="F1", hue="class", s=12, linewidth=0,
+                hue_order=["MALE", "FEMALE", "NONE"], palette=["#1f4e79", "#b2182b", "#bbbbbb"],
+                ax=axes)
+axes.set_xlabel("frequency in the males (M1)")
+axes.set_ylabel("frequency in the females (F1)")
+axes.set_title(f"{{len(plot_data):,}} of the {{len(sex_kmers):,}} kmers associated with the sex")
+plt.tight_layout()
+plt.show()
+"""
+
+    texte_sex_contigs = f"""\
+### Contigs carrying the sex kmers
+
+The MALE and the FEMALE kmers are mapped with bwa [@bwa] on the contigs assembled from the LFMM
+outliers, and `samtools coverage` [@samtools] counts how many of each sex every contig carries.
+`z_male` and `z_female` are the z-scores of those counts over all the contigs: a contig of a sex
+specific region stands out on one of them and not on the other.
+
+The ten contigs with the highest `z_male`, then the ten with the highest `z_female`:
+"""
+
+    code_sex_contigs = f"""\
+contigs_sex = pd.read_csv("{contigs_sex_file}", sep='\t')
+top = pd.concat([contigs_sex.nlargest(10, "z_male"), contigs_sex.nlargest(10, "z_female")])
+top.style.format(thousands=" ", precision=3)
+"""
+
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_sex))
+    nb['cells'].append(nbf.v4.new_code_cell(code_sex_counts))
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_sex_plot))
+    nb['cells'].append(nbf.v4.new_code_cell(code_sex_plot))
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_sex_contigs))
+    nb['cells'].append(nbf.v4.new_code_cell(code_sex_contigs))
+
+    sex_ipynb = f"{dir_jupyter}/sex.ipynb"
+    with open(sex_ipynb, 'w') as f:
+        nbf.write(nb, f)
+    nb = nbf.v4.new_notebook()
+
+    options.append("    - sex.qmd")
+
+#########################################################################
 ##                          MANHATTAN PLOTS                            ##
 #########################################################################
 

@@ -21,6 +21,7 @@ class IKISS(SnakEcdysis):
         self.mapping_mode = 'bwa-aln'
         self.method = []
         self.diversity_method = []
+        self.sex_column = None
         self.times_div = 1
         self.times_pcadapt=1
         self.times_lfmm=1
@@ -55,7 +56,7 @@ class IKISS(SnakEcdysis):
 
     def __check_config_dic(self):
         """Configuration file checking"""
-        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "SNMF", "PCADAPT", "LFMM", "MAPPING_KMERS", "ASSEMBLY_KMERS", 'INTERSECT'), True)
+        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "SNMF", "PCADAPT", "LFMM", "MAPPING_KMERS", "ASSEMBLY_KMERS", 'INTERSECT', 'SEX_DETECTION'), True)
 
         # check mandatory directory
         self.check_dir_or_string(level1="DATA", level2="OUTPUT")
@@ -220,6 +221,50 @@ class IKISS(SnakEcdysis):
                 raise ValueError(
                     f"CONFIG FILE CHECKING ERROR : FASTQ names and PHENOTYPE names are different. Please check your phenotype file !")
 
+
+        # sex detection: the sex is read from a column of the phenotype file
+        sex_defaults = {'COLUMN': '', 'MALE': 1, 'FEMALE': 2, 'MIN_FREQ': 0.7, 'MAX_FREQ': 0.3}
+        sex_params = self.config['PARAMS'].get('SEX_DETECTION') or {}
+        if not self.config['WORKFLOW'].get('SEX_DETECTION', False):
+            # the Snakefile reads these values when it is parsed, whether the module is used or not,
+            # so a configuration file written before SEX_DETECTION existed keeps working
+            self.config['WORKFLOW']['SEX_DETECTION'] = False
+            self.config['PARAMS']['SEX_DETECTION'] = {**sex_defaults, **sex_params}
+        else:
+            missing = [level3 for level3 in sex_defaults if level3 not in sex_params]
+            if missing:
+                raise ValueError(
+                    f"CONFIG FILE CHECKING ERROR : PARAMS/SEX_DETECTION is missing {missing} !!\n")
+            if not self.config['WORKFLOW']['LFMM']:
+                raise ValueError(
+                    f"CONFIG FILE CHECKING ERROR : SEX_DETECTION needs LFMM, the sex kmers are selected from the pvalues of the sex column !!\n")
+            if not self.config['WORKFLOW']['ASSEMBLY_KMERS']:
+                raise ValueError(
+                    f"CONFIG FILE CHECKING ERROR : SEX_DETECTION needs ASSEMBLY_KMERS, the sex kmers are mapped on the contigs of the LFMM outliers !!\n")
+
+            self.sex_column = str(self.config['PARAMS']['SEX_DETECTION']['COLUMN'])
+            male = str(self.config['PARAMS']['SEX_DETECTION']['MALE'])
+            female = str(self.config['PARAMS']['SEX_DETECTION']['FEMALE'])
+            if male == female:
+                raise ValueError(
+                    f"CONFIG FILE CHECKING ERROR : PARAMS/SEX_DETECTION/MALE and FEMALE are both '{male}' !!\n")
+            for level3 in ("MIN_FREQ", "MAX_FREQ"):
+                frequency = self.config['PARAMS']['SEX_DETECTION'][level3]
+                if not isinstance(frequency, (int, float)) or isinstance(frequency, bool) or not 0 <= frequency <= 1:
+                    raise TypeError(
+                        f"CONFIG FILE CHECKING ERROR :  PARAMS/SEX_DETECTION/{level3} must be a frequency between 0 and 1 !! \n")
+
+            # the column and its values are checked here, the rules only see sample names
+            with open(self.get_config_value(level1='PARAMS', level2='LFMM', level3="PHENOTYPE_FILE"), "r") as phenotype_open:
+                header = phenotype_open.readline().strip().split('\t')
+                if self.sex_column not in header:
+                    raise ValueError(
+                        f"CONFIG FILE CHECKING ERROR : PARAMS/SEX_DETECTION/COLUMN '{self.sex_column}' is not a column of PHENOTYPE_FILE, found: {header} !!\n")
+                column_index = header.index(self.sex_column)
+                values = {line.strip().split('\t')[column_index] for line in phenotype_open if line.strip()}
+            if values != {male, female}:
+                raise ValueError(
+                    f"CONFIG FILE CHECKING ERROR : the column '{self.sex_column}' of PHENOTYPE_FILE holds {sorted(values)} but MALE is '{male}' and FEMALE is '{female}' !!\n")
 
         if self.config['WORKFLOW']['PCADAPT']:
             if type(self.config['PARAMS']['PCADAPT']['K']) is not int:

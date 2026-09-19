@@ -69,6 +69,11 @@ def output_final(wildcards):
                     "global_matrix_with_annotation": rules.merging_annotations_and_binary_matrix.output.annotations_and_binary_matrix_info
                     })
 
+    if 'SEX_DETECTION' in ikiss_obj.tools_activated:
+        dico_final.update({
+            "sex_kmers": rules.sex_kmers.output.sex_kmers,
+            "contigs_sex_kmers": rules.sex_contigs.output.contigs_sex,
+        })
     if 'SNMF' in ikiss_obj.diversity_method:
         dico_final.update({
             "method_diversity": expand(rules.merge_diversity_method.output.ok, diversity_method = ikiss_obj.diversity_method),
@@ -1238,6 +1243,9 @@ rule get_pca_from_phenotype:
     params:
         jupyter = f"{output_dir}6.LFMM_PHENO/PCA_from_phenotype.ipynb",
         html = f"{output_dir}6.LFMM_PHENO/PCA_from_phenotype.html",
+        # the sex is not a phenotype to reduce: it stays out of the PCA and is added back next to
+        # the components, so LFMM tests it and SEX_DETECTION can read its pvalues
+        exclude_column = f"-e {config['PARAMS']['SEX_DETECTION']['COLUMN']}" if 'SEX_DETECTION' in ikiss_obj.tools_activated else "",
     log:
         output = f"{output_dir}LOGS/6.LFMM_PHENO/PCA_FROM_PHENOTYPE_LFMM.o",
         error = f"{output_dir}LOGS/6.LFMM_PHENO/PCA_FROM_PHENOTYPE_LFMM.e",
@@ -1261,7 +1269,7 @@ rule get_pca_from_phenotype:
         tools_config["ENV-MODULES"]["KMERS_GWAS"]
     shell:
         """ 
-        python3 {ikiss_obj.snakemake_scripts}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} 1>{log.output} 2>{log.error}
+        python3 {ikiss_obj.snakemake_scripts}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} {params.exclude_column} 1>{log.output} 2>{log.error}
         jupyter nbconvert --execute --inplace {params.jupyter} --ExecutePreprocessor.timeout=6000
         jupyter nbconvert --execute {params.jupyter} --no-input --ExecutePreprocessor.timeout=6000 --to=html
         """
@@ -1672,6 +1680,152 @@ rule stats_intersect_allkmers:
         """
 
 
+################### SEX_DETECTION
+
+rule sex_kmers:
+    """
+    kmers associated with the sex column of the phenotype file: their pvalues come from LFMM, their
+    presence/absence pattern from the kmers table, and they are classified MALE/FEMALE/NONE by
+    their frequency in each sex
+    """
+    threads: 1
+    input:
+        pvalues = f"{output_dir}7.MERGED_LFMM/merged_LFMM_pvalues.csv",
+        kmers_table = rules.kmers_table.output.kmers_table,
+        # the file LFMM was given, so the sex column is the one it tested
+        phenotype = pheno_file if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance,
+    params:
+        dir = f"{output_dir}17.SEX_DETECTION/",
+        # filter_kmers wants the table without its .table extension
+        table = f"{output_dir}2.KMERS_TABLE/kmers_table",
+        column = config['PARAMS']['SEX_DETECTION']['COLUMN'],
+        male = config['PARAMS']['SEX_DETECTION']['MALE'],
+        female = config['PARAMS']['SEX_DETECTION']['FEMALE'],
+        min_freq = config['PARAMS']['SEX_DETECTION']['MIN_FREQ'],
+        max_freq = config['PARAMS']['SEX_DETECTION']['MAX_FREQ'],
+        correction = config['PARAMS']['LFMM']['CORRECTION'],
+        alpha = config['PARAMS']['LFMM']['ALPHA'],
+    output:
+        kmer_list = temp(f"{output_dir}17.SEX_DETECTION/sex_kmers.kmerlist"),
+        filtered_table = temp(f"{output_dir}17.SEX_DETECTION/sex_kmers_table.txt"),
+        sex_kmers = f"{output_dir}17.SEX_DETECTION/sex_kmers.tsv",
+        male_fasta = f"{output_dir}17.SEX_DETECTION/male_kmers.fasta",
+        female_fasta = f"{output_dir}17.SEX_DETECTION/female_kmers.fasta",
+    log:
+        output = f"{output_dir}LOGS/17.SEX_DETECTION/SEX_KMERS.o",
+        error = f"{output_dir}LOGS/17.SEX_DETECTION/SEX_KMERS.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/SEX_KMERS.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            pvalues : {input.pvalues}
+            phenotype : {input.phenotype}
+        params:
+            column : {params.column} ({params.male} = male, {params.female} = female)
+        output:
+            sex_kmers : {output.sex_kmers}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    envmodules:
+        tools_config["ENV-MODULES"]["R"],
+        tools_config["ENV-MODULES"]["KMERS_GWAS"]
+    shell:
+        """
+        (mkdir -p {params.dir}
+        Rscript {ikiss_obj.snakemake_scripts}/sex_pvalues.R --pvalues {input.pvalues} --column {params.column} --correction {params.correction} --alpha {params.alpha} --output {output.kmer_list}
+        if [ -s {output.kmer_list} ]; then
+            filter_kmers -t {params.table} -k {output.kmer_list} -o {output.filtered_table}
+        else
+            # no kmer associated with the sex: filter_kmers stops on an empty list
+            : > {output.filtered_table}
+        fi
+        python3 {ikiss_obj.snakemake_scripts}/sex_kmers.py --table {output.filtered_table} --phenotype {input.phenotype} --column {params.column} --male {params.male} --female {params.female} --min-freq {params.min_freq} --max-freq {params.max_freq} --output {output.sex_kmers} --output-male-fasta {output.male_fasta} --output-female-fasta {output.female_fasta}
+        ) 1>{log.output} 2>{log.error}
+        """
+
+rule sex_contigs:
+    """
+    map the male and the female kmers on the contigs assembled from the LFMM outliers and count
+    how many of each sex every contig carries
+    """
+    threads: 4
+    input:
+        male_fasta = rules.sex_kmers.output.male_fasta,
+        female_fasta = rules.sex_kmers.output.female_fasta,
+        contigs = f"{output_dir}11.ASSEMBLY_OUTLIERS_LFMM/outliers_LFMM_mergetags.fasta",
+    params:
+        dir = f"{output_dir}17.SEX_DETECTION/",
+        # the contigs are indexed in 17.SEX_DETECTION, the index files do not go next to the
+        # contigs of 11.ASSEMBLY_OUTLIERS_LFMM
+        contigs = f"{output_dir}17.SEX_DETECTION/contigs_LFMM.fasta",
+        options = config['PARAMS']['MAPPING_KMERS']['OPTIONS'],
+        mode = config['PARAMS']['MAPPING_KMERS']['MODE'],
+        flag = config['PARAMS']['MAPPING_KMERS']['FILTER_FLAG'],
+    output:
+        male_bam = f"{output_dir}17.SEX_DETECTION/male_kmers_vs_contigs.sorted.bam",
+        female_bam = f"{output_dir}17.SEX_DETECTION/female_kmers_vs_contigs.sorted.bam",
+        male_coverage = f"{output_dir}17.SEX_DETECTION/male_kmers_vs_contigs.coverage.txt",
+        female_coverage = f"{output_dir}17.SEX_DETECTION/female_kmers_vs_contigs.coverage.txt",
+        contigs_sex = f"{output_dir}17.SEX_DETECTION/contigs_sex_kmers.tsv",
+    log:
+        output = f"{output_dir}LOGS/17.SEX_DETECTION/SEX_CONTIGS.o",
+        error = f"{output_dir}LOGS/17.SEX_DETECTION/SEX_CONTIGS.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/SEX_CONTIGS.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            male_fasta : {input.male_fasta}
+            female_fasta : {input.female_fasta}
+            contigs : {input.contigs}
+        output:
+            contigs_sex : {output.contigs_sex}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    envmodules:
+        tools_config["ENV-MODULES"]["BWAMEM2"],
+        tools_config["ENV-MODULES"]["BWA"],
+        tools_config["ENV-MODULES"]["SAMTOOLS"]
+    shell:
+        """
+        (cd {params.dir}
+        cp -f {input.contigs} {params.contigs}
+        if [[ {params.mode} == bwa-mem2 ]]; then
+            bwa-mem2 index {params.contigs}
+        else
+            bwa index {params.contigs}
+        fi
+        for sex in male female; do
+            kmers={params.dir}${{sex}}_kmers.fasta
+            bam={params.dir}${{sex}}_kmers_vs_contigs.sorted.bam
+            # only the mapped kmers are counted, one alignment per kmer
+            if [[ {params.mode} == bwa-mem2 ]]; then
+                bwa-mem2 mem {params.options} -t {threads} {params.contigs} ${{kmers}} | samtools view -bh -F {params.flag} | samtools sort -o ${{bam}};
+            else
+                bwa aln {params.options} -t {threads} {params.contigs} ${{kmers}} > ${{kmers}}.sai;
+                bwa samse {params.contigs} ${{kmers}}.sai ${{kmers}} | samtools view -bh -F {params.flag} | samtools sort -o ${{bam}};
+                rm -f ${{kmers}}.sai;
+            fi
+            samtools index ${{bam}}
+            samtools coverage ${{bam}} > {params.dir}${{sex}}_kmers_vs_contigs.coverage.txt
+        done
+        python3 {ikiss_obj.snakemake_scripts}/sex_contigs.py --male-coverage {output.male_coverage} --female-coverage {output.female_coverage} --output {output.contigs_sex}
+        ) 1>{log.output} 2>{log.error}
+        """
+
 ############################ REPORT #######################################################
 # report contains dico_final now
 
@@ -1743,6 +1897,11 @@ rule report_ikiss:
         by_chrom_by_method = expand(rules.outliers_position.output.by_chrom, method=ikiss_obj.method) if 'MAPPING_KMERS' in ikiss_obj.tools_activated else [],
         plot_chromosomes = config['PARAMS']['MAPPING_KMERS'].get('PLOT_CHROMOSOMES', []),
         max_contigs = MAX_CONTIGS_REPORT,
+        sex_column = config['PARAMS']['SEX_DETECTION']['COLUMN'],
+        sex_male = config['PARAMS']['SEX_DETECTION']['MALE'],
+        sex_female = config['PARAMS']['SEX_DETECTION']['FEMALE'],
+        sex_min_freq = config['PARAMS']['SEX_DETECTION']['MIN_FREQ'],
+        sex_max_freq = config['PARAMS']['SEX_DETECTION']['MAX_FREQ'],
         # template to go further than the snmf plots of the report
         snmf_template = f"{ikiss_obj.snakemake_scripts}/report_template/snmf_manipulation.qmd",
         samples_file = samples_file,
@@ -1879,6 +2038,7 @@ rule ipynb_convert_qmd:
         cmd_pcadapt = f"quarto convert {output_dir}REPORT/QMD/pcadapt.ipynb" if 'PCADAPT' in ikiss_obj.tools_activated else "",
         cmd_lfmm = f"quarto convert {output_dir}REPORT/QMD/lfmm.ipynb" if 'LFMM' in ikiss_obj.tools_activated else "",
         cmd_snmf = f"quarto convert {output_dir}REPORT/QMD/snmf.ipynb" if 'SNMF' in ikiss_obj.tools_activated else "",
+        cmd_sex = f"quarto convert {output_dir}REPORT/QMD/sex.ipynb" if 'SEX_DETECTION' in ikiss_obj.tools_activated else "",
         #cmd_matrix = f"quarto convert {output_dir}REPORT/QMD/matrix_kmers.ipynb" if 'LFMM' not in ikiss_obj.tools_activated and 'PCADAPT' not in ikiss_obj.tools_activated else ""
     log:
         output=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.o",
@@ -1911,6 +2071,7 @@ rule ipynb_convert_qmd:
         {params.cmd_pcadapt}
         {params.cmd_lfmm}
         {params.cmd_snmf}
+        {params.cmd_sex}
         )1>{log.output} 2>{log.error}
         """
 #{params.cmd_matrix}

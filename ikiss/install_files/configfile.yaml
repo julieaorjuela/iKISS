@@ -17,6 +17,8 @@ WORKFLOW:
     ASSEMBLY_KMERS : true
     # intersect outliers position (directly kmers or contigs) and features in a gff
     INTERSECT : true
+    # sex linked kmers, from a sex column of the phenotype file (needs LFMM and ASSEMBLY_KMERS)
+    SEX_DETECTION : true
 
 
 PARAMS:
@@ -81,6 +83,17 @@ PARAMS:
         # if REF is not empty, ikiss maps contigs vs REF using bwamem2
         REF: 'DATA_DIR/DATATEST/ref/reference.fasta'
         MAPPING_OPTIONS : ""
+
+    SEX_DETECTION:
+        # column of PHENOTYPE_FILE holding the sex of the samples (DATATEST: the group column)
+        COLUMN : 'group'
+        # the two values of that column. LFMM tests it as a phenotype, so they must be numbers
+        MALE : 1
+        FEMALE : 2
+        # a male kmer is present in at least MIN_FREQ of the males and in at most MAX_FREQ of the
+        # females (and the other way round for a female kmer)
+        MIN_FREQ : 0.7
+        MAX_FREQ : 0.3
 
     # if REF and GFF are not empty, ikiss calculates how much kmers (if MAPPING_KMERS) or contigs (if ASSEMBLY_KMERS) are in FEATURE
     INTERSECT:

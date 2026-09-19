@@ -10,8 +10,10 @@ parser = argparse.ArgumentParser()
 parser.add_argument("-v", "--verbose", help="increase output verbosity", action="store_true")
 parser.add_argument("-p", "--phenotype_file", help="phenotype file with variables continuos", type=str)
 parser.add_argument("-o", "--output_file", help="output file", type=str)
+parser.add_argument("-e", "--exclude_column", help="column kept out of the PCA and added back next to the PCs (the sex column of SEX_DETECTION)", type=str, default="")
 
 args = parser.parse_args()
+exclude = [args.exclude_column] if args.exclude_column else []
 pheno = args.phenotype_file
 pheno = Path(pheno).resolve()
 name_pheno = PurePosixPath(pheno).stem
@@ -105,9 +107,14 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 texte = f"""\
 ## PCA using given variable in phenotype.txt file
 
-We remove accession_id column """
+We remove accession_id column, and the columns iKISS does not reduce (the sex column of
+SEX_DETECTION): they are added back next to the components, LFMM tests them as they are. """
 code = f"""\
-X = df.drop(['accession_id'], axis=1)
+exclude = {exclude}
+missing = [column for column in exclude if column not in df.columns]
+if missing:
+    raise ValueError(f"column(s) to keep out of the PCA absent from the phenotype file: {{missing}}")
+X = df.drop(['accession_id'] + exclude, axis=1)
 print(X.head())"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
@@ -200,6 +207,9 @@ modelPCA.fit(x)
 ## transform of x (matrice de zscores)
 df1 = pd.DataFrame(data=modelPCA.transform(x), columns=[f'Dim{{str(x+1)}}' for x in range(0, n_components)], index=df['accession_id']) 
 dfPCA=pd.DataFrame.reset_index(df1)
+# same rows, in the same order: the components were computed from this df
+for column in exclude:
+    dfPCA[column] = df[column].values
 dfPCA.head()"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
