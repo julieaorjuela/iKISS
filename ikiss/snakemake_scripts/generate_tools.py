@@ -59,7 +59,11 @@ nb['cells'].append(nbf.v4.new_code_cell(code_version))
 text = f"""
 ## Rulegraph
 
-![dag_file]({Path(snakemake.input.dag).name}){{.center}}
+```{{dot}}
+//| label: fig-rulegraph
+//| fig-cap: "Rules of the workflow"
+//| file: {Path(snakemake.input.dag).name}
+```
 
 ## Config file Parameters
 

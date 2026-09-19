@@ -432,11 +432,12 @@ rule mapping_kmers:
     params:
         dir = f"{output_dir}8.MAPPING_KMERS/",
         sai = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}.sai",
-        bam = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}.bam",
         options = config['PARAMS']['MAPPING_KMERS']['OPTIONS'],
         mode = config['PARAMS']['MAPPING_KMERS']['MODE'],
     output:
-        sortedbam = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_sorted.bam",
+        # only the stats is kept: the filtered bams are merged by samtools_merge
+        sortedbam = temp(f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_sorted.bam"),
+        bai = temp(f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_sorted.bam.bai"),
         stats = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_sorted.bam.stats",
     log:
         output = f"{output_dir}LOGS/8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_MAPPING.o",
@@ -463,15 +464,16 @@ rule mapping_kmers:
         tools_config["ENV-MODULES"]["SAMTOOLS"]
     shell:
         """
+        # piped into samtools sort: the unsorted bam is never written
         (cd {params.dir} 
         if [[ {params.mode} == bwa-mem2 ]]; then 
-             bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fasta} > {params.bam};
+             bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fasta} | samtools sort -o {output.sortedbam};
         fi
         if [[ {params.mode} == bwa-aln ]]; then
              bwa aln {params.options} -t {threads} {input.ref} {input.fasta} > {params.sai};
-             bwa samse -f {params.bam} {input.ref} {params.sai} {input.fasta};
+             bwa samse {input.ref} {params.sai} {input.fasta} | samtools sort -o {output.sortedbam};
+             rm -f {params.sai};
         fi
-        samtools sort {params.bam} -o {output.sortedbam}       
         samtools index {output.sortedbam}
         samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
         """
@@ -487,9 +489,9 @@ rule filter_bam:
         flag = config['PARAMS']['MAPPING_KMERS']['FILTER_FLAG'],
         qual = config['PARAMS']['MAPPING_KMERS']['FILTER_QUAL'],
         dir = f"{output_dir}8.MAPPING_KMERS/",
-        unmapped = temp(f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_F.bam"),
     output:
-        filterbam = f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.bam",
+        # merged by samtools_merge, then removed
+        filterbam = temp(f"{output_dir}8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.bam"),
     log:
         output = f"{output_dir}LOGS/8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.o",
         error = f"{output_dir}LOGS/8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.e",
@@ -514,9 +516,7 @@ rule filter_bam:
     shell:
         """
         (cd {params.dir}
-        samtools view -bh -F {params.flag} {input.sortedbam} > {params.unmapped}
-        samtools view -bh -q {params.qual} {params.unmapped} > {output.filterbam}
-        rm {params.unmapped}
+        samtools view -bh -F {params.flag} -q {params.qual} {input.sortedbam} > {output.filterbam}
         ) 1> {log.error} 2> {log.output}
         """
 
@@ -551,7 +551,8 @@ rule samtools_merge:
         dir = f"{output_dir}8.MAPPING_KMERS/"
     output:
         combined = f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_samtools_merge.bam",
-        stats = f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_samtools_merge.stats"
+        stats = f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_samtools_merge.stats",
+        bam_list = temp(f"{output_dir}10.MERGE_KMERPOSITION/bam_files.txt")
     log:
         output = f"{output_dir}LOGS/10.MERGE_KMERPOSITION/KMERPOSITION_SAMTOOLS_MERGE.o",
         error = f"{output_dir}LOGS/10.MERGE_KMERPOSITION/KMERPOSITION_SAMTOOLS_MERGE.e",
@@ -574,9 +575,8 @@ rule samtools_merge:
     shell:
         """
         (cd {params.dir} 
-        echo {input.list} > bam_files.txt 
-        sed -i 's/ /\\n/g' bam_files.txt
-        samtools merge -@ {threads} -b bam_files.txt {output.combined}
+        printf '%s\\n' {input.list} > {output.bam_list}
+        samtools merge -@ {threads} -b {output.bam_list} {output.combined}
         samtools flagstats -@ {threads} -O tsv {output.combined} > {output.stats}  ) 1> {log.error} 2> {log.output}
         """
 ###################################################################################"
@@ -812,7 +812,6 @@ rule mapping_kmers_outliers:
     params:
         dir = f"{output_dir}11.OUTLIERS_{{method}}_POSITION",
         sai = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}.sai",
-        bam = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}.bam",
         options = config['PARAMS']['MAPPING_KMERS']['OPTIONS'],
         mode = config['PARAMS']['MAPPING_KMERS']['MODE'],
     output:
@@ -842,15 +841,16 @@ rule mapping_kmers_outliers:
         tools_config["ENV-MODULES"]["SAMTOOLS"]
     shell:
         """
+        # piped into samtools sort: the unsorted bam is never written
         (cd {params.dir} 
         if [[ {params.mode} == bwa-mem2 ]]; then 
-             bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fasta} > {params.bam};
+             bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fasta} | samtools sort -o {output.sortedbam};
         fi
         if [[ {params.mode} == bwa-aln ]]; then
              bwa aln {params.options} -t {threads} {input.ref} {input.fasta} > {params.sai};
-             bwa samse -f {params.bam} {input.ref} {params.sai} {input.fasta};
+             bwa samse {input.ref} {params.sai} {input.fasta} | samtools sort -o {output.sortedbam};
+             rm -f {params.sai};
         fi
-        samtools sort {params.bam} -o {output.sortedbam}       
         samtools index {output.sortedbam}
         samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
         """
@@ -1461,8 +1461,6 @@ rule mapping_contigs:
         ref = get_ref
     params:
         dir = f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/",
-        sai = f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.sai",
-        bam = f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.bam",
         options = config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_OPTIONS'],
         mode = "bwa-mem2",
     output:
@@ -1493,9 +1491,9 @@ rule mapping_contigs:
         tools_config["ENV-MODULES"]["SAMTOOLS"]
     shell:
         """
+        # piped into samtools sort: the unsorted bam is never written
         (cd {params.dir} 
-        bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fasta} > {params.bam};             
-        samtools sort {params.bam} -o {output.sortedbam}       
+        bwa-mem2 mem {params.options} -t {threads} {input.ref} {input.fasta} | samtools sort -o {output.sortedbam};
         samtools index {output.sortedbam}
         samtools idxstats {output.sortedbam} > {output.sortedbam}.idxstats 
         samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
@@ -1759,6 +1757,8 @@ rule report_ikiss:
 
 #### QUARTO REPORT
 
+localrules: rule_graph
+
 rule rule_graph:
     """
     run dag on {rule}
@@ -1768,24 +1768,22 @@ rule rule_graph:
         #quarto_conf = f"{output_dir}REPORT/QMD/_quarto.yml",
         config = f"{output_dir}config_corrected.yaml"
     params:
-        tmp = f"{output_dir}REPORT/dag.tmp",
         cmd = ikiss_obj.string_to_dag
     output:
-        dag = f"{output_dir}REPORT/QMD/dag.png",
+        # .dot rendered by quarto itself (```{{dot}}``` block): no dot binary needed, and the
+        # graph ends up as a vector image in the html report
+        dag = f"{output_dir}REPORT/QMD/dag.dot",
     log:
         output = f"{output_dir}REPORT/LOGS/GRAPH.o",
         error = f"{output_dir}REPORT/LOGS/GRAPH.e"
     message:
         """
         making dag ...
-        {params.cmd} --configfile {input.config} > {params.tmp}
-        dot -Tpng {params.tmp} > {output.dag}
+        {params.cmd} --configfile {input.config} > {output.dag}
         """
     shell:
         """
-        ({params.cmd} --configfile {input.config} > {params.tmp}
-        dot -Tpng {params.tmp} > {output.dag}) 1>{log.output} 2>{log.error}
-        rm {params.tmp}
+        {params.cmd} --configfile {input.config} 1>{output.dag} 2>{log.error}
         """
 
 rule run_report_snakemake:
