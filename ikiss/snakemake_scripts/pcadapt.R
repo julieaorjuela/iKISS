@@ -90,22 +90,29 @@ pcadapt <- pcadapt(input = acp, K = nb_axes_pca)
 pcadapt_cw <- pcadapt(acp, K = nb_axes_pca, method = "componentwise")
 
 ########################## PLOTS ##############################
-fileplot <- str_replace(out, "_pvalues.csv", ".rplot.pdf")
+# one png per plot (the html report cannot show a pdf inline)
+plot_file <- function(suffix) str_replace(out, "_pvalues.csv", paste0("_", suffix, ".png"))
+save_plot <- function(suffix, expression) {
+    png(filename = plot_file(suffix), width = 2400, height = 1800, res = 300)
+    result <- expression()
+    # pcadapt plots are ggplot objects: they only draw when printed, and a device with nothing
+    # drawn writes no file at all
+    if (inherits(result, "ggplot") || inherits(result, "gg")) print(result)
+    dev.off()
+}
 if (plot) {
-    pdf(file=fileplot)
-    ### score plot
-    plot(pcadapt, option = "scores", i = 1, j = 2, pop = poplist.names)
+    ### projection of the samples onto PC1 and PC2
+    save_plot("scores", function() plot(pcadapt, option = "scores", i = 1, j = 2, pop = poplist.names))
     ### A Manhattan plot displays −log10 of the p-values.
-    plot(pcadapt , option = "manhattan", i=1, j=2)
+    save_plot("manhattan", function() plot(pcadapt, option = "manhattan", i = 1, j = 2))
     ### The user can also check the expected uniform distribution of the p-values using a Q-Q plot
-    plot(pcadapt, option = "qqplot", i=1, j=2)
+    save_plot("qqplot", function() plot(pcadapt, option = "qqplot", i = 1, j = 2))
     ### An histogram of p-values confirms that most of the p-values follow an uniform distribution.
     ### The excess of small p-values indicates the presence of outliers.
-    hist(pcadapt$pvalues, xlab = "p-values", main = NULL, breaks = 50, col = "orange")
+    save_plot("pvalues_hist", function() hist(pcadapt$pvalues, xlab = "p-values", main = NULL, breaks = 50, col = "orange"))
     ### The presence of outliers is also visible when plotting a histogram of the test statistic 𝐷𝑗.
-    plot(pcadapt, option = "stat.distribution")
-    plot(pcadapt_cw, option = "stat.distribution", K = nb_axes_pca)
-    dev.off()
+    save_plot("stat_distribution", function() plot(pcadapt, option = "stat.distribution"))
+    save_plot("stat_distribution_by_pc", function() plot(pcadapt_cw, option = "stat.distribution", K = nb_axes_pca))
 }
 
 ########################## PVALUES ##############################

@@ -99,10 +99,13 @@ write.geno(genotype, geno_file)
 
 snmf_kmer <- snmf(geno_file, K = kmin:kmax, CPU = threads, repetitions = repetitions, project = "new", entropy = T)
 # plot cross-entropy criterion for all runs in the snmf project
+# one png per plot (the html report cannot show a pdf inline)
+plot_file <- function(suffix) str_replace(out, ".geno", paste0(".snmf_", suffix, ".png"))
 if (plot) {
-    fileplot <- str_replace(out, ".geno", ".snmf.pdf")
-    pdf(file = fileplot)
+    png(filename = plot_file("cross_entropy"), width = 2400, height = 1800, res = 300)
     plot(snmf_kmer, pch = 16, cex = 1.2, col = "blue")
+    dev.off()
+    png(filename = plot_file("ancestry"), width = 3000, height = 1800, res = 300)
 }
 
 # Choose best run based on cross entropy
@@ -131,5 +134,5 @@ axis(1, at = 1:length(bp$order),
     cex.axis = 0.4)
 
 if (plot) {
-    dev.off()  # Close the PDF device if opened
+    dev.off()  # close the ancestry png
 }

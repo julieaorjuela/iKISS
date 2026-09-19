@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import nbformat as nbf
+import shutil
 from pathlib import Path, PurePosixPath
 from datetime import datetime
 
@@ -98,6 +99,24 @@ if "stats_contigs" in snakemake.input.keys():
             stats_contigs_pcadapt = ele
         elif 'LFMM' in ele:
             stats_contigs_lfmm = ele
+
+def embed_plots(plots_dir, pattern="*.png"):
+    """Copy the plots of a rule next to the qmd files and return the markdown embedding them.
+
+    Copying keeps everything quarto renders inside REPORT/QMD (it does not follow resources
+    outside the project directory) and makes the report self-contained."""
+    plots_dir = Path(plots_dir)
+    images = sorted(plots_dir.glob(pattern)) if plots_dir.is_dir() else []
+    if not images:
+        return "No plot was generated for this step (see NB_PLOTS in the config file).\n"
+    destination = Path(snakemake.params.book_dir_qmd) / "plots" / plots_dir.name
+    destination.mkdir(parents=True, exist_ok=True)
+    markdown = ""
+    for image in images:
+        shutil.copy(image, destination / image.name)
+        markdown += f"![{image.stem}](plots/{plots_dir.name}/{image.name}){{.center width=90%}}\n\n"
+    return markdown
+
 
 # variables from params
 kmer_module_file_list = list(snakemake.params.list_log_kmer_per_sample)
@@ -294,7 +313,6 @@ You can find here some statistical about features intersection of all kmers on t
 ##                             SNMF                                 ##
 #########################################################################
 if "SNMF" in snakemake.params.workflow_steps:
-    plots_snmf_path = plots_snmf.relative_to(Path(dir_jupyter).resolve().parent.parent)
     texte_snmf = f"""\
 # SNMF
 
@@ -304,7 +322,11 @@ iKISS uses [snmf](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snm
     texte_plot_snmf = f"""\
 ### Plots
 
-Explore the [6.SNMF]("../../../../../../{plots_snmf_path}) directory and check structure of your samples.
+Cross-entropy of the SNMF runs and ancestry proportions of the samples, on the segments drawn by iKISS.
+
+{embed_plots(plots_snmf, pattern="*/*.png")}
+
+The plots are also in `{plots_snmf}`, next to the snmf projects.
 
 If you want to improve SNMF plots, iKISS propose you a quarto [snmf notebook](https://forge.ird.fr/diade/iKISS/-/tree/master/ikiss/notebooks?ref_type=heads)
 
@@ -329,7 +351,6 @@ Follow the documentation using the snmf object created by iKISS with the `load.s
 #########################################################################
 
 if "PCADAPT" in snakemake.params.workflow_steps:
-    plots_pcadapt_path = plots_pcadapt.relative_to(Path(dir_jupyter).resolve().parent.parent)
     texte_pcadapt = f"""\
 # PCADAPT
 
@@ -360,7 +381,13 @@ df.style.format(thousands=" ", precision=2)
     texte_pcadapt_bis = f"""\
 
 ### Plots 
-Explore the [6.PCADAPT]("../../../../../../{plots_pcadapt_path}) directory and check projection onto PC1 and PC2, Manhattan Plot, Q-Q plot and also statistical distribution of pvalues.
+
+Projection onto PC1 and PC2, Manhattan plot, Q-Q plot and statistical distribution of the pvalues,
+on the segments drawn by iKISS (the pvalues are the ones of the segment, before the genome-wide correction).
+
+{embed_plots(plots_pcadapt)}
+
+The plots are also in `{plots_pcadapt}`.
     """
 
     ##################################### OUTLIERS PCADAPT  ######################################
@@ -510,8 +537,10 @@ df.style.format(thousands=" ", precision=2)
 #########################################################################
 
 if "LFMM" in snakemake.params.workflow_steps:
-    plots_lfmm_path = plots_lfmm.relative_to(Path(dir_jupyter).resolve().parent.parent)
-    phenotype_pca_html_path = phenotype_pca_html.relative_to(Path(dir_jupyter).resolve().parent.parent)
+    # copied next to the qmd files: quarto does not follow resources outside REPORT/QMD
+    phenotype_pca_html_path = phenotype_pca_html.name
+    if phenotype_pca_html.is_file():
+        shutil.copy(phenotype_pca_html, Path(snakemake.params.book_dir_qmd) / phenotype_pca_html_path)
     # selected,db, with mapping stats . LOGS/11.OUTLIERS_LFMM_POSITION/OUTLIERS_POSITION.e
     texte_lfmm = f"""\
 # LFMM 
@@ -542,7 +571,12 @@ df.style.format(thousands=" ", precision=2)
     texte_lfmm_bis = f"""\
 ### Plots 
 
-Explore the [6.LFMM]("../../../../../../{plots_lfmm_path}) directory and check Manhattan Plot and Q-Q plot.
+Manhattan plot and Q-Q plot of the segments drawn by iKISS (pvalues of the segment, before the
+genome-wide correction).
+
+{embed_plots(plots_lfmm)}
+
+The plots are also in `{plots_lfmm}`.
 
     """
 
@@ -554,7 +588,7 @@ Explore the [6.LFMM]("../../../../../../{plots_lfmm_path}) directory and check M
 
 PCA complexity reduction was done in phenotype data in the iKISS package. 
 
-Steps are described the [html phenotype report]("../../../../../../{phenotype_pca_html_path}) in the REPORT directory.
+Steps are described in the [html phenotype report]({phenotype_pca_html_path}).
 """
 
     ##################################### OUTLIERS LFMM  ######################################
