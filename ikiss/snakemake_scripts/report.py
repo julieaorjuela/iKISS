@@ -118,6 +118,22 @@ def embed_plots(plots_dir, pattern="*.png"):
     return markdown
 
 
+def fill_template(template, parameters, destination):
+    """Write a user template (manhattan, snmf) next to the qmd files, with the paths of the run
+    in place of the IKISS_PARAMETERS line, and return its name for the links of the report."""
+    with open(template) as handle:
+        txt = handle.read()
+    destination = Path(snakemake.params.book_dir_qmd) / destination
+    with open(destination, "w") as out:
+        out.write(txt.replace("IKISS_PARAMETERS", parameters))
+    return destination.name
+
+
+def files_by_method(paths):
+    """{method: file} from the files expanded over the methods by the Snakefile"""
+    return {method: str(path) for method in ("PCADAPT", "LFMM") for path in paths if method in str(path)}
+
+
 # variables from params
 kmer_module_file_list = list(snakemake.params.list_log_kmer_per_sample)
 rep_table2bed = snakemake.params.kmer_table_rep
@@ -323,6 +339,18 @@ if "SNMF" in snakemake.params.workflow_steps:
 iKISS uses [snmf](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html) [@snmf], from the LEA package [@lea], to analyze population genetic structure using directly variation from reads.
 
 """
+    # a template filled with the snmf projects of the run: the report shows the plots of the
+    # pipeline, this template is there to choose K and redraw the barplots
+    snmf_projects = sorted(str(project) for project in plots_snmf.glob("*_SNMF/kmer.snmfProject"))
+    snmf_parameters = f"""# the snmf projects of the run, one per kmer segment analysed by iKISS
+snmf_projects <- c({', '.join(f'"{project}"' for project in snmf_projects)})
+snmf_project <- snmf_projects[1]
+samples_file <- "{snakemake.params.samples_file}"
+k_min <- {snakemake.params.k_min}
+k_max <- {snakemake.params.k_max}
+best_k <- {snakemake.params.best_k}"""
+    snmf_template = fill_template(snakemake.params.snmf_template, snmf_parameters, "snmf_manipulation.qmd")
+
     texte_plot_snmf = f"""\
 ### Plots
 
@@ -332,10 +360,11 @@ Cross-entropy of the SNMF runs and ancestry proportions of the samples, on the s
 
 The plots are also in `{plots_snmf}`, next to the snmf projects.
 
-If you want to improve SNMF plots, iKISS propose you a quarto [snmf notebook](https://forge.ird.fr/diade/iKISS/-/tree/master/ikiss/notebooks?ref_type=heads)
-
-Follow the documentation using the snmf object created by iKISS with the `load.snmfProject` LEA R function and observe the structure of your populations using directly variations found in the reads (k-mers) 
-[LEA SNMF doc](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html)
+If you want to go further than these plots, iKISS wrote the quarto template
+[`{snmf_template}`]({snmf_template}) next to this report, with the paths of your run already filled
+in: it reloads the snmf object with the `load.snmfProject` LEA R function, so you can choose K and
+redraw the ancestry proportions of your populations from the variations found in the reads (k-mers).
+See the [LEA SNMF doc](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html).
 
     """
 
@@ -719,13 +748,13 @@ df.style.format(thousands=" ", precision=2)
     if "MAPPING_KMERS" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_position))
         nb['cells'].append(nbf.v4.new_code_cell(code_lfmm_position))
-        if "INTERSECT" in snakemake.input.keys():
+        if "INTERSECT" in snakemake.params.workflow_steps:
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_intersect_outliers))
             nb['cells'].append(nbf.v4.new_code_cell(code_lfmm_intersect_outliers))
     if "ASSEMBLY_KMERS" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_assembly))
         nb['cells'].append(nbf.v4.new_code_cell(code_lfmm_assembly))
-        if "INTERSECT" in snakemake.input.keys():
+        if "INTERSECT" in snakemake.params.workflow_steps:
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_intersect))
             nb['cells'].append(nbf.v4.new_code_cell(code_texte_lfmm_intersect))
 
@@ -737,6 +766,20 @@ df.style.format(thousands=" ", precision=2)
     nb = nbf.v4.new_notebook()
 
     options.append("    - lfmm.qmd")
+
+#########################################################################
+##                          MANHATTAN PLOTS                            ##
+#########################################################################
+
+if "MAPPING_KMERS" in snakemake.params.workflow_steps and snakemake.params.methods_steps:
+    manhattan_parameters = f"""positions_files = {files_by_method(snakemake.params.positions_by_method)}
+by_chrom_files = {files_by_method(snakemake.params.by_chrom_by_method)}
+# sequences of the reference to draw (PARAMS/MAPPING_KMERS/PLOT_CHROMOSOMES); empty: iKISS chooses
+plot_chromosomes = {list(snakemake.params.plot_chromosomes)}
+# how many sequences iKISS draws at most when plot_chromosomes is empty
+max_contigs = {snakemake.params.max_contigs}"""
+    fill_template(snakemake.params.manhattan_template, manhattan_parameters, "manhattan.qmd")
+    options.append("    - manhattan.qmd")
 
 ######### QUARTO YML #############
 

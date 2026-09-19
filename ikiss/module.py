@@ -175,6 +175,17 @@ class IKISS(SnakEcdysis):
         
         if self.config['WORKFLOW']['MAPPING_KMERS']:
             self.check_file_or_string(level1="PARAMS", level2="MAPPING_KMERS", level3="REF", mandatory=['MAPPING_KMERS'])
+            # chromosomes drawn in the manhattan plots of the report. an empty list (or a config
+            # file written before this parameter existed) means "let iKISS choose", see
+            # MAX_CONTIGS_REPORT. names absent from the reference are only warned about in the report
+            plot_chromosomes = self.config['PARAMS']['MAPPING_KMERS'].get('PLOT_CHROMOSOMES') or []
+            if not isinstance(plot_chromosomes, (list, tuple)):
+                raise TypeError(
+                    f"CONFIG FILE CHECKING ERROR :  PARAMS/MAPPING_KMERS/PLOT_CHROMOSOMES must be a list of sequence names (or an empty list) !! \n")
+            if not all(isinstance(name, str) for name in plot_chromosomes):
+                raise TypeError(
+                    f"CONFIG FILE CHECKING ERROR :  PARAMS/MAPPING_KMERS/PLOT_CHROMOSOMES must only contain sequence names, quote them if they look like numbers !! \n")
+            self.config['PARAMS']['MAPPING_KMERS']['PLOT_CHROMOSOMES'] = [str(name) for name in plot_chromosomes]
 
 
         # check if samples file is correct if KMERS_MODULE is activated

@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 from ikiss import IKISS, dico_tool
-from ikiss.global_variables import RANDOM_SEED
+from ikiss.global_variables import RANDOM_SEED, MAX_CONTIGS_REPORT
 import click
 
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
@@ -72,6 +72,9 @@ def output_final(wildcards):
     if 'SNMF' in ikiss_obj.diversity_method:
         dico_final.update({
             "method_diversity": expand(rules.merge_diversity_method.output.ok, diversity_method = ikiss_obj.diversity_method),
+            # read by report.py through params: declared here so that editing the template
+            # rebuilds the filled copy of REPORT/QMD
+            "snmf_template": f"{ikiss_obj.snakemake_scripts}/report_template/snmf_manipulation.qmd",
         })
     if 'PCADAPT' in ikiss_obj.method or 'LFMM' in ikiss_obj.method:
         dico_final.update({
@@ -82,6 +85,8 @@ def output_final(wildcards):
                 "outliers_and_mapping" : expand(rules.outliers_position.output.csv, method=ikiss_obj.method),
                 "stats" : expand(rules.outliers_position.output.stats, method=ikiss_obj.method),
                 "bam" : expand(rules.mapping_kmers_outliers.output.sortedbam, method=ikiss_obj.method),
+                "by_chrom" : expand(rules.outliers_position.output.by_chrom, method=ikiss_obj.method),
+                "manhattan_template": f"{ikiss_obj.snakemake_scripts}/report_template/manhattan.qmd",
             })
             if 'INTERSECT' in ikiss_obj.tools_activated:
                 dico_final.update({
@@ -1731,6 +1736,19 @@ rule report_ikiss:
         contig_size = config['PARAMS']['ASSEMBLY_KMERS']['FILTER_CONTIG_SIZE'] if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else "",
         ref = reference_file if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else "",
         phenotype_pca_html = rules.get_pca_from_phenotype.params.html if config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else "",
+        # manhattan plots of the outliers: a template filled with the paths of the run, written in
+        # REPORT/QMD so the user can change the chromosomes or the plot settings and render it again
+        manhattan_template = f"{ikiss_obj.snakemake_scripts}/report_template/manhattan.qmd",
+        positions_by_method = expand(rules.outliers_position.output.csv, method=ikiss_obj.method) if 'MAPPING_KMERS' in ikiss_obj.tools_activated else [],
+        by_chrom_by_method = expand(rules.outliers_position.output.by_chrom, method=ikiss_obj.method) if 'MAPPING_KMERS' in ikiss_obj.tools_activated else [],
+        plot_chromosomes = config['PARAMS']['MAPPING_KMERS'].get('PLOT_CHROMOSOMES', []),
+        max_contigs = MAX_CONTIGS_REPORT,
+        # template to go further than the snmf plots of the report
+        snmf_template = f"{ikiss_obj.snakemake_scripts}/report_template/snmf_manipulation.qmd",
+        samples_file = samples_file,
+        k_min = config['PARAMS']['SNMF']['K_MIN'],
+        k_max = config['PARAMS']['SNMF']['K_MAX'],
+        best_k = config['PARAMS']['SNMF']['BEST_K'],
     output:
         reads_ipynb = f"{output_dir}REPORT/reads.ipynb",
         kmers_info = f"{output_dir}REPORT/kmers_info.ipynb",

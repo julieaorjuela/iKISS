@@ -1,0 +1,209 @@
+---
+title: "iKISS — building a climatic phenotype file"
+format: html
+---
+
+This is a **pre-run** tool: it is not part of the iKISS workflow. It reads the coordinates of your
+samples, extracts the 19 WorldClim bioclimatic variables at these coordinates and writes a
+phenotype file ready to be used as `PARAMS/LFMM/PHENOTYPE_FILE` in the iKISS configuration file.
+
+Everything is done in R with [geodata](https://cran.r-project.org/package=geodata) and
+[terra](https://rspatial.github.io/terra/), both installed in the iKISS container, so you can render
+this document with
+
+``` bash
+apptainer exec apptainer.ikiss_tools.sif quarto render extract_clima.qmd
+```
+
+No PCA is done here: iKISS reduces the climatic variables itself when
+`PARAMS/LFMM/PHENOTYPE_PCA_ANALYSIS` is `true`.
+
+## Parameters
+
+```{r}
+#| label: parameters
+# tab separated file with one line per sample. the column names are looked up, not their position:
+#   accession_id : sample name, the same as in samples.txt and in the fastq file names
+#   latitude, longitude (lat / lon / long are also accepted), in decimal degrees
+coordinates_file <- "coordinates.txt"
+
+# phenotype file written for iKISS
+output_file <- "pheno.txt"
+
+# resolution of the WorldClim tiles in minutes of a degree: 10, 5, 2.5 or 0.5
+# (0.5 is about 1 km at the equator and is a large download)
+worldclim_resolution <- 2.5
+
+# where the WorldClim tiles are downloaded, they are reused on the next run
+worldclim_dir <- "worldclim"
+```
+
+```{r}
+#| label: libraries
+#| message: false
+library(geodata)
+library(terra)
+library(ggplot2)
+```
+
+## Coordinates
+
+```{r}
+#| label: coordinates
+coordinates <- read.delim(coordinates_file, sep = "\t", header = TRUE, check.names = FALSE)
+
+# columns looked up by name, whatever the case and the order
+column_named <- function(names_accepted) {
+    found <- which(tolower(names(coordinates)) %in% names_accepted)
+    if (length(found) == 0) {
+        stop(paste0(coordinates_file, " has no column named ", paste(names_accepted, collapse = " / "),
+                    ". Columns found: ", paste(names(coordinates), collapse = ", ")))
+    }
+    names(coordinates)[found[1]]
+}
+
+accession_column <- column_named(c("accession_id", "accession"))
+latitude_column <- column_named(c("latitude", "lat"))
+longitude_column <- column_named(c("longitude", "lon", "long"))
+
+# decimal comma of some spreadsheets
+as_decimal <- function(values) as.numeric(gsub(",", ".", as.character(values), fixed = TRUE))
+
+samples <- data.frame(accession_id = as.character(coordinates[[accession_column]]),
+                      latitude = as_decimal(coordinates[[latitude_column]]),
+                      longitude = as_decimal(coordinates[[longitude_column]]))
+cat(nrow(samples), "samples read from", coordinates_file, "\n")
+head(samples)
+```
+
+```{r}
+#| label: coordinates-missing
+no_coordinates <- samples$accession_id[is.na(samples$latitude) | is.na(samples$longitude)]
+if (length(no_coordinates) > 0) {
+    cat(length(no_coordinates), "samples have no usable coordinates and are dropped:\n")
+    cat(paste(no_coordinates, collapse = ", "), "\n")
+    samples <- samples[!samples$accession_id %in% no_coordinates, ]
+}
+```
+
+## WorldClim variables
+
+`worldclim_global` downloads the 19 bioclimatic layers once and reuses them afterwards. The
+temperatures are in °C and the precipitations in mm: `geodata` already scales them, unlike the
+`raster::getData` tiles where the temperatures were in °C × 10.
+
+```{r}
+#| label: worldclim
+#| message: false
+dir.create(worldclim_dir, showWarnings = FALSE, recursive = TRUE)
+climate_layers <- worldclim_global(var = "bio", res = worldclim_resolution, path = worldclim_dir)
+
+names(climate_layers) <- c("b1.Annual_Mean_Temp", "b2.Mean_Diurnal_Range", "b3.Isothermality",
+                           "b4.Temp_Seasonality", "b5.Max_Temp_of_Warmest_Month",
+                           "b6.Min_Temp_of_Coldest_Month", "b7.Temp_Annual_Range",
+                           "b8.Mean_Temp_of_Wettest_Quarter", "b9.Mean_Temp_of_Driest_Quarter",
+                           "b10.Mean_Temp_of_Warmest_Quarter", "b11.Mean_Temp_of_Coldest_Quarter",
+                           "b12.Annual_Precipitation", "b13.Precipitation_of_Wettest_Month",
+                           "b14.Precipitation_of_Driest_Month", "b15.Precipitation_Seasonality",
+                           "b16.Precipitation_of_Wettest_Quarter",
+                           "b17.Precipitation_of_Driest_Quarter",
+                           "b18.Precipitation_of_Warmest_Quarter",
+                           "b19.Precipitation_of_Coldest_Quarter")
+climate_layers
+```
+
+```{r}
+#| label: extract
+# terra wants the points as longitude, latitude (x, y)
+points <- vect(samples[, c("longitude", "latitude")], geom = c("longitude", "latitude"),
+               crs = crs(climate_layers))
+extracted <- extract(climate_layers, points, ID = FALSE)
+climate <- cbind(samples, extracted)
+dim(climate)
+head(climate)
+```
+
+## Samples without climatic data
+
+A sample falling in the sea, on a lake or outside the WorldClim coverage gets `NA` for every
+variable. They are listed here and dropped: LFMM cannot use a phenotype with missing values. Their
+coordinates are usually the ones to check first (latitude and longitude swapped, wrong sign).
+
+```{r}
+#| label: missing
+variables <- names(climate_layers)
+incomplete <- climate[!complete.cases(climate[, variables]), ]
+if (nrow(incomplete) > 0) {
+    cat(nrow(incomplete), "samples have no climatic data and are dropped:\n")
+    print(incomplete[, c("accession_id", "latitude", "longitude")], row.names = FALSE)
+} else {
+    cat("every sample has climatic data\n")
+}
+climate <- climate[complete.cases(climate[, variables]), ]
+cat(nrow(climate), "samples kept\n")
+```
+
+## Correlation between the variables
+
+The bioclimatic variables are strongly correlated with each other, which is why iKISS runs a PCA on
+them before LFMM.
+
+```{r}
+#| label: correlation
+#| fig-width: 10
+#| fig-height: 9
+correlation <- cor(climate[, variables], use = "complete.obs")
+# long format for ggplot, keeping the order of the variables
+correlation_long <- as.data.frame(as.table(correlation))
+names(correlation_long) <- c("variable_x", "variable_y", "correlation")
+correlation_long$variable_x <- factor(correlation_long$variable_x, levels = variables)
+correlation_long$variable_y <- factor(correlation_long$variable_y, levels = rev(variables))
+
+ggplot(correlation_long, aes(x = variable_x, y = variable_y, fill = correlation)) +
+    geom_tile(colour = "white") +
+    geom_text(aes(label = sprintf("%.1f", correlation)), size = 2) +
+    scale_fill_gradient2(low = "#2166ac", mid = "white", high = "#b2182b", midpoint = 0,
+                         limits = c(-1, 1)) +
+    labs(x = NULL, y = NULL, title = "Pearson correlation of the bioclimatic variables") +
+    theme_minimal() +
+    theme(axis.text.x = element_text(angle = 90, hjust = 1, size = 7),
+          axis.text.y = element_text(size = 7))
+```
+
+## Distribution of the variables
+
+```{r}
+#| label: distributions
+#| fig-width: 10
+#| fig-height: 10
+distributions <- stack(climate[, variables])
+names(distributions) <- c("value", "variable")
+ggplot(distributions, aes(x = value)) +
+    geom_histogram(bins = 30, fill = "steelblue") +
+    facet_wrap(~ variable, scales = "free", ncol = 4) +
+    labs(x = NULL, y = "samples") +
+    theme_minimal() +
+    theme(strip.text = element_text(size = 6))
+```
+
+## Phenotype file for iKISS
+
+`accession_id` first, then one column per variable, tab separated: the format iKISS expects for
+`PHENOTYPE_FILE`. The coordinates are kept out of it, they are not a phenotype.
+
+```{r}
+#| label: write
+phenotype <- climate[, c("accession_id", variables)]
+write.table(phenotype, output_file, sep = "\t", quote = FALSE, row.names = FALSE)
+cat("written:", normalizePath(output_file), "\n")
+cat(nrow(phenotype), "samples and", length(variables), "variables\n")
+```
+
+The sample names of this file must be exactly the ones of `samples.txt` and of the fastq files:
+iKISS stops if they differ. Drop from `samples.txt` (and from the fastq directory) the samples that
+were dropped above, or give them coordinates.
+
+```{r}
+#| label: check
+head(phenotype[, 1:6])
+```

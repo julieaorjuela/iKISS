@@ -70,6 +70,9 @@ PARAMS:
         # by default bam is filtered with FLAG and QUALITY parametters
         FILTER_FLAG : 4
         FILTER_QUAL : 10
+        # chromosomes/contigs drawn in the manhattan plots of the report, as named in the reference.
+        # empty list: all the sequences of the reference if it has 100 or less, otherwise the 100 longest
+        PLOT_CHROMOSOMES : []
 
     ASSEMBLY_KMERS:
         OVERLAP_SIZE : 15

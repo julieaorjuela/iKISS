@@ -1,0 +1,132 @@
+# Manhattan plots
+
+Position of the outlier k-mers along the reference, one plot per phenotype (LFMM) and per principal
+component (PCADAPT). Only the outliers that could be mapped and that pass the `FILTER_FLAG` /
+`FILTER_QUAL` filters of `PARAMS/MAPPING_KMERS` are drawn, at the leftmost position of their
+alignment. The p-values are the raw ones: every k-mer drawn here was already selected as an outlier
+by the genome-wide correction of `merge_method`, so there is no significance threshold to show.
+
+This page is a template. It stays in `REPORT/QMD/manhattan.qmd` next to the data it reads, so you
+can change the parameters of the first cell (the chromosomes, the figure size, the colours) and
+render it again with `quarto render manhattan.qmd`.
+
+```{python}
+#| label: parameters
+# ---------------------------------------------------------------------------------------------
+#  parameters filled by iKISS from the configuration file of the run
+# ---------------------------------------------------------------------------------------------
+IKISS_PARAMETERS
+
+# ---------------------------------------------------------------------------------------------
+#  plot settings, change them freely
+# ---------------------------------------------------------------------------------------------
+figure_size = (14, 4)
+point_size = 4
+colours = ["#1f4e79", "#e07b39"]
+```
+
+```{python}
+#| label: setup
+import re
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from IPython.display import Markdown, display
+
+# columns of outliers_with_position.csv that are not a p-value
+METADATA_COLUMNS = ("sequence", "bedname", "segment_nb", "kmer_number", "PC",
+                    "mapped", "chrom", "start", "end", "strand", "mapq", "pass_filters")
+
+
+def pvalue_columns(outliers):
+    """p-value columns to plot: the phenotypes for LFMM, the global and the componentwise
+    p-values for PCADAPT."""
+    return [column for column in outliers.columns if column not in METADATA_COLUMNS]
+
+
+def natural_key(name):
+    """chr2 before chr10"""
+    return [int(part) if part.isdigit() else part.lower() for part in re.split(r"(\d+)", str(name))]
+
+
+def chromosomes_to_plot(by_chrom_file):
+    """sequences of the reference to draw, their lengths and the notes to show in the report"""
+    # written by outliers_and_position.py from the bam header, longest sequence first
+    sequences = pd.read_csv(by_chrom_file, sep="\t")
+    notes = []
+    selected = []
+    if plot_chromosomes:
+        known = set(sequences["chrom"].astype(str))
+        selected = [name for name in plot_chromosomes if name in known]
+        missing = [name for name in plot_chromosomes if name not in known]
+        if missing:
+            notes.append(f"{len(missing)} name(s) of `PLOT_CHROMOSOMES` are absent from the "
+                         f"reference and were ignored: {', '.join(missing)}.")
+        if not selected:
+            notes.append("None of the `PLOT_CHROMOSOMES` names was found in the reference, "
+                         "the whole reference is drawn instead.")
+    if not selected:
+        if len(sequences) <= max_contigs:
+            selected = sorted(sequences["chrom"].astype(str), key=natural_key)
+        else:
+            # the bam header order is the order of the reference, keep the longest sequences
+            selected = sorted(sequences["chrom"].astype(str).head(max_contigs), key=natural_key)
+            notes.append(f"The reference has {len(sequences)} sequences: only the {max_contigs} "
+                         f"longest are drawn. Use `PARAMS/MAPPING_KMERS/PLOT_CHROMOSOMES` to "
+                         f"choose the sequences yourself.")
+    lengths = sequences.set_index(sequences["chrom"].astype(str))["length"]
+    return selected, lengths, notes
+
+
+def manhattan(outliers, column, selected, lengths, title):
+    """one manhattan plot of -log10(p-value) of `column` along the selected sequences"""
+    data = outliers.loc[outliers[column].notna(), ["chrom", "start", column]].copy()
+    if data.empty:
+        display(Markdown(f"*No outlier with a p-value for {column}.*"))
+        return
+    offsets = {}
+    ticks = {}
+    origin = 0
+    for chrom in selected:
+        offsets[chrom] = origin
+        ticks[chrom] = origin + lengths[chrom] / 2
+        origin += lengths[chrom]
+    data["x"] = data["start"] + data["chrom"].map(offsets)
+    # a p-value of 0 (underflow of the test) would give an infinite -log10
+    data["y"] = -np.log10(data[column].clip(lower=np.finfo(float).tiny))
+
+    figure, axes = plt.subplots(figsize=figure_size)
+    for rank, chrom in enumerate(selected):
+        points = data[data["chrom"] == chrom]
+        if points.empty:
+            continue
+        axes.scatter(points["x"], points["y"], s=point_size, linewidths=0,
+                     color=colours[rank % len(colours)], rasterized=True)
+    axes.set_xlim(0, origin)
+    axes.set_xticks([ticks[chrom] for chrom in selected])
+    axes.set_xticklabels(selected, rotation=90 if len(selected) > 1 else 0,
+                         fontsize=6 if len(selected) > 20 else 8)
+    axes.set_xlabel("position on the reference")
+    axes.set_ylabel("-log10(p-value)")
+    axes.set_title(title)
+    axes.spines[["top", "right"]].set_visible(False)
+    plt.tight_layout()
+    plt.show()
+```
+
+```{python}
+#| label: plots
+for method, positions_file in positions_files.items():
+    display(Markdown(f"## {method}"))
+    selected, lengths, notes = chromosomes_to_plot(by_chrom_files[method])
+    outliers = pd.read_csv(positions_file, sep="\t")
+    mapped = outliers[outliers["pass_filters"] & outliers["chrom"].astype(str).isin(selected)]
+    display(Markdown(
+        f"{len(mapped):,} of the {len(outliers):,} {method} outliers are drawn, "
+        f"on {len(selected)} sequence(s) of the reference."))
+    for note in notes:
+        display(Markdown(f"**Note:** {note}"))
+    for column in pvalue_columns(outliers):
+        manhattan(mapped, column, selected, lengths, f"{method} — {column}")
+```

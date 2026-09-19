@@ -1,0 +1,121 @@
+---
+title: "iKISS — exploring the sNMF results"
+format: html
+execute:
+  # safety net: nothing is run when this file is rendered with the iKISS report. Remove these two
+  # lines (or run the cells one by one in RStudio / VS Code) once you have set the parameters.
+  eval: false
+---
+
+This template was written by iKISS at the end of the run, with the paths of *your* sNMF projects.
+It is a starting point to go further than the report: choose the number of ancestral populations
+$K$, order and colour the samples, export the figures you need.
+
+The sNMF projects were computed by the `snmf` rule of iKISS, on the k-mer segments drawn with the
+seed of the run, and can be reloaded with `LEA::load.snmfProject` without recomputing anything
+([LEA sNMF documentation](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html)).
+
+## Parameters filled by iKISS
+
+```{r}
+#| label: parameters
+IKISS_PARAMETERS
+```
+
+## Libraries
+
+```{r}
+#| label: libraries
+library(LEA)
+library(ggplot2)
+library(tidyr)
+library(gridExtra)
+library(viridis)
+```
+
+## Samples
+
+```{r}
+#| label: samples
+samples <- read.csv(samples_file, sep = "\t")
+head(samples)
+dim(samples)
+```
+
+## The sNMF project
+
+```{r}
+#| label: project
+snmf_kmers <- load.snmfProject(snmf_project)
+summary(snmf_kmers)
+```
+
+Cross-entropy of every run: the $K$ where the curve flattens is the number of ancestral populations
+supported by the data.
+
+```{r}
+#| label: cross-entropy
+plot(snmf_kmers, pch = 16, cex = 1.2, col = "blue")
+```
+
+## Ancestry proportions for one K
+
+```{r}
+#| label: barplot-function
+ancestry_barplot <- function(k) {
+    # best run of this K, the one with the lowest cross-entropy
+    best_run <- which.min(cross.entropy(snmf_kmers, K = k))
+    proportions <- as.data.frame(Q(snmf_kmers, K = k, run = best_run))
+    # the rows of the Q matrix are in the order of the .fam file, which is the order of samples_file
+    proportions$Label <- samples$accession_id
+    proportions$prior <- factor(samples$group)
+
+    proportions <- pivot_longer(proportions, cols = paste0("V", seq_len(k)),
+                               names_to = "ancestry", values_to = "proportion")
+    # order the samples by their group, then by their main ancestry
+    proportions$Label <- factor(proportions$Label,
+                                levels = unique(proportions$Label[order(proportions$prior)]))
+
+    ggplot(proportions) +
+        geom_col(aes(x = Label, y = proportion, fill = ancestry),
+                 position = position_stack(), width = 0.95, linewidth = 0) +
+        scale_fill_viridis_d(end = .9) +
+        scale_x_discrete(expand = c(0, 0)) +
+        scale_y_continuous(expand = c(0, 0)) +
+        xlab("") +
+        ylab(paste("K =", k)) +
+        theme_minimal() +
+        theme(axis.text.x = element_text(angle = 90, size = 5, hjust = 1),
+              axis.text.y = element_text(size = 5),
+              axis.title.y = element_text(size = 8),
+              legend.text = element_text(size = 8),
+              legend.title = element_text(size = 8),
+              legend.key.size = unit(3, "mm"))
+}
+```
+
+```{r}
+#| label: barplot-best-k
+ancestry_barplot(best_k)
+```
+
+## Ancestry proportions for every K of the run
+
+```{r}
+#| label: barplot-all-k
+#| fig-height: 12
+figures <- lapply(seq(k_min, k_max), ancestry_barplot)
+do.call(grid.arrange, c(figures, ncol = 1))
+```
+
+```{r}
+#| label: save
+#| eval: false
+ggsave("snmf_ancestry.pdf", ancestry_barplot(best_k), width = 40, height = 10, units = "cm")
+```
+
+## The other segments
+
+iKISS ran sNMF on several k-mer segments (`PARAMS/SNMF/NB_PLOTS`). Set `snmf_project` to any of
+the projects listed in the first cell to redo the analysis on another segment, and check that the
+structure you see does not depend on the segment.

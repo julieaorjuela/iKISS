@@ -16,6 +16,10 @@ APPTAINER_URL_FILES = [('https://itrop.ird.fr/ikiss_utilities/apptainer.ikiss_to
 
 DATATEST_URL_FILES = ("https://itrop.ird.fr/ikiss_utilities/DATATEST.zip", "DATATEST.zip")
 
+# a reference with more sequences than this is not fully drawn in the report manhattan plots:
+# only the MAX_CONTIGS_REPORT longest sequences are shown (see PARAMS/MAPPING_KMERS/PLOT_CHROMOSOMES)
+MAX_CONTIGS_REPORT = 100
+
 # seed shared by every random draw of the workflow (split of k-mers into segments,
 # segments plotted by PCADAPT/LFMM and analysed by SNMF): same data -> same segments
 RANDOM_SEED = 42
