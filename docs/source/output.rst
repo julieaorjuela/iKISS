@@ -90,69 +90,79 @@ This is a overwiew of iKISS output directory:
       ├── merged_PCADAPT_outliers.csv
       └── merged_PCADAPT_pvalues.csv
       8.MAPPING_KMERS
-      ├── bam_files.txt
-      ├── output_file.0_vs_reference.bam
-      ├── output_file.0_vs_reference_FMQ.bam
-      ├── output_file.0_vs_reference.sai
-      ├── output_file.0_vs_reference_sorted.bam
-      ├── output_file.0_vs_reference_sorted.bam.bai
-      ├── output_file.0_vs_reference_sorted.bam.idxstats
-      ├── output_file.0_vs_reference_sorted.bam.stats
-      ...
-      9.KMERPOSITION
-      ├── output_file.0_vs_reference_KMERPOSITION.txt
-      ├── output_file.1_vs_reference_KMERPOSITION.txt
-      ├── output_file.2_vs_reference_KMERPOSITION.txt
-      ├── output_file.3_vs_reference_KMERPOSITION.txt
-      └── output_file.4_vs_reference_KMERPOSITION.txt
-      10.MERGE_KMERPOSITION
-      ├── kmer_position_merged.txt
-      └── kmer_position_samtools_merge.bam
-      11.OUTLIERS_LFMM_POSITION
-      └── outliers_with_position.csv
-      11.OUTLIERS_PCADAPT_POSITION
-      └── outliers_with_position.csv
-      12.ASSEMBLY_OUTLIERS_LFMM
-      ├── contigs_LFMM_vs_reference.bam
+      └── output_file.0_vs_reference_sorted.bam.stats
+      9.MERGE_BAM
+      ├── kmer_position_samtools_merge.bam
+      └── kmer_position_samtools_merge.stats
+      10.OUTLIERS_LFMM_POSITION
+      ├── LFMM_vs_reference_sorted.bam
+      ├── LFMM_vs_reference_sorted.bam.bai
+      ├── LFMM_vs_reference_sorted.bam.stats
+      ├── outliers_by_chrom.tsv
+      ├── outliers_with_position.csv
+      └── stats.txt
+      10.OUTLIERS_PCADAPT_POSITION
+      └── ...
+      11.ASSEMBLY_OUTLIERS_LFMM
       ├── contigs_LFMM_vs_reference.sorted.bam
       ├── contigs_LFMM_vs_reference.sorted.bam.bai
       ├── contigs_LFMM_vs_reference.sorted.bam.idxstats
       ├── contigs_LFMM_vs_reference.sorted.bam.stats
       ├── outliers_LFMM_mergetags.csv
       └── outliers_LFMM_mergetags.fasta
-      12.ASSEMBLY_OUTLIERS_PCADAPT
-      ├── contigs_PCADAPT_vs_reference.bam
-      ├── contigs_PCADAPT_vs_reference.sorted.bam
-      ├── contigs_PCADAPT_vs_reference.sorted.bam.bai
-      ├── contigs_PCADAPT_vs_reference.sorted.bam.idxstats
-      ├── contigs_PCADAPT_vs_reference.sorted.bam.stats
-      ├── outliers_PCADAPT_mergetags.csv
-      └── outliers_PCADAPT_mergetags.fasta
-      13.GFF_FEATURES
+      11.ASSEMBLY_OUTLIERS_PCADAPT
+      └── ...
+      12.GFF_FEATURES
       └── extracted.gff
-      14.CONTIGS_INTERSECT_LFMM
-      └── contigs_intersect_annotation.bed
-      14.CONTIGS_INTERSECT_PCADAPT
-      └── contigs_intersect_annotation.bed
-      14.KMERS_INTERSECT
+      13.CONTIGS_INTERSECT_LFMM
+      └── LFMM_contigs_intersect_annotation.bed
+      13.CONTIGS_INTERSECT_PCADAPT
+      └── PCADAPT_contigs_intersect_annotation.bed
+      13.KMERS_INTERSECT
       └── kmers_bedtools_intersect_annotation.bed
-      15.STATS_INTERSECT
-       ├── ALLKMERS_INTERSECT
-       │   └── intersect_stats
-       │       ├── nb_feature_by_chr.csv
-       │       ├── nb_feature_by_gene.csv
-       │       └── nb_feature_by_gene_filter.csv
-       ├── CONTIGS_LFMM_INTERSECT
-       ├── CONTIGS_PCADAPT_INTERSECT
-       ├── OUTLIERS_LFMM_INTERSECT
-       └── OUTLIERS_PCADAPT_INTERSECT
-     16.KMERS_IN_GENES_MATRIX
-       ├── global_presence_absence_matrix.txt
-       ├── kmers_into_feature.fasta
-     17.MATRIX_AND_ANNOTATION
-       ├── annotations_and_binary_matrix_info.csv
-       ├── occurrences_by_group.csv
-       └── occurrences_by_sample.csv
+      13.KMERS_INTERSECT_LFMM
+      └── LFMM_kmers_intersect_annotation.bed
+      13.KMERS_INTERSECT_PCADAPT
+      └── PCADAPT_kmers_intersect_annotation.bed
+      14.STATS_INTERSECT
+      ├── ALLKMERS_INTERSECT
+      │   └── intersect_stats
+      │       ├── nb_feature_by_chr.csv
+      │       ├── nb_feature_by_gene.csv
+      │       └── nb_feature_by_gene_filter.csv
+      ├── CONTIGS_LFMM_INTERSECT
+      ├── CONTIGS_PCADAPT_INTERSECT
+      ├── OUTLIERS_LFMM_INTERSECT
+      └── OUTLIERS_PCADAPT_INTERSECT
+      15.KMERS_IN_GENES_MATRIX          # global mode only
+      ├── global_presence_absence_matrix.txt
+      └── kmers_into_feature.fasta
+      16.MATRIX_AND_ANNOTATION          # global mode only
+      ├── annotations_and_binary_matrix_info.csv
+      ├── occurrences_by_group.csv
+      └── occurrences_by_sample.csv
+      17.SEX_DETECTION                  # if SEX_DETECTION
+      ├── contigs_sex_kmers.tsv
+      ├── female_kmers.fasta
+      ├── female_kmers_vs_contigs.coverage.txt
+      ├── female_kmers_vs_contigs.sorted.bam
+      ├── male_kmers.fasta
+      ├── male_kmers_vs_contigs.coverage.txt
+      ├── male_kmers_vs_contigs.sorted.bam
+      └── sex_kmers.tsv
+      18.GENOME_OFFSET                  # if GENOME_OFFSET
+      ├── genome_offset_all_models.tsv
+      └── CanESM5_ssp585
+          ├── accessions_kept.tsv
+          ├── accessions_removed.tsv
+          ├── climate_variables.tsv
+          ├── genome_offset.tsv
+          ├── offset.png
+          ├── offset_map.png
+          ├── pca_past_vs_future.png
+          ├── pca_reference_vs_future.png
+          ├── pca_reference_vs_past.png
+          └── pca_variance.png
       REF
       ├── reference2.fasta
       ├── reference2.fasta.0123
@@ -167,14 +177,32 @@ This is a overwiew of iKISS output directory:
       ├── reference.fasta.pac
       └── reference.fasta.sa
       REPORT
-      ├── iKISS_report.csv
-      ├── iKISS_report.html
-      ├── iKISS_report.ipynb
-      ├── PCA_from_phenotype.html
-      └── PCA_from_phenotype.ipynb
+      ├── ikiss_report_qmd.html          # link to QMD/ikiss_report/index.html
+      ├── *.ipynb                        # the pages of the report, before quarto
+      └── QMD
+          ├── manhattan.qmd              # the manhattan page, to render again
+          ├── snmf_manipulation.qmd      # template to go further with snmf
+          ├── plots/                      # the plots shown in the report
+          └── ikiss_report
+              └── index.html             # the report
       BENCHMARK
       LOGS
 
 
 .. note::
-    We recommended to remove 1.KMER_GWAS repertory after analysis.
+    We recommended to remove 1.KMERS_MODULE repertory after analysis: it holds the kmers of every
+    sample, and the workflow does not need them any more once ``2.KMERS_TABLE`` is written.
+
+.. note::
+    The numbered directories are the steps of the workflow, in order; the ones written depend on
+    the modules you activated. Intermediate files are not kept: the per-bed alignments of
+    ``8.MAPPING_KMERS`` are removed once they are merged, and only their statistics stay.
+
+The report
+----------
+
+``REPORT/QMD/ikiss_report/index.html`` is the report of the run: the reads, the kmers, one page
+per activated module, the manhattan plots of the outliers mapped on the reference, the workflow
+graph and the versions of the tools. It is a `quarto <https://quarto.org/>`_ book, and its source
+stays next to it in ``REPORT/QMD``, so any page can be edited and rendered again with
+``quarto render``.

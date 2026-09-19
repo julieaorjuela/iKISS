@@ -24,18 +24,30 @@ Launch suggested command line done by iKISS, in local or cluster:
     In i-Trop cluster, run iKISS using ONLY a node, data has to be in "/scratch" of chosen node. Use `nodelist : nodeX` parameter inside of config.yaml file.
 
 
-* If you are on your local computer, you can pass `-t` params to parallelize in the local machine.
+* On your local computer, the number of cores used by iKISS is given by `--cores`.
 
 .. code-block:: bash
 
-   ikiss run_local --help
-   ikiss run_local -t 8 -c TEST/data_test_config.yaml --apptainer-args "--bind $HOME"
+   ikiss run -c TEST/data_test_config.yaml --cores 8 --apptainer-args "--bind $HOME"
 
 .. note::
 
-    In local mode, its possible to allocate threads to some rules using `--set-threads` snakemake argument such as
+    Whether iKISS runs locally or on a cluster comes from the `executor` of the profile
+    (`ikiss edit_profile`), not from the command line.
+
+.. note::
+
+    It is also possible to allocate threads to some rules using the `--set-threads` snakemake
+    argument, such as
 
     .. code-block:: bash
 
-        ikiss run_local -t 8 -c TEST/data_test_config.yaml --set-threads kmers_gwas_per_sample=4 mapping_kmers=2 filter_bam=2 kmer_position_from_bam=4 pcadapt=2 extract_kmers_from_bed=2
+        ikiss run -c TEST/data_test_config.yaml --cores 8 --set-threads kmers_gwas_per_sample=4 mapping_kmers=2 filter_bam=2 pcadapt=2 lfmm=2 extract_kmers_from_bed=2
+
+.. warning::
+
+    Every rule runs inside the container, and the container only sees the directories that are
+    bound to it. Bind the directory of your data **and** the one where iKISS is installed, for
+    example `--apptainer-args "--bind /data,/home"`, otherwise a rule can fail on a file that does
+    exist on the machine.
 

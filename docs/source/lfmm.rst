@@ -13,6 +13,7 @@ LFMM is used by iKISS for testing correlations between kmers and environmental d
          PHENOTYPE_PCA_ANALYSIS : false
          CORRECTION: 'BH'
          ALPHA : 0.05
+         NB_PLOTS : 2
 
 +---------------------------+---------------------------------------------------------------------------------------------------------------------+
 | Parameter                 | Description                                                                                                         |
@@ -28,6 +29,21 @@ LFMM is used by iKISS for testing correlations between kmers and environmental d
 +---------------------------+---------------------------------------------------------------------------------------------------------------------+
 |   ALPHA                   | modify the alpha cutoff for outlier detection                                                                       |
 +---------------------------+---------------------------------------------------------------------------------------------------------------------+
+|   NB_PLOTS                | number of kmer segments for which iKISS writes the LFMM plots. The segments are drawn with the seed of the          |
+|                           | workflow, so two runs on the same data plot the same ones.                                                          |
++---------------------------+---------------------------------------------------------------------------------------------------------------------+
+
+.. note::
+
+    LFMM writes the pvalues of every kmer, segment by segment. The outliers are then selected by
+    the `merge_method` rule with **one** correction over all the kmers of the run (not segment by
+    segment), on each phenotype column: a kmer is an outlier if it is significant for at least one
+    of them. Results are in ``7.MERGED_LFMM``.
+
+.. note::
+
+    If **SEX_DETECTION** is activated, the sex column of the phenotype file is kept out of the
+    phenotype PCA and added back next to the components, so LFMM tests it as it is.
 
 
 Here, a example of a phenotype file with climate variables

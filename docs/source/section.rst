@@ -55,6 +55,11 @@ In WORKFLOW section, several modes can be launched:
 | **INTERSECT**        | Optionally calculates how many kmers (if MAPPING_KMERS is activated) or contigs (if ASSEMBLY_KMERS is activated) are found  |
 |                      | in FEATURES (gene by default).                                                                                              |
 +----------------------+-----------------------------------------------------------------------------------------------------------------------------+
+| **SEX_DETECTION**    | Optionally selects the kmers carried by one sex only, from a sex column of the phenotype file, and the contigs that carry   |
+|                      | them. Needs LFMM and ASSEMBLY_KMERS.                                                                                        |
++----------------------+-----------------------------------------------------------------------------------------------------------------------------+
+| **GENOME_OFFSET**    | Optionally computes the genomic offset of every sample between a reference and a future climate. Needs LFMM.                |
++----------------------+-----------------------------------------------------------------------------------------------------------------------------+
 
 .. note::
 
@@ -82,6 +87,10 @@ In WORKFLOW section, several modes can be launched:
         ASSEMBLY_KMERS : true
         # intersect outliers position (directly kmers or contigs) and features in a gff
         INTERSECT : true
+        # sex linked kmers, from a sex column of the phenotype file (needs LFMM and ASSEMBLY_KMERS)
+        SEX_DETECTION : true
+        # genomic offset of the samples between a reference and a future climate (needs LFMM)
+        GENOME_OFFSET : true
 
 
 Params section

@@ -66,3 +66,18 @@ In this file you can parameter cluster or local resources (RAM, cpu ...)
 .. note::
 
     iKISS copies his provided `config.yaml` file into your home "/home/$USER/.config/ikiss-snake8/config.yaml".
+
+
+.. warning::
+
+    `latency-wait` is the time snakemake waits for an output file to appear on a shared file
+    system before giving up. The default of the profile is very long (15 days): if a rule ends
+    without writing one of its outputs, the workflow seems to hang instead of failing. Lower it
+    (for example `latency-wait: 60`) when you run on a local disk.
+
+.. note::
+
+    `rerun-triggers` holds `code`, which is the shell command of the rule, not the content of the
+    R or python scripts it calls. Editing a script of `snakemake_scripts` does not relaunch its
+    rule by itself: use `snakemake --forcerun <rule>` (passed through `ikiss run`) to recompute
+    the results.

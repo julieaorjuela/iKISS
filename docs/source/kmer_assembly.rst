@@ -17,7 +17,7 @@ Assembled contigs could be used by blastn against a database, you can also try t
 .. code-block:: yaml
 
    PARAMS:
-      ASSEMBLY:
+      ASSEMBLY_KMERS:
          OVERLAP_SIZE : 15
          FILTER_CONTIG_SIZE : 100
          MAPPING_CONTIGS: True

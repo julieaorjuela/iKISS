@@ -18,6 +18,8 @@ Go away with outliers
    mapping.rst
    kmer_assembly.rst
    intersect.rst
+   sex_detection.rst
+   genome_offset.rst
 
 Go away on global mode
 ----------------------
@@ -27,3 +29,10 @@ Go away on global mode
 
    mode_global.rst
 
+Before running iKISS
+----------------------
+
+.. toctree::
+   :maxdepth: 2
+
+   extract_clima.rst

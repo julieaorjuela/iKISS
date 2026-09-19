@@ -1,0 +1,93 @@
+GENOME_OFFSET
+=================
+
+GENOME_OFFSET measures, for every sample, how far it is from the genotype/climate association it
+has today once the climate has changed. It is computed with ``genetic.offset`` of
+`LEA <https://bioconductor.org/packages/LEA/>`_ on the kmers LFMM associated with the phenotype.
+
+.. code-block:: yaml
+
+   WORKFLOW:
+      LFMM : true
+      GENOME_OFFSET : true
+
+   PARAMS:
+      GENOME_OFFSET:
+         CLIMATE_FILE : 'DATATEST/climate/climat.txt'
+         K : 4
+         PCA_VARIANCE : 95
+         EXCLUDE_VARS : ['onset', 'cessation']
+
++---------------------------+---------------------------------------------------------------------------------------------------------------------+
+| Parameter                 | Description                                                                                                         |
++===========================+=====================================================================================================================+
+|   CLIMATE_FILE            | Manifest of the climate scenarios (see below).                                                                      |
++---------------------------+---------------------------------------------------------------------------------------------------------------------+
+|   K                       | Number of latent factors of ``genetic.offset``. It is independent of **PARAMS/LFMM/K**.                             |
++---------------------------+---------------------------------------------------------------------------------------------------------------------+
+|   PCA_VARIANCE            | Percentage of cumulated variance kept from the PCA of the reference climate; it gives the number of components.     |
++---------------------------+---------------------------------------------------------------------------------------------------------------------+
+|   EXCLUDE_VARS            | Climatic variables to ignore. The identifiers and the coordinates are always ignored.                               |
++---------------------------+---------------------------------------------------------------------------------------------------------------------+
+
+.. note::
+
+    GENOME_OFFSET needs **LFMM** and is independent of SEX_DETECTION.
+
+The climate manifest
+--------------------
+
+**CLIMATE_FILE** is a tabulated file with one line per climate scenario and the columns ``model``,
+``reference``, ``past`` and ``future``. Paths that are not absolute are read next to the manifest,
+so a directory of climate data can be moved as a whole.
+
+.. code-block:: bash
+
+   model	reference	past	future
+   CanESM5_ssp585	climatemetrics_EWEMBI_1979-1989.csv	climate_CanESM5_historical_1979_1989.csv	climate_CanESM5_ssp585_2045_2055.csv
+   MPI-ESM1-2-HR_ssp585	climatemetrics_EWEMBI_1979-1989.csv	climate_MPI-ESM1-2-HR_historical_1979_1989.csv	climate_MPI-ESM1-2-HR_ssp585_2045_2055.csv
+
+Each of the three files is a csv with one line per accession, a column ``accession``, the
+coordinates (``lat`` and ``lon``, or ``latitude`` and ``longitude``) and the climatic variables.
+An unnamed index column and a text column such as ``models`` are ignored. The variables used are
+the numeric columns common to the three files, minus the coordinates and **EXCLUDE_VARS**.
+
+.. note::
+
+    A sample of **PHENOTYPE_FILE** that is absent from a climate file is only reported as a
+    warning: it is left out of the offset of that scenario.
+
+How it is computed
+------------------
+
+* the genotypes are the LFMM outliers, read from the ``.bed`` files of ``3.TABLE2BED`` by kmer sequence,
+* the climatic space is the PCA of the **reference** climate (observed), keeping **PCA_VARIANCE** % of the variance,
+* the **past** and the **future** climates are projected into that space,
+* the offset is computed between the **reference** and the **future** climate; the **past** one is only used to compare the projections.
+
+Results are written in ``18.GENOME_OFFSET``, one directory per model:
+
++---------------------------------+-------------------------------------------------------------------------------------+
+| File                            | Description                                                                         |
++=================================+=====================================================================================+
+| genome_offset.tsv               | ``accession, offset`` for that scenario                                             |
++---------------------------------+-------------------------------------------------------------------------------------+
+| accessions_kept.tsv             | the samples used, and the ones left out for a missing genotype or a missing climate |
+| accessions_removed.tsv          |                                                                                     |
++---------------------------------+-------------------------------------------------------------------------------------+
+| climate_variables.tsv           | the variables kept for the PCA                                                      |
++---------------------------------+-------------------------------------------------------------------------------------+
+| pca_variance.png                | cumulated variance of the climate PCA                                               |
++---------------------------------+-------------------------------------------------------------------------------------+
+| pca_reference_vs_past.png       | the three climates projected in the PCA space, two by two                           |
+| pca_reference_vs_future.png     |                                                                                     |
+| pca_past_vs_future.png          |                                                                                     |
++---------------------------------+-------------------------------------------------------------------------------------+
+| offset.png                      | the offset of every sample                                                          |
++---------------------------------+-------------------------------------------------------------------------------------+
+| offset_map.png                  | the offset on a map, drawn on the bounding box of the coordinates of the samples    |
++---------------------------------+-------------------------------------------------------------------------------------+
+
+``genome_offset_all_models.tsv`` puts the scenarios side by side (one column per model, plus the
+mean and the standard deviation): a sample with a high offset whatever the model is a robust
+result, one that stands out for a single model is not.

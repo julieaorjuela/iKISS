@@ -5,34 +5,68 @@ Here you can quickly find iKISS snakemake rules list :
 
 .. code-block:: bash
 
+   # kmers and plink files
    rule kmers_gwas_per_sample *
    rule kmers_to_use
    rule kmers_table
+   checkpoint kmers_table_to_bed
    rule extract_kmers_from_bed
-   rule index_ref
-   rule index_ref_to_assembly
-   rule mapping_kmers
-   rule filter_bam
-   rule kmer_position_from_bam *
-   rule merge_kmer_position
-   rule samtools_merge
+   checkpoint split_bed
+
+   # methods, one job per kmer segment
    rule pcadapt *
-   rule merge_method
-   rule outliers_position
-   rule extracting_features_from_gff
-   rule kmers_bedtools_intersect
    rule get_pca_from_phenotype
    rule lfmm *
+   rule snmf *
+   rule merge_method
+   rule merge_diversity_method
+
+   # mapping
+   rule index_ref
+   rule index_ref_to_assembly
+   rule mapping_kmers *
+   rule filter_bam *
+   rule samtools_merge
+   rule mapping_kmers_outliers
+   rule outliers_position
+
+   # assembly of the outliers
    rule mergetags
    rule mapping_contigs
+
+   # intersect with the annotation
+   rule extracting_features_from_gff
+   rule kmers_bedtools_intersect
+   rule kmers_bedtools_intersect_method
    rule contigs_bedtools_intersect
    rule intersect_and_contigs
-   rule intersect_and_outliers
-   rule aggregate_presence_absence_matrix
+   rule stats_intersect_and_outliers
+   rule stats_intersect_allkmers
+
+   # global mode (KMERS_MODULE without PCADAPT nor LFMM)
+   checkpoint extract_fasta_after_intersect_all_kmers
    rule filter_presence_absence_matrix
+   rule aggregate_presence_absence_matrix
    rule merging_annotations_and_binary_matrix
+
+   # sex detection
+   rule sex_kmers
+   rule sex_contigs
+
+   # genome offset
+   rule genome_offset *
+   rule genome_offset_models
+
+   # report
    rule fastq_stats
    rule report_ikiss
-   rule html_ikiss
+   rule rule_graph
+   rule report_about_workflow
+   rule ipynb_convert_qmd
+   rule build_book
 
 * rules with a `*` can be parallelized.
+
+.. note::
+
+    The workflow graph of your own run is in the report, on the `About Workflow` page.
