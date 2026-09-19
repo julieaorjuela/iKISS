@@ -68,6 +68,7 @@ Cette section fixe les décisions prises lors de la revue du plan. Elle prime su
 - Depuis le 2026-09-18 : Claude peut commit (un commit par étape validée, sans `ikiss/install_files/tools_path.yaml`), mais ne push jamais : le push reste à l'user.
 - Tous les scripts de `snakemake_scripts/` passent en CLI (`argparse` pour Python, `optparse` pour R), **sauf** les scripts du rapport (`report.py`, `generate_tools.py`, `get_versions.py`) qui restent en `script:` avec l'objet `snakemake` (jamais lancés hors Snakemake). Dans `report.py`, passer des inputs nommés (`stats_pcadapt=…`, `stats_lfmm=…`) au lieu de détecter la méthode par sous-chaîne dans le chemin.
 - Constantes internes (pas de nouvelle variable de config) dans `global_variables.py` : `MAX_CONTIGS_REPORT = 100`, graine aléatoire des segments.
+- Numérotation des répertoires de sortie continue, sans trou : `0.FASTQ_STATS` … `16.MATRIX_AND_ANNOTATION` (les étapes parallèles partagent un numéro : `6.PCADAPT`, `6.LFMM`, `6.SNMF`, `6.LFMM_PHENO`). Quand une étape disparaît, on renumérote la suite. Les nouveaux modules sont donc `17.SEX_DETECTION` et `18.GENOME_OFFSET`.
 - Les nettoyages de fichiers intermédiaires se font avec de vrais `temp()` sur des `output:` (jamais `temp()` dans `params:`, qui n'a aucun effet) ; `--notemp` permet de les garder pour débugger.
 
 ## Partie 1 — refactor
@@ -84,7 +85,7 @@ Cette section fixe les décisions prises lors de la revue du plan. Elle prime su
 - Filtres dans `outliers_position` : `FILTER_FLAG`/`FILTER_QUAL` de la config + exclusion des alignements secondaires/supplémentaires (0x100/0x800). Le CSV garde tous les outliers avec une colonne `mapped` et la MAPQ.
 - Coordonnées style BED : `chrom, start` (0-based, `reference_start`), `end, strand, mapq`. Pas de correction de brin (le calcul `POS - kmer_size - 1` actuel est faux).
 
-### `11.OUTLIERS_{method}_POSITION/stats.txt`
+### `10.OUTLIERS_{method}_POSITION/stats.txt`
 TSV `metric	value` (plus de JSON ; adapter les deux `read_json` de `report.py`) :
 
 | metric | source |
@@ -145,8 +146,8 @@ PARAMS:
 - Si `PHENOTYPE_PCA_ANALYSIS: true`, `pca_from_phenotype.py` exclut `COLUMN` de l'ACP et la rajoute telle quelle à côté des PCs.
 - Sélection des kmers sexe : depuis `merged_LFMM_pvalues.csv`, correction `CORRECTION`/`ALPHA` sur la colonne sexe sur tous les kmers.
 - Classification : `MALE` = `M1 ≥ MIN_FREQ` et `F1 ≤ MAX_FREQ` ; `FEMALE` = inverse ; sinon `NONE`. Fréquences divisées par les vrais effectifs (pas le 5 codé en dur du notebook).
-- Rule `sex_kmers` : `filter_kmers` sur `2.KMERS_TABLE/kmers_table` + script Python → `16.SEX_DETECTION/sex_kmers.tsv` (`sequence, nM1, nM0, nF1, nF0, M1, F1, class`), `male_kmers.fasta`, `female_kmers.fasta`.
-- Rule `sex_contigs` : mapping des deux fasta sur les contigs mergetags de `12.ASSEMBLY_OUTLIERS_LFMM` (mode bwa de `MAPPING_KMERS`), `samtools coverage` → `contigs_sex_kmers.tsv` (`contig, n_male_kmers, n_female_kmers, z_male, z_female`).
+- Rule `sex_kmers` : `filter_kmers` sur `2.KMERS_TABLE/kmers_table` + script Python → `17.SEX_DETECTION/sex_kmers.tsv` (`sequence, nM1, nM0, nF1, nF0, M1, F1, class`), `male_kmers.fasta`, `female_kmers.fasta`.
+- Rule `sex_contigs` : mapping des deux fasta sur les contigs mergetags de `11.ASSEMBLY_OUTLIERS_LFMM` (mode bwa de `MAPPING_KMERS`), `samtools coverage` → `contigs_sex_kmers.tsv` (`contig, n_male_kmers, n_female_kmers, z_male, z_female`).
 - Rapport : effectifs par classe, scatter M1 vs F1, top contigs par z-score.
 
 ## Partie 4 — genome offset
@@ -160,7 +161,7 @@ PARAMS:
         PCA_VARIANCE: 95    # % de variance cumulée pour le nb de PCs climatiques
         EXCLUDE_VARS: []    # variables à ignorer (ex. onset, cessation)
 ```
-- Manifeste `CLIMATE_FILE` : une ligne par scénario, colonnes `model	reference	past	future` (chemins explicites). `{model}` = wildcard → un job par modèle dans `17.GENOME_OFFSET/{model}/`, plus `17.GENOME_OFFSET/genome_offset_all_models.tsv`.
+- Manifeste `CLIMATE_FILE` : une ligne par scénario, colonnes `model	reference	past	future` (chemins explicites). `{model}` = wildcard → un job par modèle dans `18.GENOME_OFFSET/{model}/`, plus `18.GENOME_OFFSET/genome_offset_all_models.tsv`.
 - `module.py` : fichiers existants, `model` uniques, colonne `accession` et `lat`/`lon` (variantes de casse acceptées) dans la référence ; accessions vs `PHENOTYPE_FILE` = avertissement seulement.
 - Variables climatiques : colonnes numériques communes aux 3 fichiers, hors `accession`, coordonnées (toujours exclues en interne) et `EXCLUDE_VARS`. Gère CSV à virgules, colonne d'index sans nom et colonne texte `models`.
 - Génotypes : pour chaque `bedname` des outliers LFMM, `BEDMatrix` sur `3.TABLE2BED/{bedname}.bed`, colonnes des outliers par nom (`sequence`), `cbind` avec contrôle de l'ordre des `.fam`. Plus de `kmer_list` ni de segments. Tous les outliers LFMM sont utilisés.

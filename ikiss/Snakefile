@@ -550,12 +550,12 @@ rule samtools_merge:
     params:
         dir = f"{output_dir}8.MAPPING_KMERS/"
     output:
-        combined = f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_samtools_merge.bam",
-        stats = f"{output_dir}10.MERGE_KMERPOSITION/kmer_position_samtools_merge.stats",
-        bam_list = temp(f"{output_dir}10.MERGE_KMERPOSITION/bam_files.txt")
+        combined = f"{output_dir}9.MERGE_BAM/kmer_position_samtools_merge.bam",
+        stats = f"{output_dir}9.MERGE_BAM/kmer_position_samtools_merge.stats",
+        bam_list = temp(f"{output_dir}9.MERGE_BAM/bam_files.txt")
     log:
-        output = f"{output_dir}LOGS/10.MERGE_KMERPOSITION/KMERPOSITION_SAMTOOLS_MERGE.o",
-        error = f"{output_dir}LOGS/10.MERGE_KMERPOSITION/KMERPOSITION_SAMTOOLS_MERGE.e",
+        output = f"{output_dir}LOGS/9.MERGE_BAM/KMERPOSITION_SAMTOOLS_MERGE.o",
+        error = f"{output_dir}LOGS/9.MERGE_BAM/KMERPOSITION_SAMTOOLS_MERGE.e",
     benchmark:
         f"{output_dir}BENCHMARK/KMERPOSITION_SAMTOOLS_MERGE.txt"
     message:
@@ -810,15 +810,15 @@ rule mapping_kmers_outliers:
         ref = rules.index_ref.output.new_ref,
         index_tag = rules.index_ref.output.index_tag
     params:
-        dir = f"{output_dir}11.OUTLIERS_{{method}}_POSITION",
-        sai = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}.sai",
+        dir = f"{output_dir}10.OUTLIERS_{{method}}_POSITION",
+        sai = f"{output_dir}10.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}.sai",
         options = config['PARAMS']['MAPPING_KMERS']['OPTIONS'],
         mode = config['PARAMS']['MAPPING_KMERS']['MODE'],
     output:
-        sortedbam = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}_sorted.bam",
+        sortedbam = f"{output_dir}10.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}_sorted.bam",
     log:
-        output = f"{output_dir}LOGS/11.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}_MAPPING.o",
-        error = f"{output_dir}LOGS/11.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}_MAPPING.e",
+        output = f"{output_dir}LOGS/10.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}_MAPPING.o",
+        error = f"{output_dir}LOGS/10.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}_MAPPING.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{method}}_vs_{basename_reference}_MAPPING.txt"
     message:
@@ -867,16 +867,16 @@ rule outliers_position:
         mapping_stats = aggregate_mapping_stats,
         merge_flagstats = rules.samtools_merge.output.stats,
     output:
-        csv = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/outliers_with_position.csv",
-        stats = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/stats.txt",
-        by_chrom = f"{output_dir}11.OUTLIERS_{{method}}_POSITION/outliers_by_chrom.tsv",
+        csv = f"{output_dir}10.OUTLIERS_{{method}}_POSITION/outliers_with_position.csv",
+        stats = f"{output_dir}10.OUTLIERS_{{method}}_POSITION/stats.txt",
+        by_chrom = f"{output_dir}10.OUTLIERS_{{method}}_POSITION/outliers_by_chrom.tsv",
     params:
         method = f"{{method}}",
         flag = config['PARAMS']['MAPPING_KMERS']['FILTER_FLAG'],
         qual = config['PARAMS']['MAPPING_KMERS']['FILTER_QUAL'],
     log:
-        output = f"{output_dir}LOGS/11.OUTLIERS_{{method}}_POSITION/OUTLIERS_POSITION.o",
-        error = f"{output_dir}LOGS/11.OUTLIERS_{{method}}_POSITION/OUTLIERS_POSITION.e"
+        output = f"{output_dir}LOGS/10.OUTLIERS_{{method}}_POSITION/OUTLIERS_POSITION.o",
+        error = f"{output_dir}LOGS/10.OUTLIERS_{{method}}_POSITION/OUTLIERS_POSITION.e"
     benchmark:
         f"{output_dir}BENCHMARK/OUTLIERS_{{method}}_POSITION.txt"
     message:
@@ -916,10 +916,10 @@ rule extracting_features_from_gff:
     params:
         feature = feature
     output:
-        gff_feature = f"{output_dir}13.GFF_FEATURES/extracted.gff",
+        gff_feature = f"{output_dir}12.GFF_FEATURES/extracted.gff",
     log:
-        output = f"{output_dir}LOGS/13.GFF_FEATURES/GFF_FEATURES.o",
-        error = f"{output_dir}LOGS/13.GFF_FEATURES/GFF_FEATURES.e"
+        output = f"{output_dir}LOGS/12.GFF_FEATURES/GFF_FEATURES.o",
+        error = f"{output_dir}LOGS/12.GFF_FEATURES/GFF_FEATURES.e"
     benchmark:
         f"{output_dir}BENCHMARK/GFF_FEATURES.txt"
     message:
@@ -952,12 +952,12 @@ rule kmers_bedtools_intersect:
         bam = rules.samtools_merge.output.combined,
         gff = rules.extracting_features_from_gff.output.gff_feature,
     params:
-        dir = f"{output_dir}14.KMERS_INTERSECT"
+        dir = f"{output_dir}13.KMERS_INTERSECT"
     output:
-        bed = f"{output_dir}14.KMERS_INTERSECT/kmers_intersect_annotation.bed"
+        bed = f"{output_dir}13.KMERS_INTERSECT/kmers_intersect_annotation.bed"
     log:
-        output = f"{output_dir}LOGS/14.KMERS_INTERSECT/BEDTOOLS_INTERSECT.o",
-        error = f"{output_dir}LOGS/14.KMERS_INTERSECT/BEDTOOLS_INTERSECT.e"
+        output = f"{output_dir}LOGS/13.KMERS_INTERSECT/BEDTOOLS_INTERSECT.o",
+        error = f"{output_dir}LOGS/13.KMERS_INTERSECT/BEDTOOLS_INTERSECT.e"
     benchmark:
         f"{output_dir}BENCHMARK/BEDTOOLS_INTERSECT.txt"
     message:
@@ -990,12 +990,12 @@ rule kmers_bedtools_intersect_method:
         bam = rules.mapping_kmers_outliers.output.sortedbam,
         gff = rules.extracting_features_from_gff.output.gff_feature,
     params:
-        dir = f"{output_dir}14.KMERS_INTERSECT_{{method}}"
+        dir = f"{output_dir}13.KMERS_INTERSECT_{{method}}"
     output:
-        bed = f"{output_dir}14.KMERS_INTERSECT_{{method}}/{{method}}_kmers_intersect_annotation.bed"
+        bed = f"{output_dir}13.KMERS_INTERSECT_{{method}}/{{method}}_kmers_intersect_annotation.bed"
     log:
-        output = f"{output_dir}LOGS/14.KMERS_INTERSECT_{{method}}/BEDTOOLS_INTERSECT.o",
-        error=f"{output_dir}LOGS/14.KMERS_INTERSECT_{{method}}/BEDTOOLS_INTERSECT.e"
+        output = f"{output_dir}LOGS/13.KMERS_INTERSECT_{{method}}/BEDTOOLS_INTERSECT.o",
+        error=f"{output_dir}LOGS/13.KMERS_INTERSECT_{{method}}/BEDTOOLS_INTERSECT.e"
     benchmark:
         f"{output_dir}BENCHMARK/BEDTOOLS_INTERSECT__{{method}}.txt"
     message:
@@ -1029,13 +1029,13 @@ checkpoint extract_fasta_after_intersect_all_kmers:
     input:
         bed = rules.kmers_bedtools_intersect.output.bed,
     params:
-        fasta = f"{output_dir}16.KMERS_IN_GENES_MATRIX/kmers_into_feature.fasta",
+        fasta = f"{output_dir}15.KMERS_IN_GENES_MATRIX/kmers_into_feature.fasta",
         nbkmers = f"{config['PARAMS']['KMERS_MODULE']['SPLIT_LIST_SIZE']}"
     output:
-        dir = directory(f"{output_dir}16.KMERS_IN_GENES_MATRIX/RANGES",)
+        dir = directory(f"{output_dir}15.KMERS_IN_GENES_MATRIX/RANGES",)
     log:
-        output = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/EXTRACTING_KMERS_INTO_FEATURE.o",
-        error = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/EXTRACTING_KMERS_INTO_FEATURE.e"
+        output = f"{output_dir}LOGS/15.KMERS_IN_GENES_MATRIX/EXTRACTING_KMERS_INTO_FEATURE.o",
+        error = f"{output_dir}LOGS/15.KMERS_IN_GENES_MATRIX/EXTRACTING_KMERS_INTO_FEATURE.e"
     benchmark:
         f"{output_dir}BENCHMARK/EXTRACTING_KMERS_INTO_FEATURE.txt"
     message:
@@ -1068,15 +1068,15 @@ rule filter_presence_absence_matrix:
     """
     threads: 1
     input:
-        fasta = f"{output_dir}16.KMERS_IN_GENES_MATRIX/RANGES/{{txt}}.txt",
+        fasta = f"{output_dir}15.KMERS_IN_GENES_MATRIX/RANGES/{{txt}}.txt",
     params:
         kmers_table = f"{output_dir}2.KMERS_TABLE/kmers_table",
-        dir = f"{output_dir}16.KMERS_IN_GENES_MATRIX/MATRIX"
+        dir = f"{output_dir}15.KMERS_IN_GENES_MATRIX/MATRIX"
     output:
-        matrix = f"{output_dir}16.KMERS_IN_GENES_MATRIX/MATRIX/{{txt}}.matrix"
+        matrix = f"{output_dir}15.KMERS_IN_GENES_MATRIX/MATRIX/{{txt}}.matrix"
     log:
-        output = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/MATRIX_{{txt}}.o",
-        error = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/MATRIX{{txt}}.e"
+        output = f"{output_dir}LOGS/15.KMERS_IN_GENES_MATRIX/MATRIX_{{txt}}.o",
+        error = f"{output_dir}LOGS/15.KMERS_IN_GENES_MATRIX/MATRIX{{txt}}.e"
     benchmark:
         f"{output_dir}BENCHMARK/KMERS_IN_GENES_MATRIX_{{txt}}.txt"
     message:
@@ -1113,12 +1113,12 @@ rule aggregate_presence_absence_matrix:
     input:
         list_matrix = run_filter_presence_absence
     params:
-        dir = f"{output_dir}16.KMERS_IN_GENES_MATRIX"
+        dir = f"{output_dir}15.KMERS_IN_GENES_MATRIX"
     output:
-        global_matrix = f"{output_dir}16.KMERS_IN_GENES_MATRIX/global_presence_absence_matrix.txt"
+        global_matrix = f"{output_dir}15.KMERS_IN_GENES_MATRIX/global_presence_absence_matrix.txt"
     log:
-        output = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/AGGREGATED_MATRIX.o",
-        error = f"{output_dir}LOGS/16.KMERS_IN_GENES_MATRIX/AGGREGATED_MATRIX.e"
+        output = f"{output_dir}LOGS/15.KMERS_IN_GENES_MATRIX/AGGREGATED_MATRIX.o",
+        error = f"{output_dir}LOGS/15.KMERS_IN_GENES_MATRIX/AGGREGATED_MATRIX.e"
     benchmark:
         f"{output_dir}BENCHMARK/AGGREGATED_MATRIX.txt"
     message:
@@ -1154,18 +1154,18 @@ rule merging_annotations_and_binary_matrix:
     """
     threads: 1
     input:
-        matrix = f"{output_dir}16.KMERS_IN_GENES_MATRIX/global_presence_absence_matrix.txt",
+        matrix = f"{output_dir}15.KMERS_IN_GENES_MATRIX/global_presence_absence_matrix.txt",
         bed = rules.kmers_bedtools_intersect.output.bed
     params:
-        dir = f"{output_dir}17.MATRIX_AND_ANNOTATION",
+        dir = f"{output_dir}16.MATRIX_AND_ANNOTATION",
         samples_dico = ikiss_obj.samples
     output:
-        annotations_and_binary_matrix_info = f"{output_dir}17.MATRIX_AND_ANNOTATION/annotations_and_binary_matrix_info.csv",
-        stats_by_sample = f"{output_dir}17.MATRIX_AND_ANNOTATION/occurrences_by_sample.csv",
-        stats= f"{output_dir}17.MATRIX_AND_ANNOTATION/occurrences_by_group.csv"
+        annotations_and_binary_matrix_info = f"{output_dir}16.MATRIX_AND_ANNOTATION/annotations_and_binary_matrix_info.csv",
+        stats_by_sample = f"{output_dir}16.MATRIX_AND_ANNOTATION/occurrences_by_sample.csv",
+        stats= f"{output_dir}16.MATRIX_AND_ANNOTATION/occurrences_by_group.csv"
     log:
-        output = f"{output_dir}LOGS/17.MATRIX_AND_ANNOTATION/MATRIX_AND_ANNOTATION.o",
-        error = f"{output_dir}LOGS/17.MATRIX_AND_ANNOTATION/MATRIX_AND_ANNOTATION.e"
+        output = f"{output_dir}LOGS/16.MATRIX_AND_ANNOTATION/MATRIX_AND_ANNOTATION.o",
+        error = f"{output_dir}LOGS/16.MATRIX_AND_ANNOTATION/MATRIX_AND_ANNOTATION.e"
     benchmark:
         f"{output_dir}BENCHMARK/MATRIX_AND_ANNOTATION/.txt"
     message:
@@ -1377,17 +1377,17 @@ rule mergetags:
         merged_pvalues = outliers_to_mergetags,
     params:
         method = f"{{method}}",
-        dir = f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}",
+        dir = f"{output_dir}11.ASSEMBLY_OUTLIERS_{{method}}",
         kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
         min_overlap = config['PARAMS']['ASSEMBLY_KMERS']['OVERLAP_SIZE'],
         contig_size = config['PARAMS']['ASSEMBLY_KMERS']['FILTER_CONTIG_SIZE'],
-        tmp4mergetags = temp(f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/tmp4mergetags.csv"),
+        tmp4mergetags = temp(f"{output_dir}11.ASSEMBLY_OUTLIERS_{{method}}/tmp4mergetags.csv"),
     output:
-        assembled_outliers = f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/outliers_{{method}}_mergetags.fasta",
-        assembled_csv= f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/outliers_{{method}}_mergetags.csv",
+        assembled_outliers = f"{output_dir}11.ASSEMBLY_OUTLIERS_{{method}}/outliers_{{method}}_mergetags.fasta",
+        assembled_csv= f"{output_dir}11.ASSEMBLY_OUTLIERS_{{method}}/outliers_{{method}}_mergetags.csv",
     log:
-        output = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIERS_{{method}}/OUTLIERS_MERGETAGS.o",
-        error = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIERS_{{method}}/OUTLIERS_MERGETAGS.e",
+        output = f"{output_dir}LOGS/11.ASSEMBLY_OUTLIERS_{{method}}/OUTLIERS_MERGETAGS.o",
+        error = f"{output_dir}LOGS/11.ASSEMBLY_OUTLIERS_{{method}}/OUTLIERS_MERGETAGS.e",
     benchmark:
         f"{output_dir}BENCHMARK/OUTLIERS_{{method}}_MERGETAGS.txt",
     message:
@@ -1431,10 +1431,10 @@ rule mergetags:
 def fasta_to_map(wildcards):
     if 'LFMM' in wildcards.method :
         #return rules.mergetags_lfmm.output.assembled_outliers
-        return f"{output_dir}12.ASSEMBLY_OUTLIERS_LFMM/outliers_LFMM_mergetags.fasta",
+        return f"{output_dir}11.ASSEMBLY_OUTLIERS_LFMM/outliers_LFMM_mergetags.fasta",
     elif 'PCADAPT' in wildcards.method :
         #return rules.mergetags_pcadapt.output.assembled_outliers
-        return f"{output_dir}12.ASSEMBLY_OUTLIERS_PCADAPT/outliers_PCADAPT_mergetags.fasta"
+        return f"{output_dir}11.ASSEMBLY_OUTLIERS_PCADAPT/outliers_PCADAPT_mergetags.fasta"
 
 
 def get_ref(wildcards):
@@ -1460,14 +1460,14 @@ rule mapping_contigs:
         #index_tag = rules.index_ref_to_assembly.output.index_tag
         ref = get_ref
     params:
-        dir = f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/",
+        dir = f"{output_dir}11.ASSEMBLY_OUTLIERS_{{method}}/",
         options = config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_OPTIONS'],
         mode = "bwa-mem2",
     output:
-        sortedbam = f"{output_dir}12.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.sorted.bam",
+        sortedbam = f"{output_dir}11.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.sorted.bam",
     log:
-        output = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.MAPPING.o",
-        error = f"{output_dir}LOGS/12.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.MAPPING.e",
+        output = f"{output_dir}LOGS/11.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.MAPPING.o",
+        error = f"{output_dir}LOGS/11.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.MAPPING.e",
     benchmark:
         f"{output_dir}BENCHMARK/{{method}}_vs_{basename_reference}_MAPPING.txt"
     message:
@@ -1508,12 +1508,12 @@ rule contigs_bedtools_intersect:
         bam = rules.mapping_contigs.output.sortedbam,
         gff = rules.extracting_features_from_gff.output.gff_feature,
     params:
-        dir = f"{output_dir}14.CONTIGS_INTERSECT_{{method}}"
+        dir = f"{output_dir}13.CONTIGS_INTERSECT_{{method}}"
     output:
-        bed = f"{output_dir}14.CONTIGS_INTERSECT_{{method}}/{{method}}_contigs_intersect_annotation.bed"
+        bed = f"{output_dir}13.CONTIGS_INTERSECT_{{method}}/{{method}}_contigs_intersect_annotation.bed"
     log:
-        output = f"{output_dir}LOGS/14.CONTIGS_INTERSECT_{{method}}/BEDTOOLS_CONTIGS_{{method}}_INTERSECT.o",
-        error = f"{output_dir}LOGS/14.CONTIGS_INTERSECT_{{method}}/BEDTOOLS_CONTIGS_{{method}}_INTERSECT.e"
+        output = f"{output_dir}LOGS/13.CONTIGS_INTERSECT_{{method}}/BEDTOOLS_CONTIGS_{{method}}_INTERSECT.o",
+        error = f"{output_dir}LOGS/13.CONTIGS_INTERSECT_{{method}}/BEDTOOLS_CONTIGS_{{method}}_INTERSECT.e"
     benchmark:
         f"{output_dir}BENCHMARK/BEDTOOLS_CONTIGS_INTERSECT_{{method}}.txt"
     message:
@@ -1547,14 +1547,14 @@ rule intersect_and_contigs:
     input:
         bed = rules.contigs_bedtools_intersect.output.bed
     params:
-        dir = f"{output_dir}15.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT",
+        dir = f"{output_dir}14.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT",
         mapq = config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"],
         nbinfeature = config["PARAMS"]["INTERSECT"]["FILTER_NB_CONTIGS_BY_FEATURE"]
     output:
-        stats_contigs = f"{output_dir}15.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
+        stats_contigs = f"{output_dir}14.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
     log:
-        output = f"{output_dir}LOGS/15.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.o",
-        error = f"{output_dir}LOGS/15.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.e"
+        output = f"{output_dir}LOGS/14.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.o",
+        error = f"{output_dir}LOGS/14.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.e"
     benchmark:
         f"{output_dir}BENCHMARK/STATS_CONTIGS_{{method}}_INTERSECT.txt"
     message:
@@ -1591,14 +1591,14 @@ rule stats_intersect_and_outliers:
     input:
         bed = rules.kmers_bedtools_intersect_method.output.bed
     params:
-        dir = f"{output_dir}15.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT",
+        dir = f"{output_dir}14.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT",
         mapq= config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"],
         nbinfeature = config["PARAMS"]["INTERSECT"]["FILTER_NB_KMERS_BY_FEATURE"]
     output:
-        stats_all = f"{output_dir}15.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
+        stats_all = f"{output_dir}14.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
     log:
-        output = f"{output_dir}LOGS/15.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.o",
-        error = f"{output_dir}LOGS/15.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.e"
+        output = f"{output_dir}LOGS/14.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.o",
+        error = f"{output_dir}LOGS/14.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.e"
     benchmark:
         f"{output_dir}BENCHMARK/STATS_OUTLIERS_{{method}}_INTERSECT.txt"
     message:
@@ -1633,14 +1633,14 @@ rule stats_intersect_allkmers:
     input:
         bed = rules.kmers_bedtools_intersect.output.bed
     params:
-        dir = f"{output_dir}15.STATS_INTERSECT/ALLKMERS_INTERSECT",
+        dir = f"{output_dir}14.STATS_INTERSECT/ALLKMERS_INTERSECT",
         mapq= config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"],
         nbinfeature = config["PARAMS"]["INTERSECT"]["FILTER_NB_KMERS_BY_FEATURE"]
     output:
-        stats_all = f"{output_dir}15.STATS_INTERSECT/ALLKMERS_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
+        stats_all = f"{output_dir}14.STATS_INTERSECT/ALLKMERS_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
     log:
-        output = f"{output_dir}LOGS/15.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.o",
-        error = f"{output_dir}LOGS/15.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.e",
+        output = f"{output_dir}LOGS/14.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.o",
+        error = f"{output_dir}LOGS/14.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.e",
     benchmark:
         f"{output_dir}BENCHMARK/STATS_ALLKMERS_INTERSECT.txt"
     message:
