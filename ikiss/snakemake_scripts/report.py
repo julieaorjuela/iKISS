@@ -857,6 +857,91 @@ top.style.format(thousands=" ", precision=3)
     options.append("    - sex.qmd")
 
 #########################################################################
+##                         GENOME OFFSET                               ##
+#########################################################################
+
+if "GENOME_OFFSET" in snakemake.params.workflow_steps:
+    genome_offset_dir = Path(snakemake.params.genome_offset_dir)
+    all_models_file = snakemake.input["genome_offset"]
+    models = list(snakemake.params.genome_offset_models)
+
+    texte_offset = f"""\
+# Genome offset
+
+The genomic offset measures how far the samples are from the genotype/climate association they
+have today, once the climate has changed: it is computed with `genetic.offset` of LEA [@lea; @gain_quantitative_2023] on the kmers LFMM associated with the phenotype, with K = {snakemake.params.genome_offset_k}
+latent factors.
+
+The climatic space is the PCA of the reference climate; the past and the future climates of each
+model are projected into it, and the offset is computed between the reference and the future
+climate. A high offset is a sample whose local climate moves away from the one its genotype is
+associated with.
+
+{len(models)} climate scenario(s): {', '.join(models)}.
+"""
+
+    code_offset_table = f"""\
+import pandas as pd
+
+offsets = pd.read_csv("{all_models_file}", sep='\t')
+offsets.head(20).style.format(thousands=" ", precision=4)
+"""
+
+    texte_offset_models = f"""\
+### The models compared
+
+Mean offset of every sample over the models, and the offset of each model. A sample high for every
+model is a robust result, one that stands out for a single model is not.
+"""
+
+    code_offset_models = f"""\
+import matplotlib.pyplot as plt
+
+models = {models}
+# the samples with the highest mean offset first, at most 30 of them to stay readable
+top = offsets.head(30).set_index("accession")
+axes = top[models].plot.bar(figsize=(12, 5), width=0.8)
+axes.set_xlabel("")
+axes.set_ylabel("genomic offset")
+axes.set_title("genomic offset of each sample, by climate scenario")
+axes.legend(title="model", fontsize=8)
+plt.xticks(rotation=90, fontsize=7)
+plt.tight_layout()
+plt.show()
+"""
+
+    plots_by_model = ""
+    for model in models:
+        plots_by_model += f"""
+### {model}
+
+{embed_plots(genome_offset_dir / model)}
+"""
+
+    texte_offset_plots = f"""\
+### Plots of each scenario
+
+The cumulated variance of the climate PCA, the projections of the three climates into it, the
+offset of every sample and its map (the extent comes from the coordinates of the samples).
+{plots_by_model}
+The files are in `{genome_offset_dir}`, with the climatic variables kept for the PCA and the
+samples left out of the offset.
+"""
+
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_offset))
+    nb['cells'].append(nbf.v4.new_code_cell(code_offset_table))
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_offset_models))
+    nb['cells'].append(nbf.v4.new_code_cell(code_offset_models))
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_offset_plots))
+
+    offset_ipynb = f"{dir_jupyter}/genome_offset.ipynb"
+    with open(offset_ipynb, 'w') as f:
+        nbf.write(nb, f)
+    nb = nbf.v4.new_notebook()
+
+    options.append("    - genome_offset.qmd")
+
+#########################################################################
 ##                          MANHATTAN PLOTS                            ##
 #########################################################################
 

@@ -74,6 +74,11 @@ def output_final(wildcards):
             "sex_kmers": rules.sex_kmers.output.sex_kmers,
             "contigs_sex_kmers": rules.sex_contigs.output.contigs_sex,
         })
+    if 'GENOME_OFFSET' in ikiss_obj.tools_activated:
+        dico_final.update({
+            "genome_offset": rules.genome_offset_models.output.offsets,
+            "genome_offset_by_model": expand(rules.genome_offset.output.offset, model=list(ikiss_obj.climate_models)),
+        })
     if 'SNMF' in ikiss_obj.diversity_method:
         dico_final.update({
             "method_diversity": expand(rules.merge_diversity_method.output.ok, diversity_method = ikiss_obj.diversity_method),
@@ -1826,6 +1831,91 @@ rule sex_contigs:
         ) 1>{log.output} 2>{log.error}
         """
 
+################### GENOME_OFFSET
+
+# one job per line of the climate manifest, read by module.py
+CLIMATE_MODELS = ikiss_obj.climate_models
+
+rule genome_offset:
+    """
+    genomic offset of the samples for one climate scenario, computed with genetic.offset (LEA) on
+    the kmers LFMM associated with the phenotype
+    """
+    threads: 4
+    input:
+        outliers = f"{output_dir}7.MERGED_LFMM/merged_LFMM_outliers.csv",
+        bed_dir = f"{output_dir}3.TABLE2BED/",
+        reference = lambda wildcards: CLIMATE_MODELS[wildcards.model]["reference"],
+        past = lambda wildcards: CLIMATE_MODELS[wildcards.model]["past"],
+        future = lambda wildcards: CLIMATE_MODELS[wildcards.model]["future"],
+    params:
+        dir = f"{output_dir}18.GENOME_OFFSET/{{model}}/",
+        k = config['PARAMS']['GENOME_OFFSET']['K'],
+        pca_variance = config['PARAMS']['GENOME_OFFSET']['PCA_VARIANCE'],
+        exclude_vars = ",".join(config['PARAMS']['GENOME_OFFSET']['EXCLUDE_VARS'] or []),
+    output:
+        # the plots of the model (climate PCA, offset, map) are written next to it
+        offset = f"{output_dir}18.GENOME_OFFSET/{{model}}/genome_offset.tsv",
+    log:
+        output = f"{output_dir}LOGS/18.GENOME_OFFSET/{{model}}.o",
+        error = f"{output_dir}LOGS/18.GENOME_OFFSET/{{model}}.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/GENOME_OFFSET_{{model}}.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            outliers : {input.outliers}
+            reference : {input.reference}
+            future : {input.future}
+        params:
+            K : {params.k}
+        output:
+            offset : {output.offset}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    envmodules:
+        tools_config["ENV-MODULES"]["R"]
+    shell:
+        """
+        Rscript {ikiss_obj.snakemake_scripts}/genome_offset.R --outliers {input.outliers} --bed-dir {input.bed_dir} --reference {input.reference} --past {input.past} --future {input.future} --model {wildcards.model} --k {params.k} --pca-variance {params.pca_variance} --exclude-vars '{params.exclude_vars}' --outdir {params.dir} 1>{log.output} 2>{log.error}
+        """
+
+rule genome_offset_models:
+    """
+    the offsets of every climate scenario side by side
+    """
+    threads: 1
+    input:
+        offsets = expand(f"{output_dir}18.GENOME_OFFSET/{{model}}/genome_offset.tsv", model=list(CLIMATE_MODELS)),
+    output:
+        offsets = f"{output_dir}18.GENOME_OFFSET/genome_offset_all_models.tsv",
+    log:
+        output = f"{output_dir}LOGS/18.GENOME_OFFSET/ALL_MODELS.o",
+        error = f"{output_dir}LOGS/18.GENOME_OFFSET/ALL_MODELS.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/GENOME_OFFSET_ALL_MODELS.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            offsets : {input.offsets}
+        output:
+            offsets : {output.offsets}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    shell:
+        """
+        python3 {ikiss_obj.snakemake_scripts}/genome_offset_models.py --offsets {input.offsets} --output {output.offsets} 1>{log.output} 2>{log.error}
+        """
+
 ############################ REPORT #######################################################
 # report contains dico_final now
 
@@ -1897,6 +1987,9 @@ rule report_ikiss:
         by_chrom_by_method = expand(rules.outliers_position.output.by_chrom, method=ikiss_obj.method) if 'MAPPING_KMERS' in ikiss_obj.tools_activated else [],
         plot_chromosomes = config['PARAMS']['MAPPING_KMERS'].get('PLOT_CHROMOSOMES', []),
         max_contigs = MAX_CONTIGS_REPORT,
+        genome_offset_dir = f"{output_dir}18.GENOME_OFFSET" if 'GENOME_OFFSET' in ikiss_obj.tools_activated else "",
+        genome_offset_models = list(ikiss_obj.climate_models),
+        genome_offset_k = config['PARAMS']['GENOME_OFFSET']['K'],
         sex_column = config['PARAMS']['SEX_DETECTION']['COLUMN'],
         sex_male = config['PARAMS']['SEX_DETECTION']['MALE'],
         sex_female = config['PARAMS']['SEX_DETECTION']['FEMALE'],
@@ -2039,6 +2132,7 @@ rule ipynb_convert_qmd:
         cmd_lfmm = f"quarto convert {output_dir}REPORT/QMD/lfmm.ipynb" if 'LFMM' in ikiss_obj.tools_activated else "",
         cmd_snmf = f"quarto convert {output_dir}REPORT/QMD/snmf.ipynb" if 'SNMF' in ikiss_obj.tools_activated else "",
         cmd_sex = f"quarto convert {output_dir}REPORT/QMD/sex.ipynb" if 'SEX_DETECTION' in ikiss_obj.tools_activated else "",
+        cmd_offset = f"quarto convert {output_dir}REPORT/QMD/genome_offset.ipynb" if 'GENOME_OFFSET' in ikiss_obj.tools_activated else "",
         #cmd_matrix = f"quarto convert {output_dir}REPORT/QMD/matrix_kmers.ipynb" if 'LFMM' not in ikiss_obj.tools_activated and 'PCADAPT' not in ikiss_obj.tools_activated else ""
     log:
         output=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.o",
@@ -2072,6 +2166,7 @@ rule ipynb_convert_qmd:
         {params.cmd_lfmm}
         {params.cmd_snmf}
         {params.cmd_sex}
+        {params.cmd_offset}
         )1>{log.output} 2>{log.error}
         """
 #{params.cmd_matrix}

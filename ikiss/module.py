@@ -22,6 +22,7 @@ class IKISS(SnakEcdysis):
         self.method = []
         self.diversity_method = []
         self.sex_column = None
+        self.climate_models = {}
         self.times_div = 1
         self.times_pcadapt=1
         self.times_lfmm=1
@@ -56,7 +57,7 @@ class IKISS(SnakEcdysis):
 
     def __check_config_dic(self):
         """Configuration file checking"""
-        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "SNMF", "PCADAPT", "LFMM", "MAPPING_KMERS", "ASSEMBLY_KMERS", 'INTERSECT', 'SEX_DETECTION'), True)
+        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "SNMF", "PCADAPT", "LFMM", "MAPPING_KMERS", "ASSEMBLY_KMERS", 'INTERSECT', 'SEX_DETECTION', 'GENOME_OFFSET'), True)
 
         # check mandatory directory
         self.check_dir_or_string(level1="DATA", level2="OUTPUT")
@@ -84,6 +85,58 @@ class IKISS(SnakEcdysis):
                         key, value = line.strip().split('\t')
                         self.samples[key] = value
             return self.samples
+
+        def get_climate_models(self, path):
+            """read the manifest of the climate scenarios: one line per model, with the paths of
+            the reference, past and future climate files. Relative paths are read next to the
+            manifest, so a directory of climate data can be moved as a whole."""
+            manifest_dir = Path(path).resolve().parent
+            with open(path, "r") as manifest:
+                header = manifest.readline().strip().split('\t')
+                expected = ["model", "reference", "past", "future"]
+                if header[:4] != expected:
+                    raise ValueError(
+                        f"CLIMATE_FILE CHECKING FAIL : the header of {path} must be {expected} (tabulated), found {header} !!")
+                for line in manifest:
+                    if not line.strip():
+                        continue
+                    model, *files = line.strip().split('\t')[:4]
+                    if model in self.climate_models:
+                        raise ValueError(
+                            f"CLIMATE_FILE CHECKING FAIL : the model '{model}' is on several lines of {path} !!")
+                    scenario = {}
+                    for name, climate_file in zip(("reference", "past", "future"), files):
+                        climate_path = Path(climate_file)
+                        if not climate_path.is_absolute():
+                            climate_path = manifest_dir / climate_path
+                        if not climate_path.exists():
+                            raise ValueError(
+                                f"CLIMATE_FILE CHECKING FAIL : the {name} climate of the model '{model}' is not a file: {climate_path} !!")
+                        scenario[name] = f"{climate_path.resolve()}"
+                    self.climate_models[model] = scenario
+            if not self.climate_models:
+                raise ValueError(f"CLIMATE_FILE CHECKING FAIL : no model in {path} !!")
+
+            # the reference gives the accessions, the climatic variables and the coordinates of the map
+            for model, scenario in self.climate_models.items():
+                with open(scenario["reference"], "r") as reference:
+                    columns = [column.strip().strip('"').lower() for column in reference.readline().split(',')]
+                    if 'accession' not in columns:
+                        raise ValueError(
+                            f"CLIMATE_FILE CHECKING FAIL : the reference climate of the model '{model}' has no accession column !!")
+                    accessions = {line.split(',')[columns.index('accession')].strip().strip('"')
+                                  for line in reference if line.strip()}
+                for coordinate in (("lat", "latitude"), ("lon", "long", "longitude")):
+                    if not set(coordinate) & set(columns):
+                        raise ValueError(
+                            f"CLIMATE_FILE CHECKING FAIL : the reference climate of the model '{model}' has no {coordinate[0]} column !!")
+                # not an error: a sample without climate is dropped from the offset of that model
+                without_climate = sorted(set(self.phenotype.keys()) - accessions)
+                if without_climate:
+                    print(f"WARNING : {len(without_climate)} samples of PHENOTYPE_FILE are absent from the "
+                          f"reference climate of the model '{model}' and will be left out of its genome offset: "
+                          f"{without_climate}")
+            return self.climate_models
 
         def get_dico_phenotype_and_pop(self, path):
             # check of header
@@ -265,6 +318,37 @@ class IKISS(SnakEcdysis):
             if values != {male, female}:
                 raise ValueError(
                     f"CONFIG FILE CHECKING ERROR : the column '{self.sex_column}' of PHENOTYPE_FILE holds {sorted(values)} but MALE is '{male}' and FEMALE is '{female}' !!\n")
+
+        # genome offset: one climate scenario per line of the manifest
+        offset_defaults = {'CLIMATE_FILE': '', 'K': 4, 'PCA_VARIANCE': 95, 'EXCLUDE_VARS': []}
+        offset_params = self.config['PARAMS'].get('GENOME_OFFSET') or {}
+        if not self.config['WORKFLOW'].get('GENOME_OFFSET', False):
+            # same as SEX_DETECTION: the Snakefile reads these values when it is parsed
+            self.config['WORKFLOW']['GENOME_OFFSET'] = False
+            self.config['PARAMS']['GENOME_OFFSET'] = {**offset_defaults, **offset_params}
+        else:
+            missing = [level3 for level3 in offset_defaults if level3 not in offset_params]
+            if missing:
+                raise ValueError(
+                    f"CONFIG FILE CHECKING ERROR : PARAMS/GENOME_OFFSET is missing {missing} !!\n")
+            if not self.config['WORKFLOW']['LFMM']:
+                raise ValueError(
+                    f"CONFIG FILE CHECKING ERROR : GENOME_OFFSET needs LFMM, the offset is computed on the kmers LFMM associated with the phenotype !!\n")
+            if type(self.config['PARAMS']['GENOME_OFFSET']['K']) is not int:
+                raise TypeError(f"CONFIG FILE CHECKING ERROR :  PARAMS/GENOME_OFFSET/K is not a integer !! \n")
+            variance = self.config['PARAMS']['GENOME_OFFSET']['PCA_VARIANCE']
+            if not isinstance(variance, (int, float)) or isinstance(variance, bool) or not 0 < variance <= 100:
+                raise TypeError(
+                    f"CONFIG FILE CHECKING ERROR :  PARAMS/GENOME_OFFSET/PCA_VARIANCE must be a percentage between 0 and 100 !! \n")
+            exclude_vars = self.config['PARAMS']['GENOME_OFFSET']['EXCLUDE_VARS'] or []
+            if not isinstance(exclude_vars, (list, tuple)) or not all(isinstance(name, str) for name in exclude_vars):
+                raise TypeError(
+                    f"CONFIG FILE CHECKING ERROR :  PARAMS/GENOME_OFFSET/EXCLUDE_VARS must be a list of variable names (or an empty list) !! \n")
+            self.config['PARAMS']['GENOME_OFFSET']['EXCLUDE_VARS'] = list(exclude_vars)
+
+            self.check_file_or_string(level1="PARAMS", level2="GENOME_OFFSET", level3="CLIMATE_FILE", mandatory=['GENOME_OFFSET'])
+            self.climate_models = get_climate_models(
+                self, self.get_config_value(level1='PARAMS', level2='GENOME_OFFSET', level3="CLIMATE_FILE"))
 
         if self.config['WORKFLOW']['PCADAPT']:
             if type(self.config['PARAMS']['PCADAPT']['K']) is not int:

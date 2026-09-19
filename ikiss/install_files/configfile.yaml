@@ -19,6 +19,8 @@ WORKFLOW:
     INTERSECT : true
     # sex linked kmers, from a sex column of the phenotype file (needs LFMM and ASSEMBLY_KMERS)
     SEX_DETECTION : true
+    # genomic offset of the samples between a reference and a future climate (needs LFMM)
+    GENOME_OFFSET : true
 
 
 PARAMS:
@@ -94,6 +96,19 @@ PARAMS:
         # females (and the other way round for a female kmer)
         MIN_FREQ : 0.7
         MAX_FREQ : 0.3
+
+    GENOME_OFFSET:
+        # manifest of the climate scenarios: a tabulated file with one line per model and the
+        # columns model, reference, past, future. The three files are csv with one line per
+        # accession, the columns accession, lon, lat and the climatic variables. Paths that are
+        # not absolute are read next to the manifest
+        CLIMATE_FILE : 'DATA_DIR/DATATEST/climate/climat.txt'
+        # latent factors of genetic.offset (LEA), independent of PARAMS/LFMM/K
+        K : 2
+        # percentage of cumulated variance kept from the PCA of the reference climate
+        PCA_VARIANCE : 95
+        # climatic variables to ignore, the coordinates are always ignored
+        EXCLUDE_VARS : ['onset', 'cessation']
 
     # if REF and GFF are not empty, ikiss calculates how much kmers (if MAPPING_KMERS) or contigs (if ASSEMBLY_KMERS) are in FEATURE
     INTERSECT:
