@@ -52,7 +52,7 @@ dependencies = ["pandas",
 
 requires-python = ">=3.11"
 readme = "README.rst"
-license = "GPL-3.0-or-later"
+license = "MIT"
 
 keywords = ["snakemake", "kmers", "selection","diversity", "structure", "association" ]
 classifiers = [

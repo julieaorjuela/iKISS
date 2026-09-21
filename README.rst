@@ -34,9 +34,10 @@ Authors
 Licence
 ========
 
-Licensed under  `GNU GENERAL PUBLIC LICENSE V3 <https://forge.ird.fr/diade/iKISS/-/blob/master/LICENCE?ref_type=heads>`_.
+Licensed under the `MIT License <https://forge.ird.fr/diade/iKISS/-/blob/master/LICENCE?ref_type=heads>`_.
 
-Intellectual property belongs to `IRD <https://www.ird.fr>`_ and authors.
+Intellectual property belongs to `IRD <https://www.ird.fr>`_ and authors. The tools iKISS runs keep
+their own licences, see `AUTHORS.md <AUTHORS.md>`_.
 
 
 .. |PythonVersions| image:: https://img.shields.io/badge/python-3.7%2B-blue
