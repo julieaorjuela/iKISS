@@ -74,6 +74,13 @@ def output_final(wildcards):
             "sex_kmers": rules.sex_kmers.output.sex_kmers,
             "contigs_sex_kmers": rules.sex_contigs.output.contigs_sex,
         })
+        # the tagged contigs are annotated only when their alignment on the reference and the
+        # feature of the GFF both exist
+        if 'INTERSECT' in ikiss_obj.tools_activated and config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS']:
+            dico_final.update({
+                "sex_by_feature": rules.sex_intersect.output.by_feature,
+                "sex_intersect_stats": rules.sex_intersect.output.stats,
+            })
     if 'GENOME_OFFSET' in ikiss_obj.tools_activated:
         dico_final.update({
             "genome_offset": rules.genome_offset_models.output.offsets,
@@ -1820,6 +1827,8 @@ rule sex_contigs:
         options = config['PARAMS']['MAPPING_KMERS']['OPTIONS'],
         mode = config['PARAMS']['MAPPING_KMERS']['MODE'],
         flag = config['PARAMS']['MAPPING_KMERS']['FILTER_FLAG'],
+        min_freq = config['PARAMS']['SEX_DETECTION']['MIN_FREQ'],
+        max_freq = config['PARAMS']['SEX_DETECTION']['MAX_FREQ'],
     output:
         male_bam = f"{output_dir}17.SEX_DETECTION/male_kmers_vs_contigs.sorted.bam",
         female_bam = f"{output_dir}17.SEX_DETECTION/female_kmers_vs_contigs.sorted.bam",
@@ -1874,7 +1883,60 @@ rule sex_contigs:
             samtools index ${{bam}}
             samtools coverage ${{bam}} > {params.dir}${{sex}}_kmers_vs_contigs.coverage.txt
         done
-        python3 {ikiss_obj.snakemake_scripts}/sex_contigs.py --male-coverage {output.male_coverage} --female-coverage {output.female_coverage} --output {output.contigs_sex}
+        python3 {ikiss_obj.snakemake_scripts}/sex_contigs.py --male-coverage {output.male_coverage} --female-coverage {output.female_coverage} --min-freq {params.min_freq} --max-freq {params.max_freq} --output {output.contigs_sex}
+        ) 1>{log.output} 2>{log.error}
+        """
+
+rule sex_intersect:
+    """
+    annotation of the contigs tagged MALE or FEMALE: where they align on the reference is
+    intersected with the feature of the GFF, and the features each sex hits are counted
+    """
+    threads: 1
+    input:
+        contigs_sex = rules.sex_contigs.output.contigs_sex,
+        bam = f"{output_dir}11.ASSEMBLY_OUTLIERS_LFMM/contigs_LFMM_vs_{basename_reference}.sorted.bam",
+        gff = rules.extracting_features_from_gff.output.gff_feature,
+    params:
+        feature = config['PARAMS']['INTERSECT']['FEATURE'],
+    output:
+        bed = f"{output_dir}17.SEX_DETECTION/sex_contigs.bed",
+        intersect = f"{output_dir}17.SEX_DETECTION/sex_contigs_intersect_annotation.bed",
+        by_feature = f"{output_dir}17.SEX_DETECTION/sex_contigs_by_feature.tsv",
+        stats = f"{output_dir}17.SEX_DETECTION/sex_intersect_stats.tsv",
+    log:
+        output = f"{output_dir}LOGS/17.SEX_DETECTION/SEX_INTERSECT.o",
+        error = f"{output_dir}LOGS/17.SEX_DETECTION/SEX_INTERSECT.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/SEX_INTERSECT.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            contigs_sex : {input.contigs_sex}
+            bam : {input.bam}
+            gff : {input.gff} ({params.feature})
+        output:
+            by_feature : {output.by_feature}
+            stats : {output.stats}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    container:
+        # like the other bedtools rules: tools_path.yaml has no env module for bedtools
+        tools_config['APPTAINER']['TOOLS']
+    shell:
+        """
+        (python3 {ikiss_obj.snakemake_scripts}/sex_contigs_bed.py --bam {input.bam} --sex {input.contigs_sex} --output {output.bed}
+        if [ -s {output.bed} ]; then
+            bedtools intersect -a {output.bed} -b {input.gff} -wa -wb > {output.intersect}
+        else
+            # no contig tagged MALE or FEMALE in this run: bedtools has nothing to intersect
+            : > {output.intersect}
+        fi
+        python3 {ikiss_obj.snakemake_scripts}/sex_intersect.py --bed {output.intersect} --sex {input.contigs_sex} --by-feature {output.by_feature} --stats {output.stats}
         ) 1>{log.output} 2>{log.error}
         """
 
@@ -2043,6 +2105,7 @@ rule report_ikiss:
         intersect_mapq = config['PARAMS']['INTERSECT']['FILTER_MAPQ_STATS'] if 'INTERSECT' in ikiss_obj.tools_activated else "",
         intersect_min_kmers = config['PARAMS']['INTERSECT']['FILTER_NB_KMERS_BY_FEATURE'] if 'INTERSECT' in ikiss_obj.tools_activated else "",
         intersect_min_contigs = config['PARAMS']['INTERSECT']['FILTER_NB_CONTIGS_BY_FEATURE'] if 'INTERSECT' in ikiss_obj.tools_activated else "",
+        intersect_feature = config['PARAMS']['INTERSECT']['FEATURE'] if 'INTERSECT' in ikiss_obj.tools_activated else "",
         genome_offset_dir = f"{output_dir}18.GENOME_OFFSET" if 'GENOME_OFFSET' in ikiss_obj.tools_activated else "",
         genome_offset_models = list(ikiss_obj.climate_models),
         genome_offset_k = config['PARAMS']['GENOME_OFFSET']['K'],

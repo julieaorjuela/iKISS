@@ -144,6 +144,10 @@ This is a overwiew of iKISS output directory:
       ├── occurrences_by_group.csv
       └── occurrences_by_sample.csv
       17.SEX_DETECTION                  # if SEX_DETECTION
+      ├── sex_contigs.bed                   # if INTERSECT and MAPPING_CONTIGS
+      ├── sex_contigs_by_feature.tsv        # if INTERSECT and MAPPING_CONTIGS
+      ├── sex_contigs_intersect_annotation.bed
+      ├── sex_intersect_stats.tsv
       ├── contigs_sex_kmers.tsv
       ├── female_kmers.fasta
       ├── female_kmers_vs_contigs.coverage.txt

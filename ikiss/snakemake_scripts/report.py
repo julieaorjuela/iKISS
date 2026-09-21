@@ -902,6 +902,7 @@ kmer.
 
     code_sex_counts = f"""\
 import pandas as pd
+from IPython.display import display
 
 sex_kmers = pd.read_csv("{sex_kmers_file}", sep='\t')
 counts = sex_kmers['class'].value_counts().rename_axis('class').reset_index(name='nb_kmers')
@@ -944,8 +945,38 @@ The ten contigs with the highest `z_male`, then the ten with the highest `z_fema
 
     code_sex_contigs = f"""\
 contigs_sex = pd.read_csv("{contigs_sex_file}", sep='\t')
+tagged = contigs_sex["tag"].value_counts() if "tag" in contigs_sex.columns else {{}}
+print(f"{{len(contigs_sex):,}} contigs, {{tagged.get('MALE', 0):,}} tagged MALE and "
+      f"{{tagged.get('FEMALE', 0):,}} tagged FEMALE")
 top = pd.concat([contigs_sex.nlargest(10, "z_male"), contigs_sex.nlargest(10, "z_female")])
 top.style.format(thousands=" ", precision=3)
+"""
+
+    texte_sex_contigs_plot = f"""\
+### Kmers of each sex carried by the contigs
+
+Every dot is a contig, with the kmers of each sex it carries. A contig of a sex specific region
+is on one of the two axes: it carries the kmers of one sex and none of the other. The tag follows
+the same thresholds as the kmers.
+"""
+
+    code_sex_contigs_plot = f"""\
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+if not len(contigs_sex):
+    print("no contig carries a sex kmer in this run")
+else:
+    figure, axes = plt.subplots(figsize=(6, 4.2))
+    sns.scatterplot(data=contigs_sex, x="n_male_kmers", y="n_female_kmers", hue="tag", s=18,
+                    linewidth=0, hue_order=["MALE", "FEMALE", "NONE"],
+                    palette=["#1f4e79", "#b2182b", "#bbbbbb"], ax=axes)
+    axes.set_xlabel("male kmers carried by the contig")
+    axes.set_ylabel("female kmers carried by the contig")
+    axes.set_title(f"{{len(contigs_sex):,}} contigs of the LFMM outliers")
+    axes.spines[["top", "right"]].set_visible(False)
+    plt.tight_layout()
+    plt.show()
 """
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_sex))
@@ -954,6 +985,44 @@ top.style.format(thousands=" ", precision=3)
     nb['cells'].append(nbf.v4.new_code_cell(code_sex_plot))
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_sex_contigs))
     nb['cells'].append(nbf.v4.new_code_cell(code_sex_contigs))
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_sex_contigs_plot))
+    nb['cells'].append(nbf.v4.new_code_cell(code_sex_contigs_plot))
+
+    # the annotation of the tagged contigs exists when INTERSECT and MAPPING_CONTIGS are on
+    if "sex_by_feature" in snakemake.input.keys():
+        texte_sex_intersect = f"""\
+### Annotation of the tagged contigs
+
+Where the MALE and the FEMALE contigs align on the reference is intersected with the
+`{snakemake.params.intersect_feature}` features of the annotation using
+[bedtools](references.qmd#ref-bedtools). How many of the tagged contigs fall in a feature, and how
+many features each sex hits:
+"""
+
+        code_sex_intersect = f"""\
+stats = pd.read_csv("{snakemake.input["sex_intersect_stats"]}", sep='\t').fillna("")
+display(stats.style.format(thousands=" ", precision=2).hide(axis="index"))
+
+features = pd.read_csv("{snakemake.input["sex_by_feature"]}", sep='\t')
+if not len(features):
+    print("no tagged contig falls in a feature of the annotation")
+else:
+    figure, axes = plt.subplots(figsize=(7, 3.6))
+    top_features = features.nlargest({snakemake.params.max_genes}, "contigs").iloc[::-1]
+    axes.barh(top_features["feature_id"], top_features["male_contigs"], color="#1f4e79", label="MALE")
+    axes.barh(top_features["feature_id"], top_features["female_contigs"],
+              left=top_features["male_contigs"], color="#b2182b", label="FEMALE")
+    axes.set_xlabel("contigs of the feature")
+    axes.set_title(f"{{len(features):,}} features hit by the tagged contigs", fontsize=10)
+    axes.tick_params(axis='y', labelsize=6)
+    axes.spines[["top", "right"]].set_visible(False)
+    axes.legend(fontsize=8)
+    plt.tight_layout()
+    plt.show()
+    display(features.head({snakemake.params.max_genes}).style.format(thousands=" ").hide(axis="index"))
+"""
+        nb['cells'].append(nbf.v4.new_markdown_cell(texte_sex_intersect))
+        nb['cells'].append(nbf.v4.new_code_cell(code_sex_intersect))
 
     sex_ipynb = f"{dir_jupyter}/sex.ipynb"
     with open(sex_ipynb, 'w') as f:

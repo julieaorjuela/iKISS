@@ -69,11 +69,40 @@ Results are written in ``17.SEX_DETECTION``:
 | female_kmers.fasta              | the FEMALE kmers                                                                    |
 +---------------------------------+-------------------------------------------------------------------------------------+
 | contigs_sex_kmers.tsv           | one line per contig of ``11.ASSEMBLY_OUTLIERS_LFMM``: ``contig, length,             |
-|                                 | n_male_kmers, n_female_kmers, z_male, z_female``. A contig of a sex specific region |
-|                                 | stands out on one z-score and not on the other.                                     |
+|                                 | n_male_kmers, coverage_male, n_female_kmers, coverage_female, z_male, z_female,     |
+|                                 | tag``. A contig of a sex specific region stands out on one z-score and not on the   |
+|                                 | other; the ``tag`` is MALE, FEMALE or NONE, with the same MIN_FREQ / MAX_FREQ as    |
+|                                 | the kmers applied to the share of its kmers that are male kmers.                    |
 +---------------------------------+-------------------------------------------------------------------------------------+
 | \*_kmers_vs_contigs.sorted.bam  | the mapping of the kmers of each sex on the contigs, with its ``samtools coverage`` |
 +---------------------------------+-------------------------------------------------------------------------------------+
+| sex_contigs.bed                 | where the contigs tagged MALE or FEMALE align on the reference, the tag being the   |
+|                                 | last column                                                                         |
++---------------------------------+-------------------------------------------------------------------------------------+
+| sex_contigs_intersect           | the intersection of that bed with the **FEATURE** of the annotation                 |
+| _annotation.bed                 |                                                                                     |
++---------------------------------+-------------------------------------------------------------------------------------+
+| sex_contigs_by_feature.tsv      | one line per feature hit: ``sequence, feature_id, feature_start, feature_stop,      |
+|                                 | male_contigs, female_contigs, contigs``                                             |
++---------------------------------+-------------------------------------------------------------------------------------+
+| sex_intersect_stats.tsv         | per sex: the tagged contigs, how many of them fall in a feature, with the           |
+|                                 | percentage, and how many features they hit                                          |
++---------------------------------+-------------------------------------------------------------------------------------+
+
+Annotation of the tagged contigs
+---------------------------------
+
+The rule ``sex_intersect`` takes the contigs tagged MALE or FEMALE, reads where they align on the
+reference in the bam of ``11.ASSEMBLY_OUTLIERS_LFMM`` (primary alignments only), and intersects
+them with the **PARAMS/INTERSECT/FEATURE** of the GFF using bedtools. It answers how many genes
+carry the sex linked contigs, and how many of those contigs are in a gene at all.
+
+.. note::
+
+    This step needs **INTERSECT** (for the features extracted from the GFF) and
+    **PARAMS/ASSEMBLY_KMERS/MAPPING_CONTIGS** (for the alignment of the contigs on the reference).
+    Without them the rest of SEX_DETECTION runs as before, and the report has no annotation
+    section for the sex.
 
 .. warning::
 

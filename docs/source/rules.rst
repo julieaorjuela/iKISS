@@ -53,6 +53,7 @@ Here you can quickly find iKISS snakemake rules list :
    # sex detection
    rule sex_kmers
    rule sex_contigs
+   rule sex_intersect
 
    # genome offset
    rule genome_offset *
