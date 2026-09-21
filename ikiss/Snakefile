@@ -960,7 +960,9 @@ rule extracting_features_from_gff:
         tools_config['APPTAINER']['TOOLS']
     shell:
         """
-        grep -e "{params.feature}\s" {input.gff} > {output.gff_feature}
+        # the character class rather than the backslash-s of grep: python 3.12 warns about that
+        # unknown escape sequence in the shell string, and both match the same thing
+        grep -e "{params.feature}[[:space:]]" {input.gff} > {output.gff_feature}
         """
 
 rule kmers_bedtools_intersect:
