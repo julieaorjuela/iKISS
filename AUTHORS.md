@@ -5,10 +5,13 @@ Montpellier, CIRAD) in Montpellier, France.
 
 ## Authors
 
-* **Yves Vigouroux** (UMR DIADE, IRD) — original idea, scientific design of the k-mer, selection
-  and landscape genomics analyses.
-* **Julie Orjuela** (UMR DIADE, IRD) — design and writing of the iKISS package: the Snakemake
-  workflow, the python and R scripts, the container, the documentation and the releases.
+* **Yves Vigouroux** (UMR DIADE, IRD)
+  — original idea, scientific design of the k-mer, selection and landscape genomics analyses.
+  [ORCID 0000-0002-8361-6040](https://orcid.org/0000-0002-8361-6040)
+* **Julie Orjuela** (UMR DIADE, IRD)
+  — design and writing of the iKISS package: the Snakemake workflow, the python and R scripts, the
+  container, the documentation and the releases.
+  [ORCID 0000-0001-8387-2266](https://orcid.org/0000-0001-8387-2266)
 
 ## Contributors
 
@@ -27,8 +30,21 @@ Contributions are welcome: open an issue or a merge request on
 ## How to cite
 
 iKISS has no publication of its own yet. Please cite the repository,
-<https://forge.ird.fr/diade/iKISS>, **and the tools of the modules you used**: the results come
-from them, and their authors deserve the citation.
+<https://forge.ird.fr/diade/iKISS>, **and the tools of the modules you activated**: the results
+come from them, and their authors deserve the citation.
+
+| Module (`WORKFLOW`)      | What to cite                                                        |
+|--------------------------|---------------------------------------------------------------------|
+| `KMERS_MODULE`           | kmersGWAS                                                            |
+| `PCADAPT`                | pcadapt                                                              |
+| `LFMM`                   | LFMM 2                                                               |
+| `SNMF`                   | sNMF and LEA                                                         |
+| `MAPPING_KMERS`          | BWA or bwa-mem2, SAMtools                                            |
+| `ASSEMBLY_KMERS`         | mergeTags (DE-kupl)                                                  |
+| `INTERSECT`              | BEDTools                                                             |
+| `SEX_DETECTION`          | LFMM 2 (the sex k-mers come from its p-values)                       |
+| `GENOME_OFFSET`          | LEA, and WorldClim if the climate came from `extract_clima.qmd`      |
+| every run                | Snakemake, and Apptainer for the container                           |
 
 ## The tools iKISS builds on
 
@@ -58,13 +74,25 @@ Methods:
   Audoux J. *et al.* (2017) *DE-kupl: exhaustive capture of biological variation in RNA-seq data
   through k-mer decomposition*, Genome Biology 18:243.
   <https://github.com/Transipedia/dekupl-mergeTags>
+* **BWA** and **bwa-mem2** — mapping of the k-mers and of the contigs on a reference.
+  Li H. & Durbin R. (2009) *Fast and accurate short read alignment with Burrows-Wheeler transform*,
+  Bioinformatics 25:1754–1760; and Vasimuddin Md., Misra S., Li H. & Aluru S. (2019) *Efficient
+  architecture-aware acceleration of BWA-MEM for multicore systems*, IEEE IPDPS 2019.
+* **SAMtools** — the alignments. Danecek P. *et al.* (2021) *Twelve years of SAMtools and
+  BCFtools*, GigaScience 10:giab008.
+* **BEDTools** — intersection of the k-mers and the contigs with the annotation.
+  Quinlan A.R. & Hall I.M. (2010) *BEDTools: a flexible suite of utilities for comparing genomic
+  features*, Bioinformatics 26:841–842.
+* **WorldClim** — the bioclimatic variables of `notebooks/extract_clima.qmd`, read with the R
+  packages geodata and terra. Fick S.E. & Hijmans R.J. (2017) *WorldClim 2: new 1-km spatial
+  resolution climate surfaces for global land areas*, International Journal of Climatology
+  37:4302–4315.
 * **Snakemake** — the workflow engine. Mölder F. *et al.* (2021) *Sustainable data analysis with
   Snakemake*, F1000Research 10:33.
 
-Also installed in the container and used by the workflow: **BWA** and **bwa-mem2** (mapping),
-**SAMtools** (alignments), **BEDTools** (intersection with the annotation), **seqkit** and
-**seqtk** (fasta), **PLINK** (through kmersGWAS), **Quarto** (the report), **geodata** and
-**terra** (the climatic variables), **Apptainer** (the image itself). The recipe
+Also installed in the container and used by the workflow: **seqkit** and **seqtk** (fasta),
+**PLINK** (through kmersGWAS), **Quarto** (the report), **Apptainer** (the image itself), and the
+python and R libraries of the scripts. The recipe
 `ikiss/containers/apptainer.ikiss_tools.def` lists them all, with their versions.
 
 ## Funding and computing resources
@@ -84,5 +112,6 @@ project.
 
 ## Licence
 
-iKISS is released under the MIT licence, see [LICENCE](LICENCE). The tools listed above keep their
-own licences.
+iKISS is released under the GNU General Public License v3, see [LICENCE](LICENCE). The tools listed
+above keep their own licences, and the container image distributes them: check them before you
+redistribute the image or a work derived from it.
