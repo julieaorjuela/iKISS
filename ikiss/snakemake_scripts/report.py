@@ -1005,8 +1005,10 @@ else:
 
 Where the MALE and the FEMALE contigs align on the reference is intersected with the
 `{snakemake.params.intersect_feature}` features of the annotation using
-[bedtools](references.qmd#ref-bedtools). How many of the tagged contigs fall in a feature, and how
-many features each sex hits:
+[bedtools](references.qmd#ref-bedtools), keeping the alignments with a mapping quality over
+{snakemake.params.intersect_mapq}. How many of the tagged contigs fall in a feature, and how many
+genes each sex hits (a gene annotated on its transcripts is counted once, `features_hit` counts
+the transcripts):
 """
 
         code_sex_intersect = f"""\
@@ -1019,11 +1021,11 @@ if not len(features):
 else:
     figure, axes = plt.subplots(figsize=(7, 3.6))
     top_features = features.nlargest({snakemake.params.max_genes}, "contigs").iloc[::-1]
-    axes.barh(top_features["feature_id"], top_features["male_contigs"], color="#1f4e79", label="MALE")
-    axes.barh(top_features["feature_id"], top_features["female_contigs"],
+    axes.barh(top_features["gene"], top_features["male_contigs"], color="#1f4e79", label="MALE")
+    axes.barh(top_features["gene"], top_features["female_contigs"],
               left=top_features["male_contigs"], color="#b2182b", label="FEMALE")
-    axes.set_xlabel("contigs of the feature")
-    axes.set_title(f"{{len(features):,}} features hit by the tagged contigs", fontsize=10)
+    axes.set_xlabel("contigs of the gene")
+    axes.set_title(f"{{len(features):,}} genes hit by the tagged contigs", fontsize=10)
     axes.tick_params(axis='y', labelsize=6)
     axes.spines[["top", "right"]].set_visible(False)
     axes.legend(fontsize=8)

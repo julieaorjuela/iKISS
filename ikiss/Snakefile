@@ -1902,6 +1902,9 @@ rule sex_intersect:
         gff = rules.extracting_features_from_gff.output.gff_feature,
     params:
         feature = config['PARAMS']['INTERSECT']['FEATURE'],
+        # the same mapping quality as the other statistics of the intersection: a contig placed
+        # nowhere in particular is not evidence that a gene carries it
+        mapq = config['PARAMS']['INTERSECT']['FILTER_MAPQ_STATS'],
     output:
         bed = f"{output_dir}17.SEX_DETECTION/sex_contigs.bed",
         intersect = f"{output_dir}17.SEX_DETECTION/sex_contigs_intersect_annotation.bed",
@@ -1932,7 +1935,7 @@ rule sex_intersect:
         tools_config['APPTAINER']['TOOLS']
     shell:
         """
-        (python3 {ikiss_obj.snakemake_scripts}/sex_contigs_bed.py --bam {input.bam} --sex {input.contigs_sex} --output {output.bed}
+        (python3 {ikiss_obj.snakemake_scripts}/sex_contigs_bed.py --bam {input.bam} --sex {input.contigs_sex} --min-mapq {params.mapq} --output {output.bed}
         if [ -s {output.bed} ]; then
             bedtools intersect -a {output.bed} -b {input.gff} -wa -wb > {output.intersect}
         else

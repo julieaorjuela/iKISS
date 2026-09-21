@@ -77,25 +77,34 @@ Results are written in ``17.SEX_DETECTION``:
 | \*_kmers_vs_contigs.sorted.bam  | the mapping of the kmers of each sex on the contigs, with its ``samtools coverage`` |
 +---------------------------------+-------------------------------------------------------------------------------------+
 | sex_contigs.bed                 | where the contigs tagged MALE or FEMALE align on the reference, the tag being the   |
-|                                 | last column                                                                         |
+|                                 | last column. Primary alignments only, and only those over                           |
+|                                 | **FILTER_MAPQ_STATS**                                                               |
 +---------------------------------+-------------------------------------------------------------------------------------+
 | sex_contigs_intersect           | the intersection of that bed with the **FEATURE** of the annotation                 |
 | _annotation.bed                 |                                                                                     |
 +---------------------------------+-------------------------------------------------------------------------------------+
-| sex_contigs_by_feature.tsv      | one line per feature hit: ``sequence, feature_id, feature_start, feature_stop,      |
-|                                 | male_contigs, female_contigs, contigs``                                             |
+| sex_contigs_by_feature.tsv      | one line per **gene** hit: ``sequence, gene, gene_start, gene_stop, features,       |
+|                                 | male_contigs, female_contigs, contigs``. ``features`` lists the features it was     |
+|                                 | found through, which are the transcripts when **FEATURE** is ``mRNA``               |
 +---------------------------------+-------------------------------------------------------------------------------------+
 | sex_intersect_stats.tsv         | per sex: the tagged contigs, how many of them fall in a feature, with the           |
-|                                 | percentage, and how many features they hit                                          |
+|                                 | percentage, the genes they hit and the features those genes were found through      |
 +---------------------------------+-------------------------------------------------------------------------------------+
 
 Annotation of the tagged contigs
 ---------------------------------
 
 The rule ``sex_intersect`` takes the contigs tagged MALE or FEMALE, reads where they align on the
-reference in the bam of ``11.ASSEMBLY_OUTLIERS_LFMM`` (primary alignments only), and intersects
-them with the **PARAMS/INTERSECT/FEATURE** of the GFF using bedtools. It answers how many genes
-carry the sex linked contigs, and how many of those contigs are in a gene at all.
+reference in the bam of ``11.ASSEMBLY_OUTLIERS_LFMM`` (primary alignments only, and only those
+whose mapping quality passes **PARAMS/INTERSECT/FILTER_MAPQ_STATS**, as everywhere else in the
+statistics of the intersection), and intersects them with the **PARAMS/INTERSECT/FEATURE** of the
+GFF using bedtools. It answers how many genes carry the sex linked contigs, and how many of those
+contigs are in a gene at all.
+
+The counts are per gene. An annotation whose **FEATURE** is ``mRNA`` gives one line per transcript
+of the same gene, so the lines are grouped on the ``Parent`` attribute of the feature: a gene with
+six transcripts is one gene carrying its contigs, not six. A **FEATURE** that is already the gene
+has no ``Parent`` and is its own gene.
 
 .. note::
 
