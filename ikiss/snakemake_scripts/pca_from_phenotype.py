@@ -47,7 +47,9 @@ Variables declaration """
 code = f"""\
 pheno = "{pheno}"
 name_pheno = "{name_pheno}"
-dir_pheno = "{dir_pheno}" """
+dir_pheno = "{dir_pheno}"
+# columns of the phenotype file iKISS does not reduce (the sex column of SEX_DETECTION)
+exclude = {exclude} """
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
@@ -84,11 +86,19 @@ texte = f"""\
 
 headmap """
 code = f"""\
-font1 = fm.FontProperties(size=20)
-font2 = fm.FontProperties(size=24)
-fig1 = plt.figure(figsize=(24, 24))
-plt.title('Correlation Pearson des variables', y=1.05, size=18)
-sns.heatmap(df.iloc[:, 2:].corr(), linewidths=0.3, vmax=1.0, square=True, cmap='coolwarm', linecolor='white', annot=True)"""
+# the variables are every column but accession_id and the ones kept out of the PCA, whatever
+# their position in the file: a phenotype file can hold two columns as well as twenty
+numbers = df.drop(columns=['accession_id']).apply(pd.to_numeric, errors='coerce').dropna(axis=1, how='all')
+variables = [column for column in numbers.columns if column not in exclude]
+print(f"{{len(variables)}} variable(s) to reduce: {{variables}}")
+if not variables:
+    print("nothing to correlate")
+else:
+    font1 = fm.FontProperties(size=20)
+    font2 = fm.FontProperties(size=24)
+    fig1 = plt.figure(figsize=(24, 24))
+    plt.title('Correlation Pearson des variables', y=1.05, size=18)
+    sns.heatmap(numbers[variables].corr(), linewidths=0.3, vmax=1.0, square=True, cmap='coolwarm', linecolor='white', annot=True)"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
@@ -97,8 +107,11 @@ texte = f"""\
 
 pairplot"""
 code = f"""\
-fig2 = sns.pairplot(data=df)
-plt.style.use('ggplot') """
+if numbers.shape[1] == 0:
+    print("no numeric column to plot")
+else:
+    fig2 = sns.pairplot(data=numbers)
+    plt.style.use('ggplot') """
 
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
@@ -110,11 +123,15 @@ texte = f"""\
 We remove accession_id column, and the columns iKISS does not reduce (the sex column of
 SEX_DETECTION): they are added back next to the components, LFMM tests them as they are. """
 code = f"""\
-exclude = {exclude}
 missing = [column for column in exclude if column not in df.columns]
 if missing:
     raise ValueError(f"column(s) to keep out of the PCA absent from the phenotype file: {{missing}}")
 X = df.drop(['accession_id'] + exclude, axis=1)
+if X.shape[1] == 0:
+    raise ValueError(
+        "there is no variable to reduce in the phenotype file: it only holds accession_id"
+        + (f" and {{exclude}}, kept out of the PCA" if exclude else "")
+        + ". Set PARAMS/LFMM/PHENOTYPE_PCA_ANALYSIS to false, LFMM then uses the phenotype file as it is.")
 print(X.head())"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
@@ -228,7 +245,8 @@ code = f"""\
 fig5 = plt.figure(figsize=(8,8))
 sns.set(font_scale=2.5)
 plt.title('Correlation Pearson des variables', y=1.05, size=18)
-sns.heatmap(dfPCA.iloc[:,2:].corr(),linewidths=0.3,vmax=1.0, fmt='.3f',
+# every column of the result but accession_id: the components, then the columns kept out of the PCA
+sns.heatmap(dfPCA.drop(columns=['accession_id']).corr(),linewidths=0.3,vmax=1.0, fmt='.3f',
             square=True, cmap='coolwarm', linecolor='white', annot=True)
 sns.set(font_scale=1)
 plt.style.use('ggplot')
@@ -243,20 +261,24 @@ sns.set(font_scale=2)
 font1 = fm.FontProperties(size=16)
 font2 = fm.FontProperties(size=32)
 
-fig6 = plt.figure(figsize=(24, 24))
-ax = sns.lmplot(x='Dim1',y='Dim2', data=dfPCA,
-                fit_reg=False, height=12, aspect=2 )
-plt.title('PCA from phenotype file in iKISS ', fontproperties=font2)
-plt.xlabel('Dimension 1', fontproperties=font1)
-plt.ylabel('Dimension 2', fontproperties=font1)
-def label_point(x, y, val, ax):
-    a = pd.concat({{'x': x, 'y': y, 'val': val}}, axis=1)
-    for i, point in a.iterrows():
-        ax.text(point['x']+.02, point['y']+.02, str(point['val']),
-                fontproperties=font1)
+# one variable gives one component: there is no plane to draw the samples in
+if 'Dim2' not in dfPCA.columns:
+    print("only one component, no Dim1 / Dim2 plot")
+else:
+    fig6 = plt.figure(figsize=(24, 24))
+    ax = sns.lmplot(x='Dim1',y='Dim2', data=dfPCA,
+                    fit_reg=False, height=12, aspect=2 )
+    plt.title('PCA from phenotype file in iKISS ', fontproperties=font2)
+    plt.xlabel('Dimension 1', fontproperties=font1)
+    plt.ylabel('Dimension 2', fontproperties=font1)
+    def label_point(x, y, val, ax):
+        a = pd.concat({{'x': x, 'y': y, 'val': val}}, axis=1)
+        for i, point in a.iterrows():
+            ax.text(point['x']+.02, point['y']+.02, str(point['val']),
+                    fontproperties=font1)
 
-label_point(dfPCA.Dim1, dfPCA.Dim2, dfPCA.accession_id, plt.gca())
-plt.style.use('ggplot')"""
+    label_point(dfPCA.Dim1, dfPCA.Dim2, dfPCA.accession_id, plt.gca())
+    plt.style.use('ggplot')"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 

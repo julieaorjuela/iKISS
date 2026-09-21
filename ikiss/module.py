@@ -324,6 +324,22 @@ class IKISS(SnakEcdysis):
                 raise ValueError(
                     f"CONFIG FILE CHECKING ERROR : the column '{self.sex_column}' of PHENOTYPE_FILE holds {sorted(values)} but MALE is '{male}' and FEMALE is '{female}' !!\n")
 
+        # the PCA of the phenotype needs variables to reduce: accession_id is not one, and with
+        # SEX_DETECTION the sex column is kept out of it, so a file of accession_id + sex leaves
+        # nothing to reduce. Checked here rather than in the notebook, hours of computation later
+        if self.config['WORKFLOW']['LFMM'] and self.config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS']:
+            with open(self.get_config_value(level1='PARAMS', level2='LFMM', level3="PHENOTYPE_FILE"), "r") as phenotype_open:
+                header = phenotype_open.readline().strip().split('\t')
+            variables = [name for name in header if name not in ('accession_id', self.sex_column)]
+            if not variables:
+                raise ValueError(
+                    f"CONFIG FILE CHECKING ERROR : PARAMS/LFMM/PHENOTYPE_PCA_ANALYSIS is true but PHENOTYPE_FILE has no variable to reduce, its columns are {header}"
+                    + (f" and '{self.sex_column}' is kept out of the PCA by SEX_DETECTION" if self.sex_column else "")
+                    + ". Set PHENOTYPE_PCA_ANALYSIS to false, LFMM then uses the phenotype file as it is !!\n")
+            if len(variables) == 1:
+                print(f"WARNING : PHENOTYPE_FILE has a single variable to reduce ({variables[0]}), "
+                      f"the PCA gives one component; PHENOTYPE_PCA_ANALYSIS can be set to false")
+
         # genome offset: one climate scenario per line of the manifest
         offset_defaults = {'CLIMATE_FILE': '', 'K': 4, 'PCA_VARIANCE': 95, 'EXCLUDE_VARS': []}
         offset_params = self.config['PARAMS'].get('GENOME_OFFSET') or {}

@@ -42,6 +42,12 @@ the kmers of the sex are the ones LFMM finds significant for that column, with t
     SEX_DETECTION needs **LFMM** (the kmers come from its pvalues) and **ASSEMBLY_KMERS** (the kmers
     are mapped on the contigs of the LFMM outliers). PCADAPT is not needed.
 
+.. note::
+
+    The sex can be the only phenotype of the run: in that case the phenotype file holds
+    ``accession_id`` and that column, and **PARAMS/LFMM/PHENOTYPE_PCA_ANALYSIS** must be ``false``
+    since there is nothing left to reduce once the sex is kept out of the PCA.
+
 iKISS reads the presence/absence pattern of those kmers in the kmers table and gives each of them
 a class:
 

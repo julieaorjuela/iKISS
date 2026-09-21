@@ -45,6 +45,14 @@ LFMM is used by iKISS for testing correlations between kmers and environmental d
     If **SEX_DETECTION** is activated, the sex column of the phenotype file is kept out of the
     phenotype PCA and added back next to the components, so LFMM tests it as it is.
 
+.. warning::
+
+    **PHENOTYPE_PCA_ANALYSIS** needs variables to reduce. A phenotype file holding only
+    ``accession_id`` and the sex column of **SEX_DETECTION** leaves nothing for the PCA: set
+    **PHENOTYPE_PCA_ANALYSIS** to ``false``, LFMM then reads the phenotype file as it is and
+    SEX_DETECTION still gets the pvalues of the sex column. iKISS stops at the start of the run
+    when the two are incompatible.
+
 
 Here, a example of a phenotype file with climate variables
 
