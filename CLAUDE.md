@@ -26,6 +26,12 @@ cd docs && make html                # Sphinx docs; needs `pip install -e .[docs]
 
 There is no unit test suite. The only test is an end-to-end run on the DATATEST dataset (`ikiss test_install` followed by `ikiss run`). GitLab CI (`.gitlab-ci.yml`) runs that test only when a commit message starts with `RUN_TEST:`, a tag matches `v*rc`, the pipeline is started manually, or the commit is part of a merge request. It runs the install stage when a commit message starts with `RUN_INSTALL:`.
 
+The version is the git tag, read by `setuptools_scm`; no file of the code declares it. Releases are
+made with `python-semantic-release` (`[tool.semantic_release]` of `pyproject.toml`, from `master`
+only), which deduces the number from the conventional commit messages, stamps `codemeta.json`,
+writes `CHANGELOG.md`, tags and builds; PyPI is then fed with twine. `docs/source/release.rst` is
+the checklist, including the container that has to be uploaded to `itrop.ird.fr` before the tag.
+
 Always pass `--apptainer-args "--bind /data,/home"` when the output directory and the iKISS sources
 are not under the same tree: Snakemake runs every containerised job with `singularity exec --home
 $(pwd)`, so with a working directory outside `/home` the scripts of `snakemake_scripts/` and the

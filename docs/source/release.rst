@@ -2,8 +2,8 @@ Releasing a new version
 =======================
 
 This page is for the maintainers of iKISS. The version of the package is **the git tag**:
-``setuptools_scm`` reads it when the package is built, nothing else declares it. A build made
-outside a tag gives a development version (``2.2.0.dev39``), which PyPI does not accept as a
+``setuptools_scm`` reads it when the package is built, no file of the code declares it. A build
+made outside a tag gives a development version (``2.2.0.dev39``), which PyPI does not accept as a
 release.
 
 Before the tag
@@ -38,8 +38,8 @@ Before the tag
    version number: every user of ``ikiss install`` gets the image that is there at that moment.
    The same goes for ``DATATEST.zip`` when the test data changes.
 
-#. ``codemeta.json`` is not updated by anything: change ``version``, ``dateModified`` and the
-   version in ``downloadUrl`` by hand.
+#. In ``codemeta.json``, update ``dateModified``. The ``version`` is stamped by
+   ``semantic-release`` when you tag with it (see below); change it by hand if you tag by hand.
 
 #. The documentation follows the code: the parameters of ``ikiss/install_files/configfile.yaml``
    are described in ``docs/source/``, ``AUTHORS.md`` names the new contributors, and the build is
@@ -59,12 +59,51 @@ Tags are ``MAJOR.MINOR.PATCH`` with no ``v`` in front of them (that is the ``tag
 * the **minor** when a module or a parameter is added,
 * the **patch** for corrections only.
 
+With semantic-release
+^^^^^^^^^^^^^^^^^^^^^
+
+``[tool.semantic_release]`` of ``pyproject.toml`` is configured for this repository:
+`python-semantic-release <https://python-semantic-release.readthedocs.io>`_ reads the commits since
+the last tag, deduces the number of the version, writes it in ``codemeta.json``, generates
+``CHANGELOG.md``, commits, tags, pushes and creates the release on the forge.
+
+.. code-block:: bash
+
+   python3 -m pip install "python-semantic-release>=10"
+   export GITLAB_TOKEN=<a forge.ird.fr token with the api scope>
+
+   git checkout master
+   semantic-release --noop version        # says what it would do, changes nothing
+   semantic-release version               # stamps, commits, tags, pushes and builds dist/
+   semantic-release publish               # attaches dist/ to the release of the forge
+
+The number comes from the messages of the commits, which are read as
+`conventional commits <https://www.conventionalcommits.org>`_:
+
+* ``feat: ...`` raises the minor,
+* ``fix: ...`` and ``perf: ...`` raise the patch,
+* a commit whose body holds ``BREAKING CHANGE: ...`` raises the major,
+* ``docs:``, ``chore:``, ``refactor:``, ``test:``, ``ci:``, ``style:`` and ``build:`` change
+  nothing by themselves.
+
+.. note::
+
+   ``semantic-release`` only releases from ``master`` or ``main``
+   (``[tool.semantic_release.branches.main]``); on any other branch it says
+   ``branch 'x' isn't in any release groups`` and stops. Run ``--noop`` first: it prints the
+   version it would tag.
+
+By hand
+^^^^^^^
+
 .. code-block:: bash
 
    git checkout master
    git tag 2.2.0
    git push origin master
    git push origin 2.2.0
+
+Then change ``version`` in ``codemeta.json`` yourself, and write ``CHANGELOG.md`` if you keep one.
 
 .. note::
 
@@ -77,8 +116,18 @@ Tags are ``MAJOR.MINOR.PATCH`` with no ``v`` in front of them (that is the ``tag
 Build and publish on PyPI
 -------------------------
 
-Build from a clean checkout of the tag, so that ``setuptools_scm`` writes the version of the
-release and not a development version:
+``semantic-release version`` already built ``dist/`` on the tag, and PyPI is not part of what it
+publishes: send it with twine.
+
+.. code-block:: bash
+
+   python3 -m pip install -U twine
+   ls dist/                       # ikiss-2.2.0.tar.gz and ikiss-2.2.0-py3-none-any.whl
+   python3 -m twine check dist/*
+   python3 -m twine upload dist/*
+
+When you tagged by hand, build from a clean checkout of the tag, so that ``setuptools_scm`` writes
+the version of the release and not a development version:
 
 .. code-block:: bash
 
@@ -86,9 +135,6 @@ release and not a development version:
    cd /tmp/ikiss-2.2.0
    python3 -m pip install -U build twine
    python3 -m build
-   ls dist/                       # ikiss-2.2.0.tar.gz and ikiss-2.2.0-py3-none-any.whl
-   python3 -m twine check dist/*
-   python3 -m twine upload dist/*
 
 .. warning::
 
@@ -109,10 +155,10 @@ After the release
       ikiss test_install -d TEST
       ikiss run -c TEST/data_test_config.yaml --cores 8
 
-#. Write the release notes on
-   `forge.ird.fr <https://forge.ird.fr/diade/iKISS/-/releases>`_ : the new modules, the changed
-   parameters of the configuration file, and what a user has to change in a configuration file of
-   the previous version.
+#. Complete the release notes on
+   `forge.ird.fr <https://forge.ird.fr/diade/iKISS/-/releases>`_: the generated changelog lists the
+   commits, add the new modules, the changed parameters of the configuration file, and what a user
+   has to change in a configuration file of the previous version.
 
 #. Check the build of the documentation on
    `ReadTheDocs <https://ikiss.readthedocs.io/en/latest/>`_.
