@@ -1973,8 +1973,12 @@ rule fastq_stats:
     threads: 8
     input:
         dir = fastq_dir
+    params:
+        parts = f"{output_dir}0.FASTQ_STATS/by_position",
     output:
-        fastq_table = f"{output_dir}0.FASTQ_STATS/fastq_stats.txt"
+        fastq_table = f"{output_dir}0.FASTQ_STATS/fastq_stats.txt",
+        # quality and base composition at every position of the reads, one block per fastq
+        quality = f"{output_dir}0.FASTQ_STATS/fastq_quality.tsv",
     log:
         output = f"{output_dir}LOGS/0.FASTQ_STATS/FASTQ_STATS.o",
         error = f"{output_dir}LOGS/0.FASTQ_STATS/FASTQ_STATS.e"
@@ -1997,9 +2001,17 @@ rule fastq_stats:
     shell:
         """
         cd {input.dir}
-        seqkit stats -T -j {threads} {input.dir}/* -o {output.fastq_table} 1>{log.error}  2> {log.output}
+        # -a adds the quality columns (Q20, Q30) and the GC content to the lengths
+        seqkit stats -a -T -j {threads} {input.dir}/* -o {output.fastq_table} 1>{log.error}  2> {log.output}
         sed -i 's|{input.dir}/||' {output.fastq_table}
         sed -i 's|{ikiss_obj.fastq_files_ext}||' {output.fastq_table}
+        # one pass of seqtk per fastq, in parallel: quality and bases at every position of the
+        # reads, which is what the report draws as a quality control
+        mkdir -p {params.parts}
+        ls {input.dir}/*{ikiss_obj.fastq_files_ext} | xargs -P {threads} -I @FQ@ bash -c 'name=$(basename @FQ@ {ikiss_obj.fastq_files_ext}); seqtk fqchk @FQ@ | tail -n +3 | sed "s|^|$name\t|" > {params.parts}/$name.tsv' 2>> {log.error}
+        printf 'file\tposition\tbases\tA\tC\tG\tT\tN\tavgQ\terrQ\tlow\thigh\n' > {output.quality}
+        cat {params.parts}/*.tsv >> {output.quality}
+        rm -rf {params.parts}
         """
 
 rule report_ikiss:
@@ -2016,6 +2028,7 @@ rule report_ikiss:
         workflow_steps = ikiss_obj.tools_activated,
         methods_steps = ikiss_obj.method,
         fastq_stats = rules.fastq_stats.output.fastq_table,
+        fastq_quality = rules.fastq_stats.output.quality,
         kmers_matrix_mapping_stats = rules.samtools_merge.output.stats if 'KMERS_MODULE' in ikiss_obj.tools_activated and not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated and 'MAPPING_KMERS' in ikiss_obj.tools_activated else "",
         kmers_matrix_intersect_stats = rules.merging_annotations_and_binary_matrix.output.stats_by_sample if 'KMERS_MODULE' in ikiss_obj.tools_activated and not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated and 'MAPPING_KMERS' in ikiss_obj.tools_activated and 'INTERSECT' in ikiss_obj.tools_activated else "",
         list_log_kmer_per_sample = expand(rules.kmers_gwas_per_sample.log.error, sample=SAMPLE) if 'KMERS_MODULE' in ikiss_obj.tools_activated else "",

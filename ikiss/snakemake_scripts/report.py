@@ -251,6 +251,7 @@ plots_snmf = Path(snakemake.params.plots_snmf)
 phenotype_pca_html = Path(snakemake.params.phenotype_pca_html)
 contig_size = snakemake.params.contig_size
 fastq_stats = snakemake.params.fastq_stats
+fastq_quality = snakemake.params.fastq_quality
 kmers_matrix_intersect_stats = Path(snakemake.params.kmers_matrix_intersect_stats)
 kmers_matrix_mapping_stats = Path(snakemake.params.kmers_matrix_mapping_stats)
 kmers_table=Path(snakemake.input.kmers_table)
@@ -303,10 +304,82 @@ plt.tight_layout()
 plt.show()
 """
 
+texte_quality = f"""\
+
+## Quality control
+
+The quality of the bases is read from the fastq files themselves, with seqkit [@seqkit] for the
+percentage of bases over Q30 and the GC content of each file, and with seqtk [@seqtk] for the mean
+quality at every position of the reads. What to look for: a sample apart from the others, a
+quality falling before the end of the reads, a GC content that is not the one expected for the
+species.
+"""
+
+code_quality = f"""\
+import matplotlib.pyplot as plt
+
+# the quality columns come from `seqkit stats -a`; an older run has only the lengths
+quality_columns = [column for column in ("Q30(%)", "GC(%)") if column in reads.columns]
+if not quality_columns:
+    print("no quality column in the statistics of the fastq files")
+else:
+    figure, axes = plt.subplots(1, len(quality_columns), figsize=(11, 3.4), squeeze=False)
+    for column, axis in zip(quality_columns, axes[0]):
+        values = reads.pivot_table(index="sample", columns="read", values=column, aggfunc="mean")
+        values.plot.bar(ax=axis, width=0.8, legend=(column == quality_columns[0]))
+        axis.set_title(column, fontsize=10)
+        axis.set_xlabel("")
+        axis.tick_params(labelsize=7)
+        axis.spines[["top", "right"]].set_visible(False)
+    axes[0][0].axhline(80, color="grey", linestyle="--", linewidth=0.8)
+    plt.tight_layout()
+    plt.show()
+"""
+
+texte_positions = f"""\
+
+### Quality along the reads
+
+One line per fastq file, from ``0.FASTQ_STATS/fastq_quality.tsv``, which also holds the percentage
+of A, C, G, T and N at every position if you want to draw them.
+"""
+
+code_positions = f"""\
+import pandas as pd
+import matplotlib.pyplot as plt
+
+positions = pd.read_csv("{fastq_quality}", sep="\t")
+positions = positions[positions["position"] != "ALL"].copy()
+positions["position"] = positions["position"].astype(int)
+positions["sample"] = positions["file"].str.replace(r"_R[12]$", "", regex=True)
+positions["read"] = positions["file"].str.extract(r"_(R[12])$").fillna("R1")
+
+kinds = sorted(positions["read"].unique())
+figure, axes = plt.subplots(1, len(kinds), figsize=(11, 3.4), squeeze=False, sharey=True)
+for kind, axis in zip(kinds, axes[0]):
+    for sample, curve in positions[positions["read"] == kind].groupby("sample"):
+        axis.plot(curve["position"], curve["avgQ"], linewidth=0.8, alpha=0.7, label=sample)
+    # under 30, one base in a thousand is wrong: the usual line to stay above
+    axis.axhline(30, color="grey", linestyle="--", linewidth=0.8)
+    axis.set_title(f"mean quality, {{kind}}", fontsize=10)
+    axis.set_xlabel("position in the read")
+    axis.spines[["top", "right"]].set_visible(False)
+axes[0][0].set_ylabel("quality (Phred)")
+# a legend of a hundred samples hides the plot: it is only drawn for a small run
+if positions["sample"].nunique() <= 10:
+    axes[0][-1].legend(fontsize=6, ncol=2)
+plt.tight_layout()
+plt.show()
+"""
+
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 nb['cells'].append(nbf.v4.new_markdown_cell(texte_plot))
 nb['cells'].append(nbf.v4.new_code_cell(code_plot))
+nb['cells'].append(nbf.v4.new_markdown_cell(texte_quality))
+nb['cells'].append(nbf.v4.new_code_cell(code_quality))
+nb['cells'].append(nbf.v4.new_markdown_cell(texte_positions))
+nb['cells'].append(nbf.v4.new_code_cell(code_positions))
 
 reads_ipynb = f"{dir_jupyter}/reads.ipynb"
 with open(reads_ipynb, 'w') as f:

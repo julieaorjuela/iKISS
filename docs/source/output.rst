@@ -8,7 +8,8 @@ This is a overwiew of iKISS output directory:
    OUTPUT-KISS/
       config_corrected.yaml
       0.FASTQ_STATS
-      └── fastq_stats.txt
+      ├── fastq_stats.txt          # seqkit stats -a: reads, bases, lengths, Q20, Q30, GC
+      └── fastq_quality.tsv        # seqtk fqchk: quality and bases at every position
       1.KMERS_MODULE
       ├── Clone12
       ├── Clone14
@@ -203,8 +204,9 @@ This is a overwiew of iKISS output directory:
 The report
 ----------
 
-``REPORT/QMD/ikiss_report/index.html`` is the report of the run: the reads and the kmers (with
-their plots), one page per activated module, the manhattan plots of the outliers (and of the
+``REPORT/QMD/ikiss_report/index.html`` is the report of the run: the reads (with their statistics
+and a quality control: bases over Q30, GC content and the mean quality along the reads of every
+fastq file), the kmers (with their plots), one page per activated module, the manhattan plots of the outliers (and of the
 contigs) mapped on the reference, the workflow graph and the versions of the tools. In the pages of
 PCADAPT, LFMM and SNMF, the plots are grouped in one section per kmer segment, so the menu on the
 right says which segment is shown. It is a `quarto <https://quarto.org/>`_ book, and its source
