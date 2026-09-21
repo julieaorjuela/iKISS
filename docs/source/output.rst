@@ -209,4 +209,11 @@ contigs) mapped on the reference, the workflow graph and the versions of the too
 PCADAPT, LFMM and SNMF, the plots are grouped in one section per kmer segment, so the menu on the
 right says which segment is shown. It is a `quarto <https://quarto.org/>`_ book, and its source
 stays next to it in ``REPORT/QMD``, so any page can be edited and rendered again with
-``quarto render``.
+``quarto render``: change the chromosomes of a manhattan plot, the K of the snmf barplots or the
+colours of a figure without running the workflow a second time.
+
+.. note::
+
+    ``ikiss/notebooks/examples/`` holds the pages of a datatest run that are worth opening again
+    (manhattan, snmf, pcadapt, lfmm, sex detection and genome offset). They show what you can
+    change in them before you have a run of your own.
