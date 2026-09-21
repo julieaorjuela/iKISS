@@ -42,3 +42,12 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
 .. note::
 
     if you active `KMERS_MODULE` and no active `PCADAPT` and `LFMM`, iKISS calculate occurrences of presence and absence of kmers into the populations using the whole of kmers and groups given by user into the SAMPLES_FILE. If `MAPPING` and `INTERSECT` are also activated you can check occurrences found into chosen features (genes). Check the 'go away in global mode' section.
+
+.. note::
+
+    Every sample is counted twice by KMC [canonical kmers, then all of them], and
+    ``kmers_add_strand_information`` merges the two into ``1.KMERS_MODULE/<sample>/<sample>_kmers_with_strand``.
+    The two KMC databases (``<sample>_kmc3_canon.*`` and ``<sample>_kmc3_all.*``) are removed as
+    soon as that file is written: they are read by nothing else, and they are by far the biggest
+    files of the step. Only ``<sample>_kmers_with_strand`` is needed afterwards, by
+    ``list_kmers_found_in_multiple_samples`` and ``build_kmers_table``.

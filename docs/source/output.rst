@@ -11,6 +11,8 @@ This is a overwiew of iKISS output directory:
       └── fastq_stats.txt          # seqkit stats -a: reads, bases, lengths, Q20, Q30, GC
       1.KMERS_MODULE
       ├── Clone12
+      │   ├── Clone12_files.txt         # the fastq files of the sample
+      │   └── Clone12_kmers_with_strand # its kmers, read by 2.KMERS_TABLE
       ├── Clone14
       ├── Clone16
       ├── Clone2
@@ -196,8 +198,18 @@ This is a overwiew of iKISS output directory:
 
 
 .. note::
-    We recommended to remove 1.KMERS_MODULE repertory after analysis: it holds the kmers of every
-    sample, and the workflow does not need them any more once ``2.KMERS_TABLE`` is written.
+    What you can remove, and when:
+
+    * the KMC databases of every sample (``*_kmc3_canon.*``, ``*_kmc3_all.*``) are deleted by
+      iKISS itself, as soon as ``kmers_add_strand_information`` has written the kmers of the
+      sample with their strand: nothing else ever reads them, and they are the biggest files of
+      the step. A run made with an older version of iKISS still holds them, they can be deleted
+      by hand.
+    * ``1.KMERS_MODULE`` (the ``*_kmers_with_strand`` files) once ``2.KMERS_TABLE`` is written.
+      Keep it if you intend to build the table again with another **MAC** or **P**: it is what
+      ``list_kmers_found_in_multiple_samples`` and ``build_kmers_table`` read.
+    * ``2.KMERS_TABLE`` stays for the whole analysis: the presence/absence table is read by
+      ``kmers_table_to_bed``, and by ``filter_kmers`` when **SEX_DETECTION** is on.
 
 .. note::
     The numbered directories are the steps of the workflow, in order; the ones written depend on

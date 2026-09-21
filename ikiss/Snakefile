@@ -182,6 +182,9 @@ rule kmers_gwas_per_sample:
         kmc_v3 -t{threads} -k{params.kmer_size} -ci0 -b @{params.name}_files.txt {params.name}_kmc3_all ./ 1>> {log.error} 2>> {log.output}
         #combine 2 runs
         kmers_add_strand_information -c {params.name}_kmc3_canon -n {params.name}_kmc3_all -k {params.kmer_size} -o {params.name}_kmers_with_strand 1>> {log.error} 2>> {log.output}
+        # the two KMC databases are read by kmers_add_strand_information and by nothing else:
+        # once the kmers with their strand are written they are only taking room on the disk
+        rm -f {params.name}_kmc3_canon.kmc_pre {params.name}_kmc3_canon.kmc_suf {params.name}_kmc3_all.kmc_pre {params.name}_kmc3_all.kmc_suf
         """
 
 rule kmers_to_use:
