@@ -88,30 +88,64 @@ stats_df.style.format(thousands=" ", precision=3)
 ```
 
 
-### Outliers and annotation 
+### Outliers and annotation
 
-Kmers detected by LFMM were mapped and intersected with the annotation using bedtools [@bedtools].
-
-    
+The kmers of this set were mapped on the reference and intersected with its annotation using
+bedtools [@bedtools], keeping the alignments with a MAPQ over 15.
+A gene appears below when the number of kmers it carries reaches 10.
 
 ```{python}
 
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 import pandas as pd
-import subprocess
+import matplotlib.pyplot as plt
+from IPython.display import display
 
-file = []
-nb_lines = []
-source = Path("")
-file_name = source.stem
-command = ["wc", "-l", source]
-process = subprocess.Popen(command, stdout=subprocess.PIPE)
-data = process.communicate()
-lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("'"))
-file.append(file_name)
-nb_lines.append(lines)
-df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_features'])
-df.style.format(thousands=" ", precision=2)
+kept = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/14.STATS_INTERSECT/OUTLIERS_LFMM_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv")
+every_gene = Path("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/14.STATS_INTERSECT/OUTLIERS_LFMM_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv").with_name("nb_feature_by_gene.csv")
+genes = pd.read_csv(every_gene) if every_gene.exists() else kept
+
+if kept.empty:
+    print("no kmers of this set falls in a feature of the annotation")
+else:
+    best = kept.loc[kept['counts'].idxmax()]
+    print(f"{len(genes)} genes carry at least one of these kmers, {len(kept)} of them reach 10")
+    print(f"{kept['counts'].sum()} kmers in those genes, {best['counts']} in {best['ID']} alone")
+
+    top = kept.nlargest(20, 'counts').iloc[::-1]
+    figure, axes = plt.subplots(1, 2, figsize=(11, 3.6))
+    axes[0].barh(top['ID'], top['counts'], color="#4c72b0")
+    axes[0].set_title("genes carrying the most kmers", fontsize=10)
+    axes[0].set_xlabel("kmers")
+    axes[0].tick_params(axis='y', labelsize=6)
+    axes[1].hist(kept['counts'], bins=30, color="#4c72b0")
+    axes[1].set_yscale('log')
+    axes[1].set_title("how the kmers spread over the genes", fontsize=10)
+    axes[1].set_xlabel("kmers in a gene")
+    axes[1].set_ylabel("genes")
+    for axis in axes:
+        axis.spines[["top", "right"]].set_visible(False)
+    plt.tight_layout()
+    plt.show()
+
+    # one bar per sequence of the reference, drawn only when the reference has several of them
+    by_sequence = kept.groupby('contig_bam').agg(genes=('ID', 'count'), elements=('counts', 'sum'))
+    by_sequence = by_sequence.sort_values('elements', ascending=False).head(20)
+    if len(by_sequence) > 1:
+        figure, axes = plt.subplots(1, 2, figsize=(11, 3.6))
+        axes[0].bar(by_sequence.index, by_sequence['genes'], color="#55a868")
+        axes[0].set_title("genes hit by sequence", fontsize=10)
+        axes[0].set_ylabel("genes")
+        axes[1].bar(by_sequence.index, by_sequence['elements'], color="#55a868")
+        axes[1].set_title("kmers by sequence", fontsize=10)
+        axes[1].set_ylabel("kmers")
+        for axis in axes:
+            axis.tick_params(axis='x', labelrotation=90, labelsize=6)
+            axis.spines[["top", "right"]].set_visible(False)
+        plt.tight_layout()
+        plt.show()
+
+    display(top.iloc[::-1].reset_index(drop=True).style.format(thousands=" "))
 ```
 
 
@@ -157,25 +191,61 @@ plt.show()
 
 ### Contigs and annotation
 
-    
+The contigs of this set were mapped on the reference and intersected with its annotation using
+bedtools [@bedtools], keeping the alignments with a MAPQ over 15.
+A gene appears below when the number of contigs it carries reaches 1.
 
 ```{python}
-from pathlib import Path, PurePosixPath
-import pandas as pd
-import subprocess
 
-file = []
-nb_lines = []
-source = Path("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/14.STATS_INTERSECT/CONTIGS_LFMM_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv")
-file_name = source.stem
-command = ["wc", "-l", source]
-process = subprocess.Popen(command, stdout=subprocess.PIPE)
-data = process.communicate()
-lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("'"))
-file.append(file_name)
-nb_lines.append(lines)
-df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
-df.style.format(thousands=" ", precision=2)
-    
+from pathlib import Path
+import pandas as pd
+import matplotlib.pyplot as plt
+from IPython.display import display
+
+kept = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/14.STATS_INTERSECT/CONTIGS_LFMM_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv")
+every_gene = Path("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/14.STATS_INTERSECT/CONTIGS_LFMM_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv").with_name("nb_feature_by_gene.csv")
+genes = pd.read_csv(every_gene) if every_gene.exists() else kept
+
+if kept.empty:
+    print("no contigs of this set falls in a feature of the annotation")
+else:
+    best = kept.loc[kept['counts'].idxmax()]
+    print(f"{len(genes)} genes carry at least one of these contigs, {len(kept)} of them reach 1")
+    print(f"{kept['counts'].sum()} contigs in those genes, {best['counts']} in {best['ID']} alone")
+
+    top = kept.nlargest(20, 'counts').iloc[::-1]
+    figure, axes = plt.subplots(1, 2, figsize=(11, 3.6))
+    axes[0].barh(top['ID'], top['counts'], color="#4c72b0")
+    axes[0].set_title("genes carrying the most contigs", fontsize=10)
+    axes[0].set_xlabel("contigs")
+    axes[0].tick_params(axis='y', labelsize=6)
+    axes[1].hist(kept['counts'], bins=30, color="#4c72b0")
+    axes[1].set_yscale('log')
+    axes[1].set_title("how the contigs spread over the genes", fontsize=10)
+    axes[1].set_xlabel("contigs in a gene")
+    axes[1].set_ylabel("genes")
+    for axis in axes:
+        axis.spines[["top", "right"]].set_visible(False)
+    plt.tight_layout()
+    plt.show()
+
+    # one bar per sequence of the reference, drawn only when the reference has several of them
+    by_sequence = kept.groupby('contig_bam').agg(genes=('ID', 'count'), elements=('counts', 'sum'))
+    by_sequence = by_sequence.sort_values('elements', ascending=False).head(20)
+    if len(by_sequence) > 1:
+        figure, axes = plt.subplots(1, 2, figsize=(11, 3.6))
+        axes[0].bar(by_sequence.index, by_sequence['genes'], color="#55a868")
+        axes[0].set_title("genes hit by sequence", fontsize=10)
+        axes[0].set_ylabel("genes")
+        axes[1].bar(by_sequence.index, by_sequence['elements'], color="#55a868")
+        axes[1].set_title("contigs by sequence", fontsize=10)
+        axes[1].set_ylabel("contigs")
+        for axis in axes:
+            axis.tick_params(axis='x', labelrotation=90, labelsize=6)
+            axis.spines[["top", "right"]].set_visible(False)
+        plt.tight_layout()
+        plt.show()
+
+    display(top.iloc[::-1].reset_index(drop=True).style.format(thousands=" "))
 ```
 

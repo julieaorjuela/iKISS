@@ -86,8 +86,10 @@ if "outliers_csv" in snakemake.input.keys():
             contigs_lfmm_csv = ele
 
 # if config['WORKFLOW']['INTERSECT']
-if "stats_outliers" in snakemake.input.keys():
-    for ele in list(snakemake.input["stats_outliers"]): 
+# the key is the one of output_final: "stats_outliers" never existed, and the intersection
+# section of the report was reading an empty path
+if "stats_by_method" in snakemake.input.keys():
+    for ele in list(snakemake.input["stats_by_method"]): 
         if 'PCADAPT' in ele:
             stats_outliers_pcadapt = ele
         elif 'LFMM' in ele:
@@ -156,6 +158,76 @@ def fill_template(template, parameters, destination):
     with open(destination, "w") as out:
         out.write(txt.replace("IKISS_PARAMETERS", parameters))
     return destination.name
+
+
+def intersect_cells(stats_file, element, minimum, title, level="###"):
+    """Markdown and code of the section summarising an intersection with the annotation.
+
+    `stats_file` is the nb_feature_by_gene_filter.csv written by stats_intersect.py in a directory
+    of 14.STATS_INTERSECT; the unfiltered table is its neighbour. The section says how many genes
+    were hit and draws the genes carrying the most kmers (or contigs), their distribution, and the
+    two counts per sequence of the reference when there are several of them."""
+    texte = f"""\
+
+{level} {title}
+
+The {element} of this set were mapped on the reference and intersected with its annotation using
+bedtools [@bedtools], keeping the alignments with a MAPQ over {snakemake.params.intersect_mapq}.
+A gene appears below when the number of {element} it carries reaches {minimum}.
+"""
+    code = f"""
+from pathlib import Path
+import pandas as pd
+import matplotlib.pyplot as plt
+from IPython.display import display
+
+kept = pd.read_csv("{stats_file}")
+every_gene = Path("{stats_file}").with_name("nb_feature_by_gene.csv")
+genes = pd.read_csv(every_gene) if every_gene.exists() else kept
+
+if kept.empty:
+    print("no {element} of this set falls in a feature of the annotation")
+else:
+    best = kept.loc[kept['counts'].idxmax()]
+    print(f"{{len(genes)}} genes carry at least one of these {element}, {{len(kept)}} of them reach {minimum}")
+    print(f"{{kept['counts'].sum()}} {element} in those genes, {{best['counts']}} in {{best['ID']}} alone")
+
+    top = kept.nlargest({snakemake.params.max_genes}, 'counts').iloc[::-1]
+    figure, axes = plt.subplots(1, 2, figsize=(11, 3.6))
+    axes[0].barh(top['ID'], top['counts'], color="#4c72b0")
+    axes[0].set_title("genes carrying the most {element}", fontsize=10)
+    axes[0].set_xlabel("{element}")
+    axes[0].tick_params(axis='y', labelsize=6)
+    axes[1].hist(kept['counts'], bins=30, color="#4c72b0")
+    axes[1].set_yscale('log')
+    axes[1].set_title("how the {element} spread over the genes", fontsize=10)
+    axes[1].set_xlabel("{element} in a gene")
+    axes[1].set_ylabel("genes")
+    for axis in axes:
+        axis.spines[["top", "right"]].set_visible(False)
+    plt.tight_layout()
+    plt.show()
+
+    # one bar per sequence of the reference, drawn only when the reference has several of them
+    by_sequence = kept.groupby('contig_bam').agg(genes=('ID', 'count'), elements=('counts', 'sum'))
+    by_sequence = by_sequence.sort_values('elements', ascending=False).head({snakemake.params.max_genes})
+    if len(by_sequence) > 1:
+        figure, axes = plt.subplots(1, 2, figsize=(11, 3.6))
+        axes[0].bar(by_sequence.index, by_sequence['genes'], color="#55a868")
+        axes[0].set_title("genes hit by sequence", fontsize=10)
+        axes[0].set_ylabel("genes")
+        axes[1].bar(by_sequence.index, by_sequence['elements'], color="#55a868")
+        axes[1].set_title("{element} by sequence", fontsize=10)
+        axes[1].set_ylabel("{element}")
+        for axis in axes:
+            axis.tick_params(axis='x', labelrotation=90, labelsize=6)
+            axis.spines[["top", "right"]].set_visible(False)
+        plt.tight_layout()
+        plt.show()
+
+    display(top.iloc[::-1].reset_index(drop=True).style.format(thousands=" "))
+"""
+    return texte, code
 
 
 def files_by_method(paths):
@@ -505,32 +577,9 @@ stats_df.style.format(thousands=" ", precision=3)
 
     ##################################### INTERSECT OUTLIERS PCADAPT  ######################################
 
-    texte_pcadapt_intersect_outliers = f"""\
-
-### Outliers and annotation 
-
-Kmers detected by PCADAPT were mapped and intersected with an annotated reference using bedtools [@bedtools].  
-
-    """
-
-    code_pcadapt_intersect_outliers = f"""
-from pathlib import Path, PurePosixPath
-import pandas as pd
-import subprocess
-
-file = []
-nb_lines = []
-source = Path("{stats_outliers_pcadapt}")
-file_name = source.stem
-command = ["wc", "-l", source]
-process = subprocess.Popen(command, stdout=subprocess.PIPE)
-data = process.communicate()
-lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
-file.append(file_name)
-nb_lines.append(lines)
-df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_features'])
-df.style.format(thousands=" ", precision=2)
-"""
+    texte_pcadapt_intersect_outliers, code_pcadapt_intersect_outliers = intersect_cells(
+        stats_outliers_pcadapt, "kmers", snakemake.params.intersect_min_kmers,
+        "Outliers and annotation")
 
     ##################################### ASSEMBLY PCADAPT  ######################################
 
@@ -578,30 +627,9 @@ plt.show()
 
     ##################################### INTERSECT CONTIGS PCADAPT  ######################################
 
-    texte_pcadapt_intersect = f"""\
-
-### Contigs and annotation
-
-
-    """
-    code_texte_pcadapt_intersect = f"""\
-from pathlib import Path, PurePosixPath
-import pandas as pd
-import subprocess
-
-file = []
-nb_lines = []
-source = Path("{stats_contigs_pcadapt}")
-file_name = source.stem
-command = ["wc", "-l", source]
-process = subprocess.Popen(command, stdout=subprocess.PIPE)
-data = process.communicate()
-lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
-file.append(file_name)
-nb_lines.append(lines)
-df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_features'])
-df.style.format(thousands=" ", precision=2)
-    """
+    texte_pcadapt_intersect, code_texte_pcadapt_intersect = intersect_cells(
+        stats_contigs_pcadapt, "contigs", snakemake.params.intersect_min_contigs,
+        "Contigs and annotation")
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt))
     nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt))
@@ -710,32 +738,9 @@ stats_df.style.format(thousands=" ", precision=3)
 
     ##################################### INTERSECT OUTLIERS LFMM  ######################################
 
-    texte_lfmm_intersect_outliers = f"""\
-
-### Outliers and annotation 
-
-Kmers detected by LFMM were mapped and intersected with the annotation using bedtools [@bedtools].
-
-    """
-
-    code_lfmm_intersect_outliers = f"""
-from pathlib import Path, PurePosixPath
-import pandas as pd
-import subprocess
-
-file = []
-nb_lines = []
-source = Path("{stats_outliers_lfmm}")
-file_name = source.stem
-command = ["wc", "-l", source]
-process = subprocess.Popen(command, stdout=subprocess.PIPE)
-data = process.communicate()
-lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
-file.append(file_name)
-nb_lines.append(lines)
-df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_features'])
-df.style.format(thousands=" ", precision=2)
-"""
+    texte_lfmm_intersect_outliers, code_lfmm_intersect_outliers = intersect_cells(
+        stats_outliers_lfmm, "kmers", snakemake.params.intersect_min_kmers,
+        "Outliers and annotation")
 
     ################################# ASSEMBLY LFMM ########################################
     texte_lfmm_assembly = f"""\
@@ -780,29 +785,9 @@ plt.show() """
 
     ##################################### INTERSECT CONTIGS LFMM  ######################################
 
-    texte_lfmm_intersect = f"""\
-
-### Contigs and annotation
-
-    """
-    code_texte_lfmm_intersect = f"""\
-from pathlib import Path, PurePosixPath
-import pandas as pd
-import subprocess
-
-file = []
-nb_lines = []
-source = Path("{stats_contigs_lfmm}")
-file_name = source.stem
-command = ["wc", "-l", source]
-process = subprocess.Popen(command, stdout=subprocess.PIPE)
-data = process.communicate()
-lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
-file.append(file_name)
-nb_lines.append(lines)
-df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
-df.style.format(thousands=" ", precision=2)
-    """
+    texte_lfmm_intersect, code_texte_lfmm_intersect = intersect_cells(
+        stats_contigs_lfmm, "contigs", snakemake.params.intersect_min_contigs,
+        "Contigs and annotation")
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm))
     nb['cells'].append(nbf.v4.new_code_cell(code_lfmm))

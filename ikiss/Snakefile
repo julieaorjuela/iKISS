@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 from ikiss import IKISS, dico_tool
-from ikiss.global_variables import RANDOM_SEED, MAX_CONTIGS_REPORT
+from ikiss.global_variables import RANDOM_SEED, MAX_CONTIGS_REPORT, MAX_GENES_REPORT
 import click
 
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
@@ -2036,6 +2036,11 @@ rule report_ikiss:
         contigs_by_chrom_by_method = expand(rules.contigs_position.output.by_chrom, method=ikiss_obj.method) if config['PARAMS']['ASSEMBLY_KMERS']['MANHATTAN_CONTIGS'] and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else [],
         plot_chromosomes = config['PARAMS']['MAPPING_KMERS'].get('PLOT_CHROMOSOMES', []),
         max_contigs = MAX_CONTIGS_REPORT,
+        # annotation plots: how many genes are drawn, and the filters stats_intersect.py used
+        max_genes = MAX_GENES_REPORT,
+        intersect_mapq = config['PARAMS']['INTERSECT']['FILTER_MAPQ_STATS'] if 'INTERSECT' in ikiss_obj.tools_activated else "",
+        intersect_min_kmers = config['PARAMS']['INTERSECT']['FILTER_NB_KMERS_BY_FEATURE'] if 'INTERSECT' in ikiss_obj.tools_activated else "",
+        intersect_min_contigs = config['PARAMS']['INTERSECT']['FILTER_NB_CONTIGS_BY_FEATURE'] if 'INTERSECT' in ikiss_obj.tools_activated else "",
         genome_offset_dir = f"{output_dir}18.GENOME_OFFSET" if 'GENOME_OFFSET' in ikiss_obj.tools_activated else "",
         genome_offset_models = list(ikiss_obj.climate_models),
         genome_offset_k = config['PARAMS']['GENOME_OFFSET']['K'],

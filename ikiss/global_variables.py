@@ -20,6 +20,10 @@ DATATEST_URL_FILES = ("https://itrop.ird.fr/ikiss_utilities/DATATEST.zip", "DATA
 # only the MAX_CONTIGS_REPORT longest sequences are shown (see PARAMS/MAPPING_KMERS/PLOT_CHROMOSOMES)
 MAX_CONTIGS_REPORT = 100
 
+# most genes drawn in the annotation plots of the report: the bar plot shows the
+# MAX_GENES_REPORT genes carrying the most kmers (or contigs) of a set
+MAX_GENES_REPORT = 20
+
 # seed shared by every random draw of the workflow (split of k-mers into segments,
 # segments plotted by PCADAPT/LFMM and analysed by SNMF): same data -> same segments
 RANDOM_SEED = 42
