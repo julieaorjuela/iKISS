@@ -1,0 +1,96 @@
+---
+jupyter: python3
+---
+
+
+# Kmers
+
+iKISS counts the kmers of every sample with KMC [@kokot_kmc_2017] and builds a binary table of
+presence/absence of the kmers with [kmersGWAS](https://github.com/voichek/kmersGWAS)
+[@voichek_identifying_2020]. That binary table is ikiss_OUTPUT_fresh/2.KMERS_TABLE/kmers_table.table.
+
+## Kmers by sample
+
+```{python}
+from pathlib import Path, PurePosixPath
+import pandas as pd
+pd.set_option("display.precision", 2)
+
+file_list = ['/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/LOGS/1.KMERS_MODULE/Clone12/Clone12_KMERS_MODULE.e', '/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/LOGS/1.KMERS_MODULE/Clone14/Clone14_KMERS_MODULE.e', '/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/LOGS/1.KMERS_MODULE/Clone16/Clone16_KMERS_MODULE.e', '/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/LOGS/1.KMERS_MODULE/Clone20/Clone20_KMERS_MODULE.e', '/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/LOGS/1.KMERS_MODULE/Clone2/Clone2_KMERS_MODULE.e', '/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/LOGS/1.KMERS_MODULE/Clone4/Clone4_KMERS_MODULE.e', '/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/LOGS/1.KMERS_MODULE/Clone8/Clone8_KMERS_MODULE.e']
+output_file = "/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/REPORT/reads.csv"
+
+data = {}
+for file in file_list:
+    file = Path(file).resolve()
+    name = PurePosixPath(file).stem.split('_KMERS_MODULE')[0]
+    dir = PurePosixPath(file).parent
+    with open (file, 'r') as f:
+        liste = []
+        for line in f:
+            if "Canonized kmers:" in line : 
+                canonized = int(line.strip().split("\t")[1])
+                liste.append(canonized)
+            if "Non-canon kmers:" in line : 
+                non_canonized = int(line.strip().split("\t")[1])
+                liste.append(non_canonized)
+            if "Non-canon kmers found:" in line : 
+                non_canonized_founded = int(line.strip().split("\t")[1])
+                liste.append(non_canonized_founded)
+            if "kmers to save:" in line : 
+                tosave = int(line.strip().split(":")[1])
+                liste.append(tosave)               
+    data[name] = liste    
+df_kmer_module = pd.DataFrame.from_dict(data, orient='index', columns=['Canonized', 'Non-canonized', 'Non-canonized_found','kmers_saved'])
+df_kmer_module = df_kmer_module.sort_index()
+df_kmer_module.to_csv(output_file)
+df_kmer_module.style.format(thousands=" ", precision=2)
+```
+
+```{python}
+import matplotlib.pyplot as plt
+
+axes = (df_kmer_module / 1e6).plot.bar(figsize=(11, 3.4), width=0.8)
+axes.set_ylabel("millions of kmers")
+axes.set_xlabel("")
+axes.tick_params(labelsize=7)
+axes.legend(fontsize=7)
+axes.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show()
+```
+
+
+## Kmers table
+
+The presence/absence table is split into several plink files. Here you can see how many kmers are
+in each of them.
+
+```{python}
+from pathlib import Path
+import pandas as pd
+
+bims = []
+nb_lines = []
+for bim in sorted(Path("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/3.TABLE2BED/").glob("*.bim")):
+    with open(bim) as handle:
+        nb_lines.append(sum(1 for _ in handle))
+    bims.append(bim.name)
+df = pd.DataFrame(list(zip(bims, nb_lines)), columns=['bim_name', 'nb_kmers'])
+total_kmers = df['nb_kmers'].sum()
+
+print(f'The total number of kmers obtained is {total_kmers:,}')
+df.style.format(thousands=" ", precision=2)
+```
+
+```{python}
+import matplotlib.pyplot as plt
+
+axes = df.set_index("bim_name").plot.bar(figsize=(8, 3), width=0.7, legend=False, color="#1f4e79")
+axes.set_ylabel("kmers")
+axes.set_xlabel("")
+axes.tick_params(labelsize=7)
+axes.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show()
+```
+

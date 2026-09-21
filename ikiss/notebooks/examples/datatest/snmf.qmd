@@ -1,0 +1,47 @@
+---
+title: SNMF
+jupyter: python3
+---
+
+
+iKISS uses [snmf](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html) [@snmf], from the LEA package [@lea], to analyze population genetic structure using directly variation from reads.
+
+
+
+## Plots of the drawn segments
+
+Cross-entropy of the SNMF runs and ancestry proportions of the samples, one section per kmer
+segment drawn by iKISS (`PARAMS/SNMF/NB_PLOTS`).
+
+### Segment 1 of output_file.0
+
+::: {layout-ncol=2}
+
+![output_file.0_1_SNMF_kmer.snmf_ancestry](plots/6.SNMF/output_file.0_1_SNMF_kmer.snmf_ancestry.png)
+
+![output_file.0_1_SNMF_kmer.snmf_cross_entropy](plots/6.SNMF/output_file.0_1_SNMF_kmer.snmf_cross_entropy.png)
+
+:::
+
+### Segment 5 of output_file.0
+
+::: {layout-ncol=2}
+
+![output_file.0_5_SNMF_kmer.snmf_ancestry](plots/6.SNMF/output_file.0_5_SNMF_kmer.snmf_ancestry.png)
+
+![output_file.0_5_SNMF_kmer.snmf_cross_entropy](plots/6.SNMF/output_file.0_5_SNMF_kmer.snmf_cross_entropy.png)
+
+:::
+
+
+
+The plots are also in `/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/6.SNMF`, next to the snmf projects.
+
+If you want to go further than these plots, iKISS wrote the quarto template
+[`snmf_manipulation.qmd`](snmf_manipulation.qmd) next to this report, with the paths of your run already filled
+in: it reloads the snmf object with the `load.snmfProject` LEA R function, so you can choose K and
+redraw the ancestry proportions of your populations from the variations found in the reads (k-mers).
+See the [LEA SNMF doc](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html).
+
+    
+

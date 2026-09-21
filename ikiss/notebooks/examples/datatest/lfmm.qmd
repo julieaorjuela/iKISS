@@ -1,0 +1,181 @@
+---
+title: LFMM
+jupyter: python3
+---
+
+
+iKISS uses [lfmm](https://bcm-uga.github.io/lfmm/) [@lfmm] to detect significant kmers associated with a phenotype.
+
+Number of kmers under selection detected by lfmm are summary here.
+
+    
+
+
+```{python}
+from pathlib import Path, PurePosixPath
+import pandas as pd
+import subprocess
+
+file = []
+nb_lines = []
+source = Path("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/7.MERGED_LFMM/merged_LFMM_outliers.csv")
+file_name = source.stem
+command = ["wc", "-l", source]
+process = subprocess.Popen(command, stdout=subprocess.PIPE)
+data = process.communicate()
+lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("'"))
+file.append(file_name)
+nb_lines.append(lines)
+df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
+df.style.format(thousands=" ", precision=2)
+    
+```
+
+
+## Phenotype PCA
+
+PCA complexity reduction was done in phenotype data in the iKISS package. 
+
+Steps are described in the [html phenotype report](PCA_from_phenotype.html).
+
+## Plots of the drawn segments
+
+Manhattan plot and Q-Q plot, one section per kmer segment drawn by iKISS
+(`PARAMS/LFMM/NB_PLOTS`). The pvalues are the ones of the segment, before the genome-wide
+correction.
+
+### Segment 1 of output_file.0
+
+::: {layout-ncol=2}
+
+![output_file.0_1_LFMM_pvalues_manhattan](plots/6.LFMM/output_file.0_1_LFMM_pvalues_manhattan.png)
+
+![output_file.0_1_LFMM_pvalues_qqplot](plots/6.LFMM/output_file.0_1_LFMM_pvalues_qqplot.png)
+
+:::
+
+### Segment 5 of output_file.0
+
+::: {layout-ncol=2}
+
+![output_file.0_5_LFMM_pvalues_manhattan](plots/6.LFMM/output_file.0_5_LFMM_pvalues_manhattan.png)
+
+![output_file.0_5_LFMM_pvalues_qqplot](plots/6.LFMM/output_file.0_5_LFMM_pvalues_qqplot.png)
+
+:::
+
+
+
+The plots are also in `/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/6.LFMM`.
+
+    
+
+
+## Outliers and mapping
+
+Mapping of the outlier kmers on /data/IKISS_TEST/TEST/DATATEST/ref/reference.fasta. The percentage of a kmer line is a
+percentage of all the kmers, the one of an outlier line a percentage of all the outliers (except
+`outliers_total`, which is the share of the kmers that are outliers).
+    
+
+```{python}
+
+import pandas as pd
+
+stats_df = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/10.OUTLIERS_LFMM_POSITION/stats.txt", sep='	').fillna("").set_index('metric')
+stats_df.style.format(thousands=" ", precision=3)
+    
+```
+
+
+### Outliers and annotation 
+
+Kmers detected by LFMM were mapped and intersected with the annotation using bedtools [@bedtools].
+
+    
+
+```{python}
+
+from pathlib import Path, PurePosixPath
+import pandas as pd
+import subprocess
+
+file = []
+nb_lines = []
+source = Path("")
+file_name = source.stem
+command = ["wc", "-l", source]
+process = subprocess.Popen(command, stdout=subprocess.PIPE)
+data = process.communicate()
+lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("'"))
+file.append(file_name)
+nb_lines.append(lines)
+df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_features'])
+df.style.format(thousands=" ", precision=2)
+```
+
+
+## Assembly kmers lfmm 
+
+Distribution of contigs assembled using significant kmers detected by LFMM in /data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/11.ASSEMBLY_OUTLIERS_LFMM/outliers_LFMM_mergetags.csv file.
+
+```{python}
+
+
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+
+df = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/11.ASSEMBLY_OUTLIERS_LFMM/outliers_LFMM_mergetags.csv", delimiter='\t')
+len(df)
+
+df['len_contig']=df['contig'].apply(len)
+df[df['len_contig'] >= 50]
+nb_contigs_user = len(df[df['len_contig'] >= 50])
+print (f'nb contigs selected by contig_size parametter given by user : {nb_contigs_user}')
+
+for i in range(0, max(df["len_contig"]), 100):
+    start=int(i)
+    stop=int(start+100)
+    cmd=(len(df[(df["len_contig"]>start) & (df["len_contig"]<stop)]))
+    print(f"interval {start}-{stop}\t{cmd}")
+
+# all the contigs, then only the ones longer than FILTER_CONTIG_SIZE
+figure, axes = plt.subplots(1, 2, figsize=(11, 3.4))
+sns.histplot(data=df, x="len_contig", bins=100, stat="count", ax=axes[0])
+axes[0].set_title("all the contigs", fontsize=10)
+sns.histplot(data=df[df["len_contig"] >= 50], x="len_contig", bins=20, stat="count", ax=axes[1])
+axes[1].set_title(f"contigs of at least 50 bp", fontsize=10)
+for axis in axes:
+    axis.set_xlabel("contig length (bp)")
+    axis.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show() 
+```
+
+
+### Contigs and annotation
+
+    
+
+```{python}
+from pathlib import Path, PurePosixPath
+import pandas as pd
+import subprocess
+
+file = []
+nb_lines = []
+source = Path("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/14.STATS_INTERSECT/CONTIGS_LFMM_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv")
+file_name = source.stem
+command = ["wc", "-l", source]
+process = subprocess.Popen(command, stdout=subprocess.PIPE)
+data = process.communicate()
+lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("'"))
+file.append(file_name)
+nb_lines.append(lines)
+df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
+df.style.format(thousands=" ", precision=2)
+    
+```
+

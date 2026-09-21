@@ -1,0 +1,132 @@
+---
+format:
+  html:
+    code-fold: false
+    toc: true
+    toc-depth: 3
+    toc-expand: 2
+jupyter: python3
+execute:
+  echo: false
+  warning: false
+  message: false
+  error: false
+  cache: false
+---
+
+
+# About Workflow 
+
+## Version of tools used
+
+iKISS runs KMC [@kokot_kmc_2017] and kmersGWAS [@voichek_identifying_2020] to count the kmers and
+build the kmer table, bwa [@bwa] or bwa-mem2 [@bwamem2] and samtools [@samtools] to map them,
+seqkit [@seqkit] and seqtk [@seqtk] to handle the sequences, bedtools [@bedtools] to intersect them
+with the annotation and mergeTags [@mergetags; @dekupl] to assemble the outliers.
+
+```{python}
+
+import pandas as pd
+from pathlib import Path
+from IPython.display import display, Markdown
+
+# create a sample DataFrame
+df = pd.read_csv('/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/versions.csv', index_col=False)
+df.sort_values(by=df.columns[0], axis=0, inplace=True)
+
+# print the DataFrame
+Markdown(df.to_markdown(index=False))
+```
+
+
+## Rulegraph
+
+```{dot}
+//| label: fig-rulegraph
+//| fig-cap: "Rules of the workflow"
+//| fig-width: 12
+//| fig-height: 9
+//| file: dag.dot
+```
+
+## Config file Parameters
+
+```yaml
+DATA:
+    FASTQ: /data/IKISS_TEST/TEST/DATATEST/fastq/
+    OUTPUT: /data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/
+WORKFLOW:
+    KMERS_MODULE: true
+    SNMF: true
+    PCADAPT: true
+    LFMM: true
+    MAPPING_KMERS: true
+    ASSEMBLY_KMERS: true
+    INTERSECT: true
+    SEX_DETECTION: true
+    GENOME_OFFSET: true
+PARAMS:
+    KMERS_MODULE:
+        KMER_SIZE: 31
+        MAC: 2
+        P: 0.2
+        MAF: 0.05
+        B: 1000000
+        SPLIT_LIST_SIZE: 100000
+        MIN_LIST_SIZE: 50000
+        SAMPLES_FILE: /data/IKISS_TEST/TEST/DATATEST/samples.txt
+    SNMF:
+        K_MIN: 2
+        K_MAX: 6
+        REPETITIONS: 5
+        NB_PLOTS: 2
+        BEST_K: 4
+    PCADAPT:
+        K: 2
+        CORRECTION: FDR
+        ALPHA: 0.05
+        NB_PLOTS: 2
+    LFMM:
+        K: 2
+        PHENOTYPE_FILE: /data/IKISS_TEST/TEST/DATATEST/pheno.txt
+        PHENOTYPE_PCA_ANALYSIS: true
+        CORRECTION: BH
+        ALPHA: 0.05
+        NB_PLOTS: 2
+    MAPPING_KMERS:
+        REF: /data/IKISS_TEST/TEST/DATATEST/ref/reference.fasta
+        MODE: bwa-aln
+        INDEX_OPTIONS: ''
+        OPTIONS: -n 0.04
+        FILTER_FLAG: 4
+        FILTER_QUAL: 10
+        PLOT_CHROMOSOMES: []
+    ASSEMBLY_KMERS:
+        OVERLAP_SIZE: 15
+        FILTER_CONTIG_SIZE: 50
+        MAPPING_CONTIGS: true
+        REF: /data/IKISS_TEST/TEST/DATATEST/ref/reference.fasta
+        MAPPING_OPTIONS: ''
+        MANHATTAN_CONTIGS: true
+    SEX_DETECTION:
+        COLUMN: group
+        MALE: 1
+        FEMALE: 2
+        MIN_FREQ: 0.7
+        MAX_FREQ: 0.3
+    GENOME_OFFSET:
+        CLIMATE_FILE: /data/IKISS_TEST/TEST/DATATEST/climate/climat.txt
+        K: 2
+        PCA_VARIANCE: 95
+        EXCLUDE_VARS:
+        - onset
+        - cessation
+    INTERSECT:
+        GFF: /data/IKISS_TEST/TEST/DATATEST/ref/reference.gff
+        FEATURE: gene
+        FILTER_MAPQ_STATS: '15'
+        FILTER_NB_CONTIGS_BY_FEATURE: 1
+        FILTER_NB_KMERS_BY_FEATURE: 10
+
+```
+

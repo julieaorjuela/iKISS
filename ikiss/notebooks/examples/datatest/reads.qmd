@@ -1,0 +1,44 @@
+---
+jupyter: python3
+---
+
+
+# Reads Info
+
+Statistics of the fastq files given to iKISS, computed with seqkit [@seqkit].
+
+```{python}
+import pandas as pd
+
+file = "/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/0.FASTQ_STATS/fastq_stats.txt"
+data = pd.read_csv(file, delimiter="\t")
+data.style.format(thousands=" ", precision=2)
+```
+
+
+## Reads by sample
+
+
+```{python}
+import matplotlib.pyplot as plt
+
+reads = data.copy()
+# seqkit gives one line per fastq file: {sample}_R1 and {sample}_R2 for paired reads
+reads["sample"] = reads["file"].str.replace(r"_R[12]$", "", regex=True)
+reads["read"] = reads["file"].str.extract(r"_(R[12])$").fillna("R1")
+
+figure, axes = plt.subplots(1, 2, figsize=(11, 3.4))
+for column, axis, title in ((                "num_seqs", axes[0], "reads"),
+                            ("sum_len", axes[1], "bases (Mb)")):
+    counts = reads.pivot_table(index="sample", columns="read", values=column, aggfunc="sum")
+    if column == "sum_len":
+        counts = counts / 1e6
+    counts.plot.bar(ax=axis, width=0.8, legend=(column == "num_seqs"))
+    axis.set_title(title, fontsize=10)
+    axis.set_xlabel("")
+    axis.tick_params(labelsize=7)
+    axis.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show()
+```
+

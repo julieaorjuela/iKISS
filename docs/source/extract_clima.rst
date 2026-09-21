@@ -43,3 +43,9 @@ WorldClim coverage (in the sea, on a lake), which get no climatic value.
     The sample names of the phenotype file must be exactly the ones of the ``SAMPLES_FILE`` and of
     the fastq files, iKISS stops if they differ. Remove the dropped samples from the samples file
     and from the fastq directory, or give them coordinates.
+
+.. note::
+
+    ``ikiss/notebooks/examples/`` holds a copy of every page iKISS writes in ``REPORT/QMD/`` for
+    the datatest: it shows what the report looks like, and what a page you want to adapt contains,
+    without having to run the workflow first.

@@ -1,0 +1,114 @@
+---
+title: Genome offset
+jupyter: python3
+---
+
+
+The genomic offset measures how far the samples are from the genotype/climate association they
+have today, once the climate has changed: it is computed with `genetic.offset` of LEA [@lea; @gain_quantitative_2023] on the kmers LFMM associated with the phenotype, with K = 2
+latent factors.
+
+The climatic space is the PCA of the reference climate; the past and the future climates of each
+model are projected into it, and the offset is computed between the reference and the future
+climate. A high offset is a sample whose local climate moves away from the one its genotype is
+associated with.
+
+3 climate scenario(s): CanESM5_ssp585, INM-CM4-8_ssp585, MPI-ESM1-2-HR_ssp585.
+
+
+```{python}
+import pandas as pd
+
+offsets = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/18.GENOME_OFFSET/genome_offset_all_models.tsv", sep='	')
+offsets.head(20).style.format(thousands=" ", precision=4)
+```
+
+### The models compared
+
+Mean offset of every sample over the models, and the offset of each model. A sample high for every
+model is a robust result, one that stands out for a single model is not.
+
+```{python}
+import matplotlib.pyplot as plt
+
+models = ['CanESM5_ssp585', 'INM-CM4-8_ssp585', 'MPI-ESM1-2-HR_ssp585']
+# the samples with the highest mean offset first, at most 30 of them to stay readable
+top = offsets.head(30).set_index("accession")
+axes = top[models].plot.bar(figsize=(11, 3.6), width=0.8)
+axes.set_xlabel("")
+axes.set_ylabel("genomic offset")
+axes.set_title("genomic offset of each sample, by climate scenario")
+axes.legend(title="model", fontsize=8)
+plt.xticks(rotation=90, fontsize=7)
+plt.tight_layout()
+plt.show()
+```
+
+### Plots of each scenario
+
+The cumulated variance of the climate PCA, the projections of the three climates into it, the
+offset of every sample and its map (the extent comes from the coordinates of the samples).
+
+### CanESM5_ssp585
+
+::: {layout-ncol=2}
+
+![offset](plots/CanESM5_ssp585/offset.png)
+
+![offset_map](plots/CanESM5_ssp585/offset_map.png)
+
+![pca_past_vs_future](plots/CanESM5_ssp585/pca_past_vs_future.png)
+
+![pca_reference_vs_future](plots/CanESM5_ssp585/pca_reference_vs_future.png)
+
+![pca_reference_vs_past](plots/CanESM5_ssp585/pca_reference_vs_past.png)
+
+![pca_variance](plots/CanESM5_ssp585/pca_variance.png)
+
+:::
+
+
+
+### INM-CM4-8_ssp585
+
+::: {layout-ncol=2}
+
+![offset](plots/INM-CM4-8_ssp585/offset.png)
+
+![offset_map](plots/INM-CM4-8_ssp585/offset_map.png)
+
+![pca_past_vs_future](plots/INM-CM4-8_ssp585/pca_past_vs_future.png)
+
+![pca_reference_vs_future](plots/INM-CM4-8_ssp585/pca_reference_vs_future.png)
+
+![pca_reference_vs_past](plots/INM-CM4-8_ssp585/pca_reference_vs_past.png)
+
+![pca_variance](plots/INM-CM4-8_ssp585/pca_variance.png)
+
+:::
+
+
+
+### MPI-ESM1-2-HR_ssp585
+
+::: {layout-ncol=2}
+
+![offset](plots/MPI-ESM1-2-HR_ssp585/offset.png)
+
+![offset_map](plots/MPI-ESM1-2-HR_ssp585/offset_map.png)
+
+![pca_past_vs_future](plots/MPI-ESM1-2-HR_ssp585/pca_past_vs_future.png)
+
+![pca_reference_vs_future](plots/MPI-ESM1-2-HR_ssp585/pca_reference_vs_future.png)
+
+![pca_reference_vs_past](plots/MPI-ESM1-2-HR_ssp585/pca_reference_vs_past.png)
+
+![pca_variance](plots/MPI-ESM1-2-HR_ssp585/pca_variance.png)
+
+:::
+
+
+
+The files are in `/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/18.GENOME_OFFSET`, with the climatic variables kept for the PCA and the
+samples left out of the offset.
+
