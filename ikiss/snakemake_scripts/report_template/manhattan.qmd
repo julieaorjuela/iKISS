@@ -6,6 +6,10 @@ component (PCADAPT). Only the outliers that could be mapped and that pass the `F
 alignment. The p-values are the raw ones: every k-mer drawn here was already selected as an outlier
 by the genome-wide correction of `merge_method`, so there is no significance threshold to show.
 
+When the contigs assembled from the outliers are mapped too, a second series of plots shows where
+they are, with the number of outlier kmers each of them merges
+(`PARAMS/ASSEMBLY_KMERS/MANHATTAN_CONTIGS`).
+
 This page is a template. It stays in `REPORT/QMD/manhattan.qmd` next to the data it reads, so you
 can change the parameters of the first cell (the chromosomes, the figure size, the colours) and
 render it again with `quarto render manhattan.qmd`.
@@ -20,7 +24,7 @@ IKISS_PARAMETERS
 # ---------------------------------------------------------------------------------------------
 #  plot settings, change them freely
 # ---------------------------------------------------------------------------------------------
-figure_size = (14, 4)
+figure_size = (11, 3.2)
 point_size = 4
 colours = ["#1f4e79", "#e07b39"]
 ```
@@ -79,11 +83,12 @@ def chromosomes_to_plot(by_chrom_file):
     return selected, lengths, notes
 
 
-def manhattan(outliers, column, selected, lengths, title):
-    """one manhattan plot of -log10(p-value) of `column` along the selected sequences"""
-    data = outliers.loc[outliers[column].notna(), ["chrom", "start", column]].copy()
+def manhattan(points, column, selected, lengths, title, ylabel=None, log_scale=True):
+    """one manhattan plot of `column` along the selected sequences: -log10 of the pvalues of the
+    outlier kmers, or the value itself for the contigs"""
+    data = points.loc[points[column].notna(), ["chrom", "start", column]].copy()
     if data.empty:
-        display(Markdown(f"*No outlier with a p-value for {column}.*"))
+        display(Markdown(f"*Nothing to draw for {column}.*"))
         return
     offsets = {}
     ticks = {}
@@ -94,7 +99,7 @@ def manhattan(outliers, column, selected, lengths, title):
         origin += lengths[chrom]
     data["x"] = data["start"] + data["chrom"].map(offsets)
     # a p-value of 0 (underflow of the test) would give an infinite -log10
-    data["y"] = -np.log10(data[column].clip(lower=np.finfo(float).tiny))
+    data["y"] = -np.log10(data[column].clip(lower=np.finfo(float).tiny)) if log_scale else data[column]
 
     figure, axes = plt.subplots(figsize=figure_size)
     for rank, chrom in enumerate(selected):
@@ -108,7 +113,7 @@ def manhattan(outliers, column, selected, lengths, title):
     axes.set_xticklabels(selected, rotation=90 if len(selected) > 1 else 0,
                          fontsize=6 if len(selected) > 20 else 8)
     axes.set_xlabel("position on the reference")
-    axes.set_ylabel("-log10(p-value)")
+    axes.set_ylabel(ylabel or "-log10(p-value)")
     axes.set_title(title)
     axes.spines[["top", "right"]].set_visible(False)
     plt.tight_layout()
@@ -118,7 +123,7 @@ def manhattan(outliers, column, selected, lengths, title):
 ```{python}
 #| label: plots
 for method, positions_file in positions_files.items():
-    display(Markdown(f"## {method}"))
+    display(Markdown(f"## {method} outliers"))
     selected, lengths, notes = chromosomes_to_plot(by_chrom_files[method])
     outliers = pd.read_csv(positions_file, sep="\t")
     mapped = outliers[outliers["pass_filters"] & outliers["chrom"].astype(str).isin(selected)]
@@ -129,4 +134,21 @@ for method, positions_file in positions_files.items():
         display(Markdown(f"**Note:** {note}"))
     for column in pvalue_columns(outliers):
         manhattan(mapped, column, selected, lengths, f"{method} — {column}")
+```
+
+```{python}
+#| label: contigs
+for method, contigs_file in contigs_files.items():
+    display(Markdown(f"## {method} contigs"))
+    selected, lengths, notes = chromosomes_to_plot(contigs_by_chrom_files[method])
+    contigs = pd.read_csv(contigs_file, sep="\t")
+    mapped = contigs[contigs["pass_filters"] & contigs["chrom"].astype(str).isin(selected)]
+    display(Markdown(
+        f"{len(mapped):,} of the {len(contigs):,} contigs assembled from the {method} outliers are "
+        f"drawn, on {len(selected)} sequence(s) of the reference. The height of a point is the "
+        f"number of outlier kmers mergeTags merged into that contig."))
+    for note in notes:
+        display(Markdown(f"**Note:** {note}"))
+    manhattan(mapped, "nb_merged_kmers", selected, lengths, f"{method} — contigs",
+              ylabel="outlier kmers in the contig", log_scale=False)
 ```

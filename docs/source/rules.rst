@@ -33,6 +33,7 @@ Here you can quickly find iKISS snakemake rules list :
    # assembly of the outliers
    rule mergetags
    rule mapping_contigs
+   rule contigs_position
 
    # intersect with the annotation
    rule extracting_features_from_gff

@@ -45,6 +45,9 @@ If the list is empty, iKISS draws every sequence of the reference when it has 10
 otherwise the 100 longest ones (it says so in the report). A name that is not in the reference is
 reported in the manhattan page and ignored.
 
+The manhattan page also shows the contigs assembled from the outliers when
+**PARAMS/ASSEMBLY_KMERS/MANHATTAN_CONTIGS** is activated.
+
 .. note::
 
     The manhattan page of the report is a template: it stays in ``REPORT/QMD/manhattan.qmd`` next

@@ -224,6 +224,11 @@ class IKISS(SnakEcdysis):
             raise ValueError(
                f"CONFIG FILE CHECKING ERROR : ASSEMBLY_KMERS is irrelevant if you have not activated PCADAPT or LFMM !!\n")
 
+        # manhattan plot of the contigs in the report, only possible if they are mapped
+        manhattan_contigs = self.config['PARAMS']['ASSEMBLY_KMERS'].get('MANHATTAN_CONTIGS', False)
+        self.config['PARAMS']['ASSEMBLY_KMERS']['MANHATTAN_CONTIGS'] = bool(
+            manhattan_contigs and self.config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS'])
+
         if self.config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS'] :
             self.check_file_or_string(level1="PARAMS", level2="ASSEMBLY_KMERS", level3="REF", mandatory=['ASSEMBLY_KMERS'])
         

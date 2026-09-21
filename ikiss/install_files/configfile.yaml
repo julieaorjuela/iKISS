@@ -85,6 +85,9 @@ PARAMS:
         # if REF is not empty, ikiss maps contigs vs REF using bwamem2
         REF: 'DATA_DIR/DATATEST/ref/reference.fasta'
         MAPPING_OPTIONS : ""
+        # add a manhattan plot of the contigs (position of the assembled kmers on the reference)
+        # to the report. Needs MAPPING_CONTIGS
+        MANHATTAN_CONTIGS : true
 
     SEX_DETECTION:
         # column of PHENOTYPE_FILE holding the sex of the samples (DATATEST: the group column)

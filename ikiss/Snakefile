@@ -112,6 +112,11 @@ def output_final(wildcards):
                 dico_final.update({
                     "sortedbam" : expand(rules.mapping_contigs.output.sortedbam, method=ikiss_obj.method),
                 })
+                if config['PARAMS']['ASSEMBLY_KMERS']['MANHATTAN_CONTIGS']:
+                    dico_final.update({
+                        "contigs_position": expand(rules.contigs_position.output.csv, method=ikiss_obj.method),
+                        "contigs_by_chrom": expand(rules.contigs_position.output.by_chrom, method=ikiss_obj.method),
+                    })
                 if 'INTERSECT' in ikiss_obj.tools_activated:
                     dico_final.update({
                         "stats_contigs" : expand(rules.intersect_and_contigs.output.stats_contigs, method=ikiss_obj.method),
@@ -1517,6 +1522,46 @@ rule mapping_contigs:
         samtools stats {output.sortedbam} > {output.sortedbam}.stats) 1> {log.error} 2> {log.output}
         """
 
+rule contigs_position:
+    """
+    position of the assembled contigs on the reference and number of outlier kmers they carry,
+    for the contig manhattan plot of the report
+    """
+    threads: 1
+    input:
+        bam = rules.mapping_contigs.output.sortedbam,
+        contigs = rules.mergetags.output.assembled_csv,
+    params:
+        flag = config['PARAMS']['MAPPING_KMERS']['FILTER_FLAG'],
+        qual = config['PARAMS']['MAPPING_KMERS']['FILTER_QUAL'],
+    output:
+        csv = f"{output_dir}11.ASSEMBLY_OUTLIERS_{{method}}/contigs_with_position.tsv",
+        by_chrom = f"{output_dir}11.ASSEMBLY_OUTLIERS_{{method}}/contigs_by_chrom.tsv",
+    log:
+        output = f"{output_dir}LOGS/11.ASSEMBLY_OUTLIERS_{{method}}/CONTIGS_POSITION.o",
+        error = f"{output_dir}LOGS/11.ASSEMBLY_OUTLIERS_{{method}}/CONTIGS_POSITION.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/CONTIGS_{{method}}_POSITION.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            bam : {input.bam}
+            contigs : {input.contigs}
+        output:
+            csv : {output.csv}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    shell:
+        """
+        python3 {ikiss_obj.snakemake_scripts}/contigs_and_position.py --contigs {input.contigs} --bam {input.bam} --flag {params.flag} --qual {params.qual} --output {output.csv} --output-by-chrom {output.by_chrom} 1>{log.output} 2>{log.error}
+        """
+
 rule contigs_bedtools_intersect:
     """
     intersect contigs with bedtools (bam vs gff) 
@@ -1985,6 +2030,8 @@ rule report_ikiss:
         manhattan_template = f"{ikiss_obj.snakemake_scripts}/report_template/manhattan.qmd",
         positions_by_method = expand(rules.outliers_position.output.csv, method=ikiss_obj.method) if 'MAPPING_KMERS' in ikiss_obj.tools_activated else [],
         by_chrom_by_method = expand(rules.outliers_position.output.by_chrom, method=ikiss_obj.method) if 'MAPPING_KMERS' in ikiss_obj.tools_activated else [],
+        contigs_by_method = expand(rules.contigs_position.output.csv, method=ikiss_obj.method) if config['PARAMS']['ASSEMBLY_KMERS']['MANHATTAN_CONTIGS'] and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else [],
+        contigs_by_chrom_by_method = expand(rules.contigs_position.output.by_chrom, method=ikiss_obj.method) if config['PARAMS']['ASSEMBLY_KMERS']['MANHATTAN_CONTIGS'] and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else [],
         plot_chromosomes = config['PARAMS']['MAPPING_KMERS'].get('PLOT_CHROMOSOMES', []),
         max_contigs = MAX_CONTIGS_REPORT,
         genome_offset_dir = f"{output_dir}18.GENOME_OFFSET" if 'GENOME_OFFSET' in ikiss_obj.tools_activated else "",
@@ -2003,8 +2050,8 @@ rule report_ikiss:
         best_k = config['PARAMS']['SNMF']['BEST_K'],
     output:
         reads_ipynb = f"{output_dir}REPORT/reads.ipynb",
+        # the kmers of every sample and the table they are merged into are one page
         kmers_info = f"{output_dir}REPORT/kmers_info.ipynb",
-        matrix_kmers= f"{output_dir}REPORT/matrix_kmers.ipynb",
         yml=f"{output_dir}REPORT/QMD/_quarto.yml"
     log:
         output = f"{output_dir}LOGS/REPORT/report.o",
@@ -2116,24 +2163,20 @@ rule ipynb_convert_qmd:
         about_ipynb= rules.report_about_workflow.output.about_ipynb,
         reads_ipynb=rules.report_ikiss.output.reads_ipynb,
         kmers_info=rules.report_ikiss.output.kmers_info,
-        matrix_kmers=rules.report_ikiss.output.matrix_kmers,
     output:
         reads_qmd= f"{output_dir}REPORT/QMD/reads.qmd",
         kmers_qmd= f"{output_dir}REPORT/QMD/kmers_info.qmd",
         about_qmd= f"{output_dir}REPORT/QMD/about_workflow.qmd",
-        matrix_qmd= f"{output_dir}REPORT/QMD/matrix_kmers.qmd",
     params:
         qmd_dir = f"{output_dir}REPORT/QMD/",
         from_dir = f"{output_dir}REPORT/",
         new_reads_ipynb = f"{output_dir}REPORT/QMD/reads.ipynb",
         new_kmersinfo_ipynb = f"{output_dir}REPORT/QMD/kmers_info.ipynb",
-        new_matrix_ipynb= f"{output_dir}REPORT/QMD/matrix_kmers.ipynb",
         cmd_pcadapt = f"quarto convert {output_dir}REPORT/QMD/pcadapt.ipynb" if 'PCADAPT' in ikiss_obj.tools_activated else "",
         cmd_lfmm = f"quarto convert {output_dir}REPORT/QMD/lfmm.ipynb" if 'LFMM' in ikiss_obj.tools_activated else "",
         cmd_snmf = f"quarto convert {output_dir}REPORT/QMD/snmf.ipynb" if 'SNMF' in ikiss_obj.tools_activated else "",
         cmd_sex = f"quarto convert {output_dir}REPORT/QMD/sex.ipynb" if 'SEX_DETECTION' in ikiss_obj.tools_activated else "",
         cmd_offset = f"quarto convert {output_dir}REPORT/QMD/genome_offset.ipynb" if 'GENOME_OFFSET' in ikiss_obj.tools_activated else "",
-        #cmd_matrix = f"quarto convert {output_dir}REPORT/QMD/matrix_kmers.ipynb" if 'LFMM' not in ikiss_obj.tools_activated and 'PCADAPT' not in ikiss_obj.tools_activated else ""
     log:
         output=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.o",
         error=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.e"
@@ -2161,7 +2204,6 @@ rule ipynb_convert_qmd:
         quarto convert {input.about_ipynb}
         quarto convert {params.new_reads_ipynb}
         quarto convert {params.new_kmersinfo_ipynb}
-        quarto convert {params.new_matrix_ipynb}
         {params.cmd_pcadapt}
         {params.cmd_lfmm}
         {params.cmd_snmf}
@@ -2169,7 +2211,6 @@ rule ipynb_convert_qmd:
         {params.cmd_offset}
         )1>{log.output} 2>{log.error}
         """
-#{params.cmd_matrix}
 rule build_book:
     """copy template files to build report"""
     threads: 1
@@ -2177,7 +2218,6 @@ rule build_book:
         qmd_about_wf = rules.ipynb_convert_qmd.output.about_qmd,
         qmd_reads = rules.ipynb_convert_qmd.output.reads_qmd,
         qmd_kmers= rules.ipynb_convert_qmd.output.kmers_qmd,
-        qmd_matrix= rules.ipynb_convert_qmd.output.matrix_qmd,
         yml=rules.report_ikiss.output.yml,
         index_qmd=f"{ikiss_obj.snakemake_scripts}/report_template/index.qmd",
         ref_bib=f"{ikiss_obj.snakemake_scripts}/report_template/references.bib",

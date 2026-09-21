@@ -104,6 +104,8 @@ This is a overwiew of iKISS output directory:
       10.OUTLIERS_PCADAPT_POSITION
       └── ...
       11.ASSEMBLY_OUTLIERS_LFMM
+      ├── contigs_by_chrom.tsv              # if MANHATTAN_CONTIGS
+      ├── contigs_with_position.tsv         # if MANHATTAN_CONTIGS
       ├── contigs_LFMM_vs_reference.sorted.bam
       ├── contigs_LFMM_vs_reference.sorted.bam.bai
       ├── contigs_LFMM_vs_reference.sorted.bam.idxstats
@@ -201,8 +203,10 @@ This is a overwiew of iKISS output directory:
 The report
 ----------
 
-``REPORT/QMD/ikiss_report/index.html`` is the report of the run: the reads, the kmers, one page
-per activated module, the manhattan plots of the outliers mapped on the reference, the workflow
-graph and the versions of the tools. It is a `quarto <https://quarto.org/>`_ book, and its source
+``REPORT/QMD/ikiss_report/index.html`` is the report of the run: the reads and the kmers (with
+their plots), one page per activated module, the manhattan plots of the outliers (and of the
+contigs) mapped on the reference, the workflow graph and the versions of the tools. In the pages of
+PCADAPT, LFMM and SNMF, the plots are grouped in one section per kmer segment, so the menu on the
+right says which segment is shown. It is a `quarto <https://quarto.org/>`_ book, and its source
 stays next to it in ``REPORT/QMD``, so any page can be edited and rendered again with
 ``quarto render``.

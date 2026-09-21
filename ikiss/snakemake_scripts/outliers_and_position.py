@@ -98,23 +98,23 @@ def percentage(part, total):
     return round(part * 100 / total, 3) if total else 0.0
 
 
-stats = {
-    "kmers_total": kmers_total,
-    "kmers_mapped": kmers_mapped,
-    "kmers_pass_filters": kmers_pass_filters,
-    "outliers_total": outliers_total,
-    "outliers_mapped": outliers_mapped,
-    "outliers_pass_filters": outliers_pass_filters,
-    "pct_kmers_mapped": percentage(kmers_mapped, kmers_total),
-    "pct_kmers_pass_filters": percentage(kmers_pass_filters, kmers_total),
-    "pct_outliers_of_kmers": percentage(outliers_total, kmers_total),
-    "pct_outliers_mapped": percentage(outliers_mapped, outliers_total),
-    "pct_outliers_pass_filters": percentage(outliers_pass_filters, outliers_total),
-    "filter_flag": args.flag,
-    "filter_qual": args.qual,
-}
+# one line per metric, with its percentage next to it rather than on a line of its own.
+# the percentage of a kmer line is a percentage of all the kmers, the one of an outlier line a
+# percentage of all the outliers (except outliers_total, which is a percentage of the kmers)
+stats = [
+    ("kmers_total", kmers_total, ""),
+    ("kmers_mapped", kmers_mapped, percentage(kmers_mapped, kmers_total)),
+    ("kmers_pass_filters", kmers_pass_filters, percentage(kmers_pass_filters, kmers_total)),
+    ("outliers_total", outliers_total, percentage(outliers_total, kmers_total)),
+    ("outliers_mapped", outliers_mapped, percentage(outliers_mapped, outliers_total)),
+    ("outliers_pass_filters", outliers_pass_filters, percentage(outliers_pass_filters, outliers_total)),
+    ("filter_flag", args.flag, ""),
+    ("filter_qual", args.qual, ""),
+]
 # values as strings: a single float in the column would print every count as 123.0
-pd.DataFrame({"metric": list(stats), "value": [str(value) for value in stats.values()]}).to_csv(
+pd.DataFrame({"metric": [metric for metric, _, _ in stats],
+              "value": [str(value) for _, value, _ in stats],
+              "percentage": [str(pct) for _, _, pct in stats]}).to_csv(
     args.output_stats, index=False, sep='\t')
 
 #### OUTLIERS BY REFERENCE SEQUENCE ####

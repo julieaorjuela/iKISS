@@ -67,6 +67,8 @@ text = f"""
 ```{{dot}}
 //| label: fig-rulegraph
 //| fig-cap: "Rules of the workflow"
+//| fig-width: 12
+//| fig-height: 9
 //| file: {Path(snakemake.input.dag).name}
 ```
 

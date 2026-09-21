@@ -100,21 +100,50 @@ if "stats_contigs" in snakemake.input.keys():
         elif 'LFMM' in ele:
             stats_contigs_lfmm = ele
 
-def embed_plots(plots_dir, pattern="*.png"):
-    """Copy the plots of a rule next to the qmd files and return the markdown embedding them.
+def copy_plots(images, plots_dir, columns=2):
+    """Copy plots next to the qmd files and return the markdown showing them side by side.
 
     Copying keeps everything quarto renders inside REPORT/QMD (it does not follow resources
-    outside the project directory) and makes the report self-contained."""
+    outside the project directory) and makes the report self-contained. The layout div puts
+    `columns` plots per row, which is also what keeps them small enough to read the page."""
+    destination = Path(snakemake.params.book_dir_qmd) / "plots" / plots_dir.name
+    destination.mkdir(parents=True, exist_ok=True)
+    markdown = f"::: {{layout-ncol={columns}}}\n\n"
+    for image in images:
+        # the plots of a segment can be in a sub directory (snmf) and share their name with the
+        # ones of another segment: the copy keeps the directory in its name
+        name = "_".join(image.relative_to(plots_dir).parts)
+        shutil.copy(image, destination / name)
+        markdown += f"![{Path(name).stem}](plots/{plots_dir.name}/{name})\n\n"
+    return markdown + ":::\n\n"
+
+
+def embed_plots(plots_dir, pattern="*.png", columns=2):
+    """all the plots of a directory, in one layout"""
     plots_dir = Path(plots_dir)
     images = sorted(plots_dir.glob(pattern)) if plots_dir.is_dir() else []
     if not images:
         return "No plot was generated for this step (see NB_PLOTS in the config file).\n"
-    destination = Path(snakemake.params.book_dir_qmd) / "plots" / plots_dir.name
-    destination.mkdir(parents=True, exist_ok=True)
-    markdown = ""
+    return copy_plots(images, plots_dir, columns)
+
+
+def embed_plots_by_segment(plots_dir, method, level="###"):
+    """The plots of PCADAPT, LFMM and SNMF are named {bed}_{segment}_{METHOD}_*.png. One section
+    per segment, so the page menu says which segment is being looked at."""
+    plots_dir = Path(plots_dir)
+    images = sorted(plots_dir.glob(f"*_{method}*.png")) + sorted(plots_dir.glob(f"*_{method}/*.png"))
+    if not images:
+        return "No plot was generated for this step (see NB_PLOTS in the config file).\n"
+    segments = {}
     for image in images:
-        shutil.copy(image, destination / image.name)
-        markdown += f"![{image.stem}](plots/{plots_dir.name}/{image.name}){{.center width=90%}}\n\n"
+        # the directory is the segment for snmf (one project per segment), the file name for the others
+        name = image.parent.name if image.parent != plots_dir else image.name
+        segments.setdefault(name.split(f"_{method}")[0], []).append(image)
+    markdown = ""
+    for segment, segment_images in segments.items():
+        bed, _, number = segment.rpartition("_")
+        markdown += f"{level} Segment {number} of {bed}\n\n"
+        markdown += copy_plots(segment_images, plots_dir)
     return markdown
 
 
@@ -154,6 +183,8 @@ kmers_table=Path(snakemake.input.kmers_table)
 texte = f"""\
 
 # Reads Info
+
+Statistics of the fastq files given to iKISS, computed with seqkit [@seqkit].
 """
 
 code = f"""\
@@ -164,9 +195,39 @@ data = pd.read_csv(file, delimiter="\\t")
 data.style.format(thousands=" ", precision=2)
 """
 
+texte_plot = f"""\
+
+## Reads by sample
+
+"""
+
+code_plot = f"""\
+import matplotlib.pyplot as plt
+
+reads = data.copy()
+# seqkit gives one line per fastq file: {{sample}}_R1 and {{sample}}_R2 for paired reads
+reads["sample"] = reads["file"].str.replace(r"_R[12]$", "", regex=True)
+reads["read"] = reads["file"].str.extract(r"_(R[12])$").fillna("R1")
+
+figure, axes = plt.subplots(1, 2, figsize=(11, 3.4))
+for column, axis, title in ((                "num_seqs", axes[0], "reads"),
+                            ("sum_len", axes[1], "bases (Mb)")):
+    counts = reads.pivot_table(index="sample", columns="read", values=column, aggfunc="sum")
+    if column == "sum_len":
+        counts = counts / 1e6
+    counts.plot.bar(ax=axis, width=0.8, legend=(column == "num_seqs"))
+    axis.set_title(title, fontsize=10)
+    axis.set_xlabel("")
+    axis.tick_params(labelsize=7)
+    axis.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show()
+"""
+
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
-
+nb['cells'].append(nbf.v4.new_markdown_cell(texte_plot))
+nb['cells'].append(nbf.v4.new_code_cell(code_plot))
 
 reads_ipynb = f"{dir_jupyter}/reads.ipynb"
 with open(reads_ipynb, 'w') as f:
@@ -174,11 +235,21 @@ with open(reads_ipynb, 'w') as f:
 nb = nbf.v4.new_notebook()
 
 #########################################################################
-##                             KMERS INFO                              ##
+##                    KMERS: COUNTING AND MATRIX                       ##
 #########################################################################
+# the kmers of every sample and the table they are merged into are the same step of the workflow:
+# they are two sections of the same page
+kmers_table_path = kmers_table.relative_to(Path(dir_jupyter).resolve().parent.parent)
+
 texte = f"""\
 
-# Kmers Info
+# Kmers
+
+iKISS counts the kmers of every sample with KMC [@kokot_kmc_2017] and builds a binary table of
+presence/absence of the kmers with [kmersGWAS](https://github.com/voichek/kmersGWAS)
+[@voichek_identifying_2020]. That binary table is {kmers_table_path}.
+
+## Kmers by sample
 """
 
 code = f"""\
@@ -197,9 +268,6 @@ for file in file_list:
     with open (file, 'r') as f:
         liste = []
         for line in f:
-            #if "Total no. of reads" in line : 
-            #    reads = int(line.strip().split(":")[1])
-            #    liste.append(reads)
             if "Canonized kmers:" in line : 
                 canonized = int(line.strip().split("\\t")[1])
                 liste.append(canonized)
@@ -214,77 +282,71 @@ for file in file_list:
                 liste.append(tosave)               
     data[name] = liste    
 df_kmer_module = pd.DataFrame.from_dict(data, orient='index', columns=['Canonized', 'Non-canonized', 'Non-canonized_found','kmers_saved'])
+df_kmer_module = df_kmer_module.sort_index()
 df_kmer_module.to_csv(output_file)
 df_kmer_module.style.format(thousands=" ", precision=2)
+"""
 
+code_plot = f"""\
+import matplotlib.pyplot as plt
+
+axes = (df_kmer_module / 1e6).plot.bar(figsize=(11, 3.4), width=0.8)
+axes.set_ylabel("millions of kmers")
+axes.set_xlabel("")
+axes.tick_params(labelsize=7)
+axes.legend(fontsize=7)
+axes.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show()
 """
 
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
+nb['cells'].append(nbf.v4.new_code_cell(code_plot))
 
-kmers_info_ipynb = f"{dir_jupyter}/kmers_info.ipynb"
-with open(kmers_info_ipynb, 'w') as f:
-    nbf.write(nb, f)
-nb = nbf.v4.new_notebook()
-
-#########################################################################
-##                             KMERS MATRIX                            ##
-#########################################################################
-kmers_table_path = kmers_table.relative_to(Path(dir_jupyter).resolve().parent.parent)
 if "KMERS_MODULE" in snakemake.params.workflow_steps:
-    texte_intro = f"""
-
-# Kmers matrix 
-
-iKISS counts the kmers of every sample with KMC [@kokot_kmc_2017] and builds a binary table of kmers with [kmersGWAS](https://github.com/voichek/kmersGWAS) [@voichek_identifying_2020].
-
-This binary file is {kmers_table_path}.
-
-"""
-    ### kmers_table
     texte_kmers_table = f"""\
 
-## Kmers table 
+## Kmers table
 
-Absence/presence table is split in several ones. 
-
-Here you can see how many kmers are in each bim file. 
-
-    """
+The presence/absence table is split into several plink files. Here you can see how many kmers are
+in each of them.
+"""
     code_kmers_table = f"""\
-    from pathlib import Path, PurePosixPath
-    import pandas as pd
-    import subprocess
+from pathlib import Path
+import pandas as pd
 
-    bims = []
-    nb_lines = []
+bims = []
+nb_lines = []
+for bim in sorted(Path("{rep_table2bed}").glob("*.bim")):
+    with open(bim) as handle:
+        nb_lines.append(sum(1 for _ in handle))
+    bims.append(bim.name)
+df = pd.DataFrame(list(zip(bims, nb_lines)), columns=['bim_name', 'nb_kmers'])
+total_kmers = df['nb_kmers'].sum()
 
-    source = Path("{rep_table2bed}")
-    for x in source.iterdir():
-        if x.name.endswith('.bim'):
-            file = f"{rep_table2bed}/{{x.name}}"
-            command = ["wc", "-l", file]
-            process = subprocess.Popen(command, stdout=subprocess.PIPE)
-            data = process.communicate()
-            lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
-            bims.append(x.name)
-            nb_lines.append(lines)
-            df = pd.DataFrame(list(zip(bims, nb_lines)), columns =['bim_name', 'nb_kmers'])
-    total_kmers = df['nb_kmers'].sum()    
+print(f'The total number of kmers obtained is {{total_kmers:,}}')
+df.style.format(thousands=" ", precision=2)
+"""
+    code_kmers_table_plot = f"""\
+import matplotlib.pyplot as plt
 
-    print (f'The total number of kmers obtained is {{total_kmers:,}}')
-
-    df.style.format(thousands=" ", precision=2)
-    """
+axes = df.set_index("bim_name").plot.bar(figsize=(8, 3), width=0.7, legend=False, color="#1f4e79")
+axes.set_ylabel("kmers")
+axes.set_xlabel("")
+axes.tick_params(labelsize=7)
+axes.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show()
+"""
     texte_bam_stats = f"""        
-        
+
 ## Kmers mapping global stats
 
 Kmers are mapped on the reference with bwa [@bwa] or bwa-mem2 [@bwamem2] and the alignments are
 handled with samtools [@samtools].
- 
-You can find here some statistical about mapping of all kmers on the reference.
 
+You can find here some statistics about the mapping of all the kmers on the reference.
 """
     code_bam_stats = f"""\
 import pandas as pd
@@ -299,8 +361,8 @@ data.style.format(thousands=" ", precision=2)
 
 ## Kmers intersection global stats
  
-You can find here some statistical about features intersection of all kmers on the reference,
-computed with bedtools [@bedtools]
+You can find here some statistics about the intersection of all the kmers with the features of the
+annotation, computed with bedtools [@bedtools].
 """
     code_global_matrix_with_annotation = f"""\
         import pandas as pd
@@ -310,24 +372,22 @@ computed with bedtools [@bedtools]
         data.style.format(thousands=" ", precision=2)
         """
 
-    nb['cells'].append(nbf.v4.new_markdown_cell(texte_intro))
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_kmers_table))
     nb['cells'].append(nbf.v4.new_code_cell(code_kmers_table))
-
+    nb['cells'].append(nbf.v4.new_code_cell(code_kmers_table_plot))
 
     if "MAPPING_KMERS" in snakemake.params.workflow_steps and 'PCADAPT' not in snakemake.params.methods_steps and 'LFMM' not in snakemake.params.methods_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_bam_stats))
         nb['cells'].append(nbf.v4.new_code_cell(code_bam_stats))
 
-        if "INTERSECT" in snakemake.params.workflow_steps and 'PCADAPT' not in snakemake.params.methods_steps and 'LFMM' not in snakemake.params.methods_steps:
+        if "INTERSECT" in snakemake.params.workflow_steps:
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_global_matrix_with_annotation))
             nb['cells'].append(nbf.v4.new_code_cell(code_global_matrix_with_annotation))
 
-    reads_ipynb = f"{dir_jupyter}/matrix_kmers.ipynb"
-    with open(reads_ipynb, 'w') as f:
-        nbf.write(nb, f)
-    nb = nbf.v4.new_notebook()
-    options.append("    - matrix_kmers.qmd")
+kmers_info_ipynb = f"{dir_jupyter}/kmers_info.ipynb"
+with open(kmers_info_ipynb, 'w') as f:
+    nbf.write(nb, f)
+nb = nbf.v4.new_notebook()
 
 #########################################################################
 ##                             SNMF                                 ##
@@ -352,11 +412,12 @@ best_k <- {snakemake.params.best_k}"""
     snmf_template = fill_template(snakemake.params.snmf_template, snmf_parameters, "snmf_manipulation.qmd")
 
     texte_plot_snmf = f"""\
-### Plots
+## Plots of the drawn segments
 
-Cross-entropy of the SNMF runs and ancestry proportions of the samples, on the segments drawn by iKISS.
+Cross-entropy of the SNMF runs and ancestry proportions of the samples, one section per kmer
+segment drawn by iKISS (`PARAMS/SNMF/NB_PLOTS`).
 
-{embed_plots(plots_snmf, pattern="*/*.png")}
+{embed_plots_by_segment(plots_snmf, "SNMF")}
 
 The plots are also in `{plots_snmf}`, next to the snmf projects.
 
@@ -413,12 +474,13 @@ df.style.format(thousands=" ", precision=2)
 
     texte_pcadapt_bis = f"""\
 
-### Plots 
+## Plots of the drawn segments
 
 Projection onto PC1 and PC2, Manhattan plot, Q-Q plot and statistical distribution of the pvalues,
-on the segments drawn by iKISS (the pvalues are the ones of the segment, before the genome-wide correction).
+one section per kmer segment drawn by iKISS (`PARAMS/PCADAPT/NB_PLOTS`). The pvalues are the ones
+of the segment, before the genome-wide correction.
 
-{embed_plots(plots_pcadapt)}
+{embed_plots_by_segment(plots_pcadapt, "PCADAPT")}
 
 The plots are also in `{plots_pcadapt}`.
     """
@@ -427,19 +489,18 @@ The plots are also in `{plots_pcadapt}`.
 
     texte_pcadapt_position = f"""\
 
-## outliers and mapping 
-Some statistics about direct mapping of kmers versus {snakemake.params["ref"]}.
+## Outliers and mapping
+
+Mapping of the outlier kmers on {snakemake.params["ref"]}. The percentage of a kmer line is a
+percentage of all the kmers, the one of an outlier line a percentage of all the outliers (except
+`outliers_total`, which is the share of the kmers that are outliers).
     """
 
     code_pcadapt_position = f"""
-from pathlib import Path, PurePosixPath
 import pandas as pd
-file = Path("{stats_pcadapt}")
-file = Path(file).resolve()
-name = 'KMERS_AND_POSITIONS'
-stats_df = pd.read_csv(file, sep='\t').set_index('metric')
-stats_df.columns = ['INFO']
-stats_df.style.format(thousands=" ", precision=2)
+
+stats_df = pd.read_csv("{stats_pcadapt}", sep='\t').fillna("").set_index('metric')
+stats_df.style.format(thousands=" ", precision=3)
 """
 
     ##################################### INTERSECT OUTLIERS PCADAPT  ######################################
@@ -502,15 +563,17 @@ for i in range(0, max(df["len_contig"]), 100):
     cmd=(len(df[(df["len_contig"]>start) & (df["len_contig"]<stop)]))
     print(f"interval {{start}}-{{stop}}\\t{{cmd}}")
 
-# setting the dimensions of the plot
-ax = plt.subplots(figsize=(15, 6))
-df2=(df[(df["len_contig"]>0) & (df["len_contig"]<(max(df["len_contig"])+100))])
-sns.histplot(data=df2, x="len_contig", log_scale=False, bins=100, stat="count")
-
-# setting the dimensions of the plot
-ax = plt.subplots(figsize=(15, 6))
-df2=(df[(df["len_contig"]>{contig_size}) & (df["len_contig"]<(max(df["len_contig"])+100))])
-sns.histplot(data=df2, x="len_contig", log_scale=False, bins=20, stat="count") 
+# all the contigs, then only the ones longer than FILTER_CONTIG_SIZE
+figure, axes = plt.subplots(1, 2, figsize=(11, 3.4))
+sns.histplot(data=df, x="len_contig", bins=100, stat="count", ax=axes[0])
+axes[0].set_title("all the contigs", fontsize=10)
+sns.histplot(data=df[df["len_contig"] >= {contig_size}], x="len_contig", bins=20, stat="count", ax=axes[1])
+axes[1].set_title(f"contigs of at least {contig_size} bp", fontsize=10)
+for axis in axes:
+    axis.set_xlabel("contig length (bp)")
+    axis.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show() 
 """
 
     ##################################### INTERSECT CONTIGS PCADAPT  ######################################
@@ -604,12 +667,13 @@ df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
 df.style.format(thousands=" ", precision=2)
     """
     texte_lfmm_bis = f"""\
-### Plots 
+## Plots of the drawn segments
 
-Manhattan plot and Q-Q plot of the segments drawn by iKISS (pvalues of the segment, before the
-genome-wide correction).
+Manhattan plot and Q-Q plot, one section per kmer segment drawn by iKISS
+(`PARAMS/LFMM/NB_PLOTS`). The pvalues are the ones of the segment, before the genome-wide
+correction.
 
-{embed_plots(plots_lfmm)}
+{embed_plots_by_segment(plots_lfmm, "LFMM")}
 
 The plots are also in `{plots_lfmm}`.
 
@@ -619,7 +683,7 @@ The plots are also in `{plots_lfmm}`.
 
     texte_lfmm_phenotype_pca = f"""\
 
-### Phenotype PCA 
+## Phenotype PCA
 
 PCA complexity reduction was done in phenotype data in the iKISS package. 
 
@@ -632,18 +696,16 @@ Steps are described in the [html phenotype report]({phenotype_pca_html_path}).
 
 ## Outliers and mapping
 
-Some statistics about direct mapping of kmers versus {snakemake.params.ref}.
+Mapping of the outlier kmers on {snakemake.params.ref}. The percentage of a kmer line is a
+percentage of all the kmers, the one of an outlier line a percentage of all the outliers (except
+`outliers_total`, which is the share of the kmers that are outliers).
     """
 
     code_lfmm_position = f"""
-from pathlib import Path, PurePosixPath
 import pandas as pd
-file = Path("{stats_lfmm}")
-file = Path(file).resolve()
-name = 'KMERS_AND_POSITIONS'
-stats_df = pd.read_csv(file, sep='\t').set_index('metric')
-stats_df.columns = ['INFO']
-stats_df.style.format(thousands=" ", precision=2)
+
+stats_df = pd.read_csv("{stats_lfmm}", sep='\t').fillna("").set_index('metric')
+stats_df.style.format(thousands=" ", precision=3)
     """
 
     ##################################### INTERSECT OUTLIERS LFMM  ######################################
@@ -704,15 +766,17 @@ for i in range(0, max(df["len_contig"]), 100):
     cmd=(len(df[(df["len_contig"]>start) & (df["len_contig"]<stop)]))
     print(f"interval {{start}}-{{stop}}\\t{{cmd}}")
 
-# setting the dimensions of the plot
-ax = plt.subplots(figsize=(15, 6))
-df2=(df[(df["len_contig"]>0) & (df["len_contig"]<(max(df["len_contig"])+100))])
-sns.histplot(data=df2, x="len_contig", log_scale=False, bins=100, stat="count")
-
-# setting the dimensions of the plot
-ax = plt.subplots(figsize=(15, 6))
-df2=(df[(df["len_contig"]>{contig_size}) & (df["len_contig"]<(max(df["len_contig"])+100))])
-sns.histplot(data=df2, x="len_contig", log_scale=False, bins=20, stat="count") """
+# all the contigs, then only the ones longer than FILTER_CONTIG_SIZE
+figure, axes = plt.subplots(1, 2, figsize=(11, 3.4))
+sns.histplot(data=df, x="len_contig", bins=100, stat="count", ax=axes[0])
+axes[0].set_title("all the contigs", fontsize=10)
+sns.histplot(data=df[df["len_contig"] >= {contig_size}], x="len_contig", bins=20, stat="count", ax=axes[1])
+axes[1].set_title(f"contigs of at least {contig_size} bp", fontsize=10)
+for axis in axes:
+    axis.set_xlabel("contig length (bp)")
+    axis.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show() """
 
     ##################################### INTERSECT CONTIGS LFMM  ######################################
 
@@ -768,6 +832,23 @@ df.style.format(thousands=" ", precision=2)
     options.append("    - lfmm.qmd")
 
 #########################################################################
+##                          MANHATTAN PLOTS                            ##
+#########################################################################
+
+if (snakemake.params.positions_by_method or snakemake.params.contigs_by_method) and snakemake.params.methods_steps:
+    manhattan_parameters = f"""positions_files = {files_by_method(snakemake.params.positions_by_method)}
+by_chrom_files = {files_by_method(snakemake.params.by_chrom_by_method)}
+# the contigs assembled from the outliers, empty when MANHATTAN_CONTIGS is false
+contigs_files = {files_by_method(snakemake.params.contigs_by_method)}
+contigs_by_chrom_files = {files_by_method(snakemake.params.contigs_by_chrom_by_method)}
+# sequences of the reference to draw (PARAMS/MAPPING_KMERS/PLOT_CHROMOSOMES); empty: iKISS chooses
+plot_chromosomes = {list(snakemake.params.plot_chromosomes)}
+# how many sequences iKISS draws at most when plot_chromosomes is empty
+max_contigs = {snakemake.params.max_contigs}"""
+    fill_template(snakemake.params.manhattan_template, manhattan_parameters, "manhattan.qmd")
+    options.append("    - manhattan.qmd")
+
+#########################################################################
 ##                         SEX DETECTION                               ##
 #########################################################################
 
@@ -814,7 +895,7 @@ import seaborn as sns
 
 # a run can give millions of kmers: a sample of them is enough to see the cloud
 plot_data = sex_kmers.sample(n=min(len(sex_kmers), 50000), random_state=42)
-figure, axes = plt.subplots(figsize=(7, 6))
+figure, axes = plt.subplots(figsize=(6, 4.2))
 sns.scatterplot(data=plot_data, x="M1", y="F1", hue="class", s=12, linewidth=0,
                 hue_order=["MALE", "FEMALE", "NONE"], palette=["#1f4e79", "#b2182b", "#bbbbbb"],
                 ax=axes)
@@ -900,7 +981,7 @@ import matplotlib.pyplot as plt
 models = {models}
 # the samples with the highest mean offset first, at most 30 of them to stay readable
 top = offsets.head(30).set_index("accession")
-axes = top[models].plot.bar(figsize=(12, 5), width=0.8)
+axes = top[models].plot.bar(figsize=(11, 3.6), width=0.8)
 axes.set_xlabel("")
 axes.set_ylabel("genomic offset")
 axes.set_title("genomic offset of each sample, by climate scenario")
@@ -940,20 +1021,6 @@ samples left out of the offset.
     nb = nbf.v4.new_notebook()
 
     options.append("    - genome_offset.qmd")
-
-#########################################################################
-##                          MANHATTAN PLOTS                            ##
-#########################################################################
-
-if "MAPPING_KMERS" in snakemake.params.workflow_steps and snakemake.params.methods_steps:
-    manhattan_parameters = f"""positions_files = {files_by_method(snakemake.params.positions_by_method)}
-by_chrom_files = {files_by_method(snakemake.params.by_chrom_by_method)}
-# sequences of the reference to draw (PARAMS/MAPPING_KMERS/PLOT_CHROMOSOMES); empty: iKISS chooses
-plot_chromosomes = {list(snakemake.params.plot_chromosomes)}
-# how many sequences iKISS draws at most when plot_chromosomes is empty
-max_contigs = {snakemake.params.max_contigs}"""
-    fill_template(snakemake.params.manhattan_template, manhattan_parameters, "manhattan.qmd")
-    options.append("    - manhattan.qmd")
 
 ######### QUARTO YML #############
 

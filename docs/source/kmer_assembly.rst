@@ -24,4 +24,9 @@ Assembled contigs could be used by blastn against a database, you can also try t
          # if MAPPING_CONTIGS is activate, ikiss maps contigs vs REF using bwamem2
          REF: 'reference.fasta'
          MAPPING_OPTIONS : ""
+         MANHATTAN_CONTIGS : true
 
+**MANHATTAN_CONTIGS** adds to the report a manhattan plot of the contigs: where they are on the
+reference, and how many outlier kmers mergeTags merged into each of them. It needs
+**MAPPING_CONTIGS**, and iKISS writes ``contigs_with_position.tsv`` next to the contigs. Set it to
+``false`` if you do not want that plot.

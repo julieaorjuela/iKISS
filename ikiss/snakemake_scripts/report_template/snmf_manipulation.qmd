@@ -99,12 +99,16 @@ ancestry_barplot <- function(k) {
 ancestry_barplot(best_k)
 ```
 
-## Ancestry proportions for every K of the run
+## Ancestry proportions for the other K
+
+The plot above is the K of `PARAMS/SNMF/BEST_K`; here are the other values of K the run computed,
+to compare them with it.
 
 ```{r}
 #| label: barplot-all-k
-#| fig-height: 12
-figures <- lapply(seq(k_min, k_max), ancestry_barplot)
+#| fig-height: 10
+other_k <- setdiff(seq(k_min, k_max), best_k)
+figures <- lapply(other_k, ancestry_barplot)
 do.call(grid.arrange, c(figures, ncol = 1))
 ```
 
