@@ -208,22 +208,29 @@ else:
     plt.tight_layout()
     plt.show()
 
-    # one bar per sequence of the reference, drawn only when the reference has several of them
-    by_sequence = kept.groupby('contig_bam').agg(genes=('ID', 'count'), elements=('counts', 'sum'))
-    by_sequence = by_sequence.sort_values('elements', ascending=False).head({snakemake.params.max_genes})
-    if len(by_sequence) > 1:
+    # the sequences of the reference carrying the genes. A reference in one piece has nothing to
+    # draw here, and an assembly in thousands of contigs cannot be drawn: only the first ones are,
+    # sorted by the number of {element}, and the title says how many there are in all
+    sequences = kept.groupby('contig_bam').agg(genes=('ID', 'count'), elements=('counts', 'sum'))
+    sequences = sequences.sort_values('elements', ascending=False)
+    if len(sequences) > 1:
+        drawn = sequences.head({snakemake.params.max_genes})
+        shown = f" ({{len(drawn)}} of {{len(sequences)}})" if len(drawn) < len(sequences) else ""
         figure, axes = plt.subplots(1, 2, figsize=(11, 3.6))
-        axes[0].bar(by_sequence.index, by_sequence['genes'], color="#55a868")
-        axes[0].set_title("genes hit by sequence", fontsize=10)
+        axes[0].bar(drawn.index, drawn['genes'], color="#55a868")
+        axes[0].set_title(f"genes hit, by sequence{{shown}}", fontsize=10)
         axes[0].set_ylabel("genes")
-        axes[1].bar(by_sequence.index, by_sequence['elements'], color="#55a868")
-        axes[1].set_title("{element} by sequence", fontsize=10)
+        axes[1].bar(drawn.index, drawn['elements'], color="#55a868")
+        axes[1].set_title(f"{element}, by sequence{{shown}}", fontsize=10)
         axes[1].set_ylabel("{element}")
         for axis in axes:
             axis.tick_params(axis='x', labelrotation=90, labelsize=6)
             axis.spines[["top", "right"]].set_visible(False)
         plt.tight_layout()
         plt.show()
+        print(f"{element} of {{len(sequences)}} sequences of the reference;"
+              f" {{sequences['elements'].head(len(drawn)).sum() / sequences['elements'].sum():.0%}} of them"
+              f" are on the {{len(drawn)}} drawn above")
 
     display(top.iloc[::-1].reset_index(drop=True).style.format(thousands=" "))
 """
