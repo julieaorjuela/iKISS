@@ -63,6 +63,14 @@ IKISS PIPELINE
 
 
 .. toctree::
+   :caption: For maintainers
+   :name: Release
+   :maxdepth: 2
+
+   release.rst
+
+
+.. toctree::
    :caption: About Us
    :name: Authors and Contributors
    :maxdepth: 2
