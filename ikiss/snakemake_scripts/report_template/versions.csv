@@ -1,7 +1,7 @@
 Tool,Secondary,cmd_version,citation
 KMC,None,kmc_v3 --version | head -n1, @kokot_kmc_2017
 KMERS_GWAS, None, echo "v0.3-beta", @voichek_identifying_2020
-BWA-MEM2, None, bwa-mem2  version 2>&1 | grep -A 1 "Launching" | tail -n1, @bwa
+BWA-MEM2, None, bwa-mem2  version 2>&1 | grep -A 1 "Launching" | tail -n1, @bwamem2
 BWA, BWA, bwa 2>&1 | grep "Version" , @bwa
 FLAGSTATS,BWA,bwa 2>&1 | grep "Version",@bwa
 FLAGSTATS,SAMTOOLS,samtools --version | head -1,@samtools

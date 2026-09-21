@@ -172,7 +172,7 @@ def intersect_cells(stats_file, element, minimum, title, level="###"):
 {level} {title}
 
 The {element} of this set were mapped on the reference and intersected with its annotation using
-bedtools [@bedtools], keeping the alignments with a MAPQ over {snakemake.params.intersect_mapq}.
+[bedtools](references.qmd#ref-bedtools), keeping the alignments with a MAPQ over {snakemake.params.intersect_mapq}.
 A gene appears below when the number of {element} it carries reaches {minimum}.
 """
     code = f"""
@@ -263,7 +263,7 @@ texte = f"""\
 
 # Reads Info
 
-Statistics of the fastq files given to iKISS, computed with seqkit [@seqkit].
+Statistics of the fastq files given to iKISS, computed with [seqkit](references.qmd#ref-seqkit).
 """
 
 code = f"""\
@@ -308,7 +308,7 @@ texte_quality = f"""\
 ## Quality control
 
 The quality of the bases is read from the fastq files themselves, by the same pass of seqkit
-[@seqkit] that counts the reads: the percentage of bases over Q20 and Q30 and the GC content of
+[seqkit](references.qmd#ref-seqkit) that counts the reads: the percentage of bases over Q20 and Q30 and the GC content of
 every file are in the table above. What to look for: a sample apart from the others, and a GC
 content that is not the one expected for the species.
 """
@@ -357,9 +357,8 @@ texte = f"""\
 
 # Kmers
 
-iKISS counts the kmers of every sample with KMC [@kokot_kmc_2017] and builds a binary table of
-presence/absence of the kmers with [kmersGWAS](https://github.com/voichek/kmersGWAS)
-[@voichek_identifying_2020]. That binary table is {kmers_table_path}.
+iKISS counts the kmers of every sample with [KMC](references.qmd#ref-kokot_kmc_2017) and builds a binary table of
+presence/absence of the kmers with [kmersGWAS](references.qmd#ref-voichek_identifying_2020). That binary table is {kmers_table_path}.
 
 ## Kmers by sample
 """
@@ -455,8 +454,8 @@ plt.show()
 
 ## Kmers mapping global stats
 
-Kmers are mapped on the reference with bwa [@bwa] or bwa-mem2 [@bwamem2] and the alignments are
-handled with samtools [@samtools].
+Kmers are mapped on the reference with [bwa](references.qmd#ref-bwa) or [bwa-mem2](references.qmd#ref-bwamem2) and the alignments are
+handled with [samtools](references.qmd#ref-samtools).
 
 You can find here some statistics about the mapping of all the kmers on the reference.
 """
@@ -474,7 +473,7 @@ data.style.format(thousands=" ", precision=2)
 ## Kmers intersection global stats
  
 You can find here some statistics about the intersection of all the kmers with the features of the
-annotation, computed with bedtools [@bedtools].
+annotation, computed with [bedtools](references.qmd#ref-bedtools).
 """
     code_global_matrix_with_annotation = f"""\
         import pandas as pd
@@ -508,7 +507,7 @@ if "SNMF" in snakemake.params.workflow_steps:
     texte_snmf = f"""\
 # SNMF
 
-iKISS uses [snmf](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html) [@snmf], from the LEA package [@lea], to analyze population genetic structure using directly variation from reads.
+iKISS uses [snmf](references.qmd#ref-snmf), from the [LEA](references.qmd#ref-lea) package, to analyze population genetic structure using directly variation from reads.
 
 """
     # a template filled with the snmf projects of the run: the report shows the plots of the
@@ -560,7 +559,8 @@ if "PCADAPT" in snakemake.params.workflow_steps:
     texte_pcadapt = f"""\
 # PCADAPT
 
-iKISS uses [pcadapt](https://cran.r-project.org/web/packages/pcadapt/index.html) [@luu_pcadapt_2017; @prive_performing_2020] to detect significant kmers under selection.
+iKISS uses [pcadapt](references.qmd#ref-luu_pcadapt_2017), in its
+[version 4](references.qmd#ref-prive_performing_2020), to detect significant kmers under selection.
 
 Kmers under selection detected by pcadapt are summary here.
 
@@ -627,7 +627,7 @@ stats_df.style.format(thousands=" ", precision=3)
 
 ## Assembly kmers under selection 
 
-Outlier kmers are assembled into contigs with mergeTags [@mergetags], from the DE-kupl suite [@dekupl].
+Outlier kmers are assembled into contigs with [mergeTags](references.qmd#ref-mergetags), from the [DE-kupl](references.qmd#ref-dekupl) suite.
 
 Distribution of contigs assembled using kmers under selection detected by PCADAPT in {contigs_pcadapt_csv}.
 """
@@ -711,7 +711,7 @@ if "LFMM" in snakemake.params.workflow_steps:
     texte_lfmm = f"""\
 # LFMM 
 
-iKISS uses [lfmm](https://bcm-uga.github.io/lfmm/) [@lfmm] to detect significant kmers associated with a phenotype.
+iKISS uses [lfmm](references.qmd#ref-lfmm) to detect significant kmers associated with a phenotype.
 
 Number of kmers under selection detected by lfmm are summary here.
 
@@ -887,7 +887,7 @@ if "SEX_DETECTION" in snakemake.params.workflow_steps:
 The kmers associated with the column `{snakemake.params.sex_column}` of the phenotype file are the
 ones LFMM finds significant for it, with the same correction over all the kmers as the other
 phenotypes. Their presence/absence pattern is read from the kmers table with
-[kmersGWAS](https://github.com/voichek/kmersGWAS) [@voichek_identifying_2020], and each of them is
+[kmersGWAS](references.qmd#ref-voichek_identifying_2020), and each of them is
 classified with its frequency in each sex:
 
 - **MALE**: present in at least {snakemake.params.sex_min_freq} of the samples
@@ -934,8 +934,8 @@ plt.show()
     texte_sex_contigs = f"""\
 ### Contigs carrying the sex kmers
 
-The MALE and the FEMALE kmers are mapped with bwa [@bwa] on the contigs assembled from the LFMM
-outliers, and `samtools coverage` [@samtools] counts how many of each sex every contig carries.
+The MALE and the FEMALE kmers are mapped with [bwa](references.qmd#ref-bwa) on the contigs assembled from the LFMM
+outliers, and [`samtools coverage`](references.qmd#ref-samtools) counts how many of each sex every contig carries.
 `z_male` and `z_female` are the z-scores of those counts over all the contigs: a contig of a sex
 specific region stands out on one of them and not on the other.
 
@@ -975,7 +975,8 @@ if "GENOME_OFFSET" in snakemake.params.workflow_steps:
 # Genome offset
 
 The genomic offset measures how far the samples are from the genotype/climate association they
-have today, once the climate has changed: it is computed with `genetic.offset` of LEA [@lea; @gain_quantitative_2023] on the kmers LFMM associated with the phenotype, with K = {snakemake.params.genome_offset_k}
+have today, once the climate has changed: it is computed with `genetic.offset` of [LEA](references.qmd#ref-lea), which follows a
+[quantitative theory of the genomic offset](references.qmd#ref-gain_quantitative_2023), on the kmers LFMM associated with the phenotype, with K = {snakemake.params.genome_offset_k}
 latent factors.
 
 The climatic space is the PCA of the reference climate; the past and the future climates of each

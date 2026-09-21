@@ -4,7 +4,8 @@ jupyter: python3
 ---
 
 
-iKISS uses [pcadapt](https://cran.r-project.org/web/packages/pcadapt/index.html) [@luu_pcadapt_2017; @prive_performing_2020] to detect significant kmers under selection.
+iKISS uses [pcadapt](references.qmd#ref-luu_pcadapt_2017), in its
+[version 4](references.qmd#ref-prive_performing_2020), to detect significant kmers under selection.
 
 Kmers under selection detected by pcadapt are summary here.
 
@@ -97,7 +98,7 @@ stats_df.style.format(thousands=" ", precision=3)
 ### Outliers and annotation
 
 The kmers of this set were mapped on the reference and intersected with its annotation using
-bedtools [@bedtools], keeping the alignments with a MAPQ over 15.
+[bedtools](references.qmd#ref-bedtools), keeping the alignments with a MAPQ over 15.
 A gene appears below when the number of kmers it carries reaches 10.
 
 ```{python}
@@ -164,7 +165,7 @@ else:
 
 ## Assembly kmers under selection 
 
-Outlier kmers are assembled into contigs with mergeTags [@mergetags], from the DE-kupl suite [@dekupl].
+Outlier kmers are assembled into contigs with [mergeTags](references.qmd#ref-mergetags), from the [DE-kupl](references.qmd#ref-dekupl) suite.
 
 Distribution of contigs assembled using kmers under selection detected by PCADAPT in /data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/11.ASSEMBLY_OUTLIERS_PCADAPT/outliers_PCADAPT_mergetags.csv.
 
@@ -206,7 +207,7 @@ plt.show()
 ### Contigs and annotation
 
 The contigs of this set were mapped on the reference and intersected with its annotation using
-bedtools [@bedtools], keeping the alignments with a MAPQ over 15.
+[bedtools](references.qmd#ref-bedtools), keeping the alignments with a MAPQ over 15.
 A gene appears below when the number of contigs it carries reaches 1.
 
 ```{python}

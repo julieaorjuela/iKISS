@@ -5,7 +5,8 @@ jupyter: python3
 
 
 The genomic offset measures how far the samples are from the genotype/climate association they
-have today, once the climate has changed: it is computed with `genetic.offset` of LEA [@lea; @gain_quantitative_2023] on the kmers LFMM associated with the phenotype, with K = 2
+have today, once the climate has changed: it is computed with `genetic.offset` of [LEA](references.qmd#ref-lea), which follows a
+[quantitative theory of the genomic offset](references.qmd#ref-gain_quantitative_2023), on the kmers LFMM associated with the phenotype, with K = 2
 latent factors.
 
 The climatic space is the PCA of the reference climate; the past and the future climates of each

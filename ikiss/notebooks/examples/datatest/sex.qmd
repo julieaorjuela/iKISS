@@ -7,7 +7,7 @@ jupyter: python3
 The kmers associated with the column `group` of the phenotype file are the
 ones LFMM finds significant for it, with the same correction over all the kmers as the other
 phenotypes. Their presence/absence pattern is read from the kmers table with
-[kmersGWAS](https://github.com/voichek/kmersGWAS) [@voichek_identifying_2020], and each of them is
+[kmersGWAS](references.qmd#ref-voichek_identifying_2020), and each of them is
 classified with its frequency in each sex:
 
 - **MALE**: present in at least 0.7 of the samples
@@ -51,8 +51,8 @@ plt.show()
 
 ### Contigs carrying the sex kmers
 
-The MALE and the FEMALE kmers are mapped with bwa [@bwa] on the contigs assembled from the LFMM
-outliers, and `samtools coverage` [@samtools] counts how many of each sex every contig carries.
+The MALE and the FEMALE kmers are mapped with [bwa](references.qmd#ref-bwa) on the contigs assembled from the LFMM
+outliers, and [`samtools coverage`](references.qmd#ref-samtools) counts how many of each sex every contig carries.
 `z_male` and `z_female` are the z-scores of those counts over all the contigs: a contig of a sex
 specific region stands out on one of them and not on the other.
 

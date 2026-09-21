@@ -5,16 +5,19 @@ Congratulations! iKISS was successfully ran. Check results through this report!
 iKISS (Kmer Inference sSelection) is a snakemake pipeline able to decompose reads into kmers and extract kmers under selection.
 
 Association mapping directly from k-mers, without a reference genome, follows the approach of
-kmersGWAS [@voichek_identifying_2020] and of other k-mer based association studies
-[@rahman_association_2018; @mehrab_efficient_2021], which is useful for species whose genome is
-not assembled or poorly represented [@marks_representation_2021].
+[kmersGWAS](references.qmd#ref-voichek_identifying_2020) and of other
+[k-mer](references.qmd#ref-rahman_association_2018)
+[based association studies](references.qmd#ref-mehrab_efficient_2021), which is useful for species
+whose genome is [not assembled or poorly represented](references.qmd#ref-marks_representation_2021).
 
 It's available on [gitlab](https://forge.ird.fr/DIADE/iKISS)
 
-iKISS is a snakemake workflow [@snakemake] running its tools in an apptainer container [@singularity],
-and this report is built with quarto [@quarto]. Its structure follows the one of CulebrONT [@culebront].
+iKISS is a [snakemake](references.qmd#ref-snakemake) workflow running its tools in an
+[apptainer](references.qmd#ref-singularity) container, and this report is built with
+[quarto](references.qmd#ref-quarto). Its structure follows the one of
+[CulebrONT](references.qmd#ref-culebront).
 
-Licenced under MIT.
+Licenced under GNU GPL v3.
 
 Intellectual property belongs to authors and IRD.
 

@@ -4,7 +4,7 @@ jupyter: python3
 ---
 
 
-iKISS uses [lfmm](https://bcm-uga.github.io/lfmm/) [@lfmm] to detect significant kmers associated with a phenotype.
+iKISS uses [lfmm](references.qmd#ref-lfmm) to detect significant kmers associated with a phenotype.
 
 Number of kmers under selection detected by lfmm are summary here.
 
@@ -91,7 +91,7 @@ stats_df.style.format(thousands=" ", precision=3)
 ### Outliers and annotation
 
 The kmers of this set were mapped on the reference and intersected with its annotation using
-bedtools [@bedtools], keeping the alignments with a MAPQ over 15.
+[bedtools](references.qmd#ref-bedtools), keeping the alignments with a MAPQ over 15.
 A gene appears below when the number of kmers it carries reaches 10.
 
 ```{python}
@@ -199,7 +199,7 @@ plt.show()
 ### Contigs and annotation
 
 The contigs of this set were mapped on the reference and intersected with its annotation using
-bedtools [@bedtools], keeping the alignments with a MAPQ over 15.
+[bedtools](references.qmd#ref-bedtools), keeping the alignments with a MAPQ over 15.
 A gene appears below when the number of contigs it carries reaches 1.
 
 ```{python}
