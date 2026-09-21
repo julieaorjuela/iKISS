@@ -81,3 +81,42 @@ In this file you can parameter cluster or local resources (RAM, cpu ...)
     R or python scripts it calls. Editing a script of `snakemake_scripts` does not relaunch its
     rule by itself: use `snakemake --forcerun <rule>` (passed through `ikiss run`) to recompute
     the results.
+
+
+Following the jobs on a cluster
+-------------------------------
+
+With ``executor: slurm``, every job of a run is submitted with the **same** name, the identifier
+of the run (something like ``22971c6a-759a-49ad-a78e-fd905620922``). That is the Snakemake slurm
+executor, not iKISS: it filters its own jobs with ``sacct --name <run id>``, and it refuses a
+``--job-name`` given in ``slurm_extra``, so the name cannot be changed.
+
+The name of the rule is in the **comment** of the job, as ``rule_<name>_wildcards_<wildcards>``:
+
+.. code-block:: bash
+
+   # what is running, %k is the comment
+   squeue --me -o "%.10i %.9P %.11T %.10M %.6D %.40k %R"
+
+   # the same, long form
+   squeue --me --Format=JobID:12,State:12,TimeUsed:12,Comment:60
+
+   # one job, running or pending
+   scontrol show job 22971 | grep -i comment
+
+   # once it is over
+   sacct -j 22971 --format=JobID,State,Elapsed,Comment%60
+
+The rule is also in the path of the slurm log, written next to the working directory:
+
+.. code-block:: bash
+
+   .snakemake/slurm_logs/rule_<rule name>/<wildcards>/<job id>.log
+
+   ls .snakemake/slurm_logs/                        # the rules of the run
+   find .snakemake/slurm_logs -name "22971*.log"    # the rule of one job id
+
+.. note::
+
+    That log holds what slurm saw of the job. The logs of the tools themselves are the ones iKISS
+    writes in ``LOGS/`` of the output directory, one directory per step.
