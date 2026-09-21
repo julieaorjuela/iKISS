@@ -371,44 +371,54 @@ pd.set_option("display.precision", 2)
 file_list = {kmer_module_file_list}
 output_file = "{csv}"
 
+# the counts are read in the log of kmers_add_strand_information by their label, never by their
+# order: a log where a line appears twice (a rerun of the rule, a tool printing its summary more
+# than once) used to shift every column and stop the report
+labels = {{"Canonized kmers": "Canonized",
+          "Non-canon kmers": "Non-canonized",
+          "Non-canon kmers found": "Non-canonized_found",
+          "kmers to save": "kmers_saved"}}
+
 data = {{}}
 for file in file_list:
     file = Path(file).resolve()
     name = PurePosixPath(file).stem.split('_KMERS_MODULE')[0]
-    dir = PurePosixPath(file).parent
-    with open (file, 'r') as f:
-        liste = []
+    counts = {{}}
+    with open(file, 'r') as f:
         for line in f:
-            if "Canonized kmers:" in line : 
-                canonized = int(line.strip().split("\\t")[1])
-                liste.append(canonized)
-            if "Non-canon kmers:" in line : 
-                non_canonized = int(line.strip().split("\\t")[1])
-                liste.append(non_canonized)
-            if "Non-canon kmers found:" in line : 
-                non_canonized_founded = int(line.strip().split("\\t")[1])
-                liste.append(non_canonized_founded)
-            if "kmers to save:" in line : 
-                tosave = int(line.strip().split(":")[1])
-                liste.append(tosave)               
-    data[name] = liste    
-df_kmer_module = pd.DataFrame.from_dict(data, orient='index', columns=['Canonized', 'Non-canonized', 'Non-canonized_found','kmers_saved'])
-df_kmer_module = df_kmer_module.sort_index()
+            label, separator, value = line.partition(":")
+            value = value.strip().split("\t")[-1].strip()
+            # the last line carrying a label wins: it is the summary of the whole sample
+            if separator and label.strip() in labels and value.isdigit():
+                counts[labels[label.strip()]] = int(value)
+    data[name] = counts
+
+# reindexed on the samples: a sample whose log holds no count is a line of the table with no
+# number in it, not a sample missing from the report
+df_kmer_module = pd.DataFrame.from_dict(data, orient='index')
+df_kmer_module = df_kmer_module.reindex(index=sorted(data), columns=list(labels.values()))
 df_kmer_module.to_csv(output_file)
+
+incomplete = df_kmer_module[df_kmer_module.isna().any(axis=1)]
+if len(incomplete):
+    print(f"counts missing in the log of: {{', '.join(incomplete.index)}}")
 df_kmer_module.style.format(thousands=" ", precision=2)
 """
 
 code_plot = f"""\
 import matplotlib.pyplot as plt
 
-axes = (df_kmer_module / 1e6).plot.bar(figsize=(11, 3.4), width=0.8)
-axes.set_ylabel("millions of kmers")
-axes.set_xlabel("")
-axes.tick_params(labelsize=7)
-axes.legend(fontsize=7)
-axes.spines[["top", "right"]].set_visible(False)
-plt.tight_layout()
-plt.show()
+if df_kmer_module.dropna(how="all").empty:
+    print("no count in the logs of the kmers of the samples")
+else:
+    axes = (df_kmer_module / 1e6).plot.bar(figsize=(11, 3.4), width=0.8)
+    axes.set_ylabel("millions of kmers")
+    axes.set_xlabel("")
+    axes.tick_params(labelsize=7)
+    axes.legend(fontsize=7)
+    axes.spines[["top", "right"]].set_visible(False)
+    plt.tight_layout()
+    plt.show()
 """
 
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
