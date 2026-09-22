@@ -1129,6 +1129,124 @@ samples left out of the offset.
 
     options.append("    - genome_offset.qmd")
 
+#########################################################################
+##                        RESOURCES OF THE RUN                         ##
+#########################################################################
+# snakemake writes a benchmark file for every job, in BENCHMARK/<rule>/: benchmark_stats.py
+# turns them into one line per rule, which is what sizing the resources of a profile asks for.
+from benchmark_stats import read_benchmarks, summarise, human_time
+
+benchmark_dir = Path(snakemake.params["benchmark_dir"])
+summary_file = f"{benchmark_dir}/benchmark_summary.tsv"
+jobs_file = f"{benchmark_dir}/benchmark_jobs.tsv"
+max_rules = snakemake.params["max_rules"]
+
+benchmark_jobs = read_benchmarks(benchmark_dir)
+benchmark_summary = summarise(benchmark_jobs)
+benchmark_summary.to_csv(summary_file, index=False, sep='\t')
+benchmark_jobs.sort_values("s", ascending=False, ignore_index=True).to_csv(jobs_file, index=False, sep='\t')
+
+if len(benchmark_jobs):
+    cpu_time = human_time(benchmark_summary["cpu_s"].sum())
+    serial_time = human_time(benchmark_summary["total_s"].sum())
+    greediest = benchmark_jobs.loc[benchmark_jobs["max_rss"].idxmax()] if benchmark_jobs["max_rss"].notna().any() else None
+    peak = (f"{greediest['max_rss']:.0f} MB, by `{greediest['rule']}` ({greediest['job']})"
+            if greediest is not None else "not measured")
+else:
+    cpu_time = serial_time = "0:00:00"
+    peak = "not measured"
+
+ignored = benchmark_jobs.attrs.get("ignored", 0)
+older_run = (f"\n{ignored} benchmark files of an older run are not counted here: they are directly "
+             f"in `{benchmark_dir}` and not in a directory named after their rule, so the rule they "
+             "belong to can only be guessed. Delete them, or run iKISS again.\n") if ignored else ""
+
+texte_resources = f"""\
+
+# Resources
+
+How long every rule of the run took and how much memory it needed at its peak, read from the
+benchmark files snakemake wrote next to the results, in `BENCHMARK/<rule>/`. Use it to size the
+resources of a cluster profile: what to ask for a rule is the **peak** of its greediest job, not
+its mean.
+
+* jobs : {len(benchmark_jobs)}, in {len(benchmark_summary)} rules
+* cpu time of the run : {cpu_time}
+* the same jobs one after the other : {serial_time} (the run is shorter, they are parallel)
+* peak memory : {peak}
+
+The table is in `{summary_file}`, and one line per job in `{jobs_file}`. The rules that build this
+report are the only ones missing: they are still running while the page is written.
+{older_run}
+
+## Time and memory of every rule
+"""
+
+code_resources = f"""\
+import pandas as pd
+
+summary = pd.read_csv("{summary_file}", sep='\\t')
+columns = ["rule", "jobs", "total_time", "mean_s", "max_time", "max_rss_mb", "mean_rss_mb", "cpu_s"]
+summary[columns].style.format(thousands=" ", precision=1).hide(axis="index")
+"""
+
+texte_resources_plot = f"""\
+
+## The rules that cost the most
+
+On the left the time of each rule, all its jobs added; on the right the memory of its greediest
+job, which is what a cluster has to reserve. The {max_rules} first rules are shown.
+"""
+
+code_resources_plot = f"""\
+import matplotlib.pyplot as plt
+
+figure, axes = plt.subplots(1, 2, figsize=(11, 4.5))
+for column, axis, title, colour in (("total_s", axes[0], "time of the rule (s)", "#4C72B0"),
+                                    ("max_rss_mb", axes[1], "peak memory of a job (MB)", "#C44E52")):
+    top = summary.dropna(subset=[column]).nlargest({max_rules}, column).sort_values(column)
+    if not len(top):
+        continue
+    axis.barh(top["rule"], top[column], color=colour)
+    axis.set_title(title, fontsize=10)
+    axis.tick_params(labelsize=7)
+    axis.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show()
+"""
+
+texte_resources_jobs = f"""\
+
+## The longest jobs
+
+One line per job: which sample, which kmer segment or which climate model took the longest, and
+how much memory it needed. A rule with many jobs (PCADAPT, LFMM, the kmers of every sample) can
+be cheap job by job and still be the most expensive rule of the run.
+"""
+
+code_resources_jobs = f"""\
+import pandas as pd
+
+jobs = pd.read_csv("{jobs_file}", sep='\\t')
+jobs = jobs.head(20).rename(columns={{"s": "seconds", "max_rss": "max_rss_mb"}})
+jobs[["rule", "job", "seconds", "max_rss_mb", "cpu_time", "mean_load"]].style.format(
+    thousands=" ", precision=1).hide(axis="index")
+"""
+
+nb['cells'].append(nbf.v4.new_markdown_cell(texte_resources))
+nb['cells'].append(nbf.v4.new_code_cell(code_resources))
+nb['cells'].append(nbf.v4.new_markdown_cell(texte_resources_plot))
+nb['cells'].append(nbf.v4.new_code_cell(code_resources_plot))
+nb['cells'].append(nbf.v4.new_markdown_cell(texte_resources_jobs))
+nb['cells'].append(nbf.v4.new_code_cell(code_resources_jobs))
+
+resources_ipynb = f"{dir_jupyter}/resources.ipynb"
+with open(resources_ipynb, 'w') as f:
+    nbf.write(nb, f)
+nb = nbf.v4.new_notebook()
+
+options.append("    - resources.qmd")
+
 ######### QUARTO YML #############
 
 # ADAPTING _quarto.yml

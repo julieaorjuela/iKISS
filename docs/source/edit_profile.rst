@@ -65,6 +65,14 @@ In this file you can parameter cluster or local resources (RAM, cpu ...)
 
 .. note::
 
+    What to write in `set-threads` and `set-resources` is in the run you already made: the
+    **Resources** page of the report, and ``BENCHMARK/benchmark_summary.tsv`` next to the results,
+    give the time and the peak memory (``max_rss_mb``) of every rule. Reserve the memory of the
+    **greediest** job of a rule, not its mean; ``BENCHMARK/benchmark_jobs.tsv`` says which job it
+    was. See :doc:`output`.
+
+.. note::
+
     iKISS copies his provided `config.yaml` file into your home "/home/$USER/.config/ikiss-snake8/config.yaml".
 
 

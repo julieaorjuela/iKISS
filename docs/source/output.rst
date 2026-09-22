@@ -194,6 +194,9 @@ This is a overwiew of iKISS output directory:
           └── ikiss_report
               └── index.html             # the report
       BENCHMARK
+      ├── <rule>/                        # one benchmark file per job of that rule
+      ├── benchmark_summary.tsv          # time and peak memory of every rule
+      └── benchmark_jobs.tsv             # the same, one line per job
       LOGS
 
 
@@ -222,12 +225,42 @@ The report
 ``REPORT/QMD/ikiss_report/index.html`` is the report of the run: the reads (with their statistics
 and a quality control, the bases over Q20 and Q30 and the GC content of every fastq file), the
 kmers (with their plots), one page per activated module, the manhattan plots of the outliers (and of the
-contigs) mapped on the reference, the workflow graph and the versions of the tools. In the pages of
+contigs) mapped on the reference, the resources every rule needed, the workflow graph and the
+versions of the tools. In the pages of
 PCADAPT, LFMM and SNMF, the plots are grouped in one section per kmer segment, so the menu on the
 right says which segment is shown. It is a `quarto <https://quarto.org/>`_ book, and its source
 stays next to it in ``REPORT/QMD``, so any page can be edited and rendered again with
 ``quarto render``: change the chromosomes of a manhattan plot, the K of the snmf barplots or the
 colours of a figure without running the workflow a second time.
+
+Time and memory of every step
+-----------------------------
+
+Snakemake writes a benchmark file for every job it runs, in ``BENCHMARK/<rule>/``: the wall time,
+the peak memory (``max_rss``, in MB), the cpu time, the io and the mean load. The **Resources**
+page of the report is their summary, one line per rule, and the same table is written next to
+them in ``BENCHMARK/benchmark_summary.tsv``, with one line per job in ``BENCHMARK/benchmark_jobs.tsv``.
+
+The columns to look at are ``total_time`` (all the jobs of the rule added, so a rule with many
+small jobs shows its real cost) and ``max_rss_mb``, the memory of the **greediest** job of the
+rule: that is the number to reserve on a cluster, never the mean. ``ikiss edit_profile`` is where
+you write it, in ``set-resources``.
+
+The summary can be recomputed at any moment, on a run that is still going or that failed, without
+running the workflow again:
+
+.. code-block:: bash
+
+   python ikiss/snakemake_scripts/benchmark_stats.py -b OUTPUT/BENCHMARK \
+       -o benchmark_summary.tsv -j benchmark_jobs.tsv
+
+.. note::
+
+    The rules that build the report itself (``report_ikiss``, ``ipynb_convert_qmd``,
+    ``build_book``) are the only ones missing from the page: they are still running while it is
+    written. A run made before iKISS wrote the benchmark files in a directory named after their
+    rule has them all directly in ``BENCHMARK/``; they are not counted, and the page says so.
+    Delete them or run iKISS again.
 
 .. note::
 

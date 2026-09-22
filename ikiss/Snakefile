@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 from ikiss import IKISS, dico_tool
-from ikiss.global_variables import RANDOM_SEED, MAX_CONTIGS_REPORT, MAX_GENES_REPORT
+from ikiss.global_variables import RANDOM_SEED, MAX_CONTIGS_REPORT, MAX_GENES_REPORT, MAX_RULES_REPORT
 import click
 
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
@@ -153,7 +153,7 @@ rule kmers_gwas_per_sample:
         output = f"{output_dir}LOGS/1.KMERS_MODULE/{{sample}}/{{sample}}_KMERS_MODULE.o",
         error = f"{output_dir}LOGS/1.KMERS_MODULE/{{sample}}/{{sample}}_KMERS_MODULE.e"
     benchmark:
-        f"{output_dir}BENCHMARK/{{sample}}_KMERS_MODULE.txt"
+        f"{output_dir}BENCHMARK/kmers_gwas_per_sample/{{sample}}_KMERS_MODULE.txt"
     message:
         """
         Launching {rule}
@@ -206,7 +206,7 @@ rule kmers_to_use:
         output = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TO_USE.o",
         error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TO_USE.e"
     benchmark:
-        f"{output_dir}BENCHMARK/KMERS_TO_USE.txt"
+        f"{output_dir}BENCHMARK/kmers_to_use/KMERS_TO_USE.txt"
     message:
         """
         Launching {rule}
@@ -250,7 +250,7 @@ rule kmers_table:
         output = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TABLE.o",
         error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TABLE.e"
     benchmark:
-        f"{output_dir}BENCHMARK/KMERS_TABLE.txt"
+        f"{output_dir}BENCHMARK/kmers_table/KMERS_TABLE.txt"
     message:
         """
         Launching {rule}
@@ -298,7 +298,7 @@ checkpoint kmers_table_to_bed:
         output = f"{output_dir}3.TABLE2BED/log/TABLE2BED.o",
         error = f"{output_dir}3.TABLE2BED/log/TABLE2BED.e",
     benchmark:
-        f"{output_dir}BENCHMARK/TABLE2BED.txt"
+        f"{output_dir}BENCHMARK/kmers_table_to_bed/TABLE2BED.txt"
     message:
         """
         Launching CHECKPOINT {rule}
@@ -338,7 +338,7 @@ rule extract_kmers_from_bed:
         output = f"{output_dir}LOGS/4.EXTRACT_FASTA/{{bed}}_EXTRACT_FASTA.o",
         error = f"{output_dir}LOGS/4.EXTRACT_FASTA/{{bed}}_EXTRACT_FASTA.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_EXTRACT_FASTA.txt"
+        f"{output_dir}BENCHMARK/extract_kmers_from_bed/{{bed}}_EXTRACT_FASTA.txt"
     message:
         """
         Launching {rule}
@@ -380,7 +380,7 @@ rule index_ref:
         output = f"{output_dir}LOGS/{basename_reference}_INDEXING.o",
         error = f"{output_dir}LOGS/{basename_reference}_INDEXING.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{basename_reference}_INDEXING.txt"
+        f"{output_dir}BENCHMARK/index_ref/{basename_reference}_INDEXING.txt"
     message:
         """
         Launching {rule}
@@ -423,7 +423,7 @@ rule index_ref_to_assembly:
         output = f"{output_dir}LOGS/{basename_reference2}_ASSEMBLY_INDEXING.o",
         error = f"{output_dir}LOGS/{basename_reference2}_ASSEMBLY_INDEXING.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{basename_reference2}_ASSEMBLY_INDEXING.txt"
+        f"{output_dir}BENCHMARK/index_ref_to_assembly/{basename_reference2}_ASSEMBLY_INDEXING.txt"
     message:
         """
         Launching {rule}
@@ -473,7 +473,7 @@ rule mapping_kmers:
         output = f"{output_dir}LOGS/8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_MAPPING.o",
         error = f"{output_dir}LOGS/8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_MAPPING.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_MAPPING.txt"
+        f"{output_dir}BENCHMARK/mapping_kmers/{{bed}}_vs_{basename_reference}_MAPPING.txt"
     message:
         """
         Launching {rule}
@@ -526,7 +526,7 @@ rule filter_bam:
         output = f"{output_dir}LOGS/8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.o",
         error = f"{output_dir}LOGS/8.MAPPING_KMERS/{{bed}}_vs_{basename_reference}_FMQ.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_vs_{basename_reference}_FMQ.txt"
+        f"{output_dir}BENCHMARK/filter_bam/{{bed}}_vs_{basename_reference}_FMQ.txt"
     message:
         """
         Launching {rule}
@@ -587,7 +587,7 @@ rule samtools_merge:
         output = f"{output_dir}LOGS/9.MERGE_BAM/KMERPOSITION_SAMTOOLS_MERGE.o",
         error = f"{output_dir}LOGS/9.MERGE_BAM/KMERPOSITION_SAMTOOLS_MERGE.e",
     benchmark:
-        f"{output_dir}BENCHMARK/KMERPOSITION_SAMTOOLS_MERGE.txt"
+        f"{output_dir}BENCHMARK/samtools_merge/KMERPOSITION_SAMTOOLS_MERGE.txt"
     message:
         """
         Launching {rule}
@@ -631,7 +631,7 @@ checkpoint split_bed:
         output = f"{output_dir}LOGS/5.RANGES/{{bed}}_RANGES.o",
         error = f"{output_dir}LOGS/5.RANGES/{{bed}}_RANGES.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_RANGES.txt"
+        f"{output_dir}BENCHMARK/split_bed/{{bed}}_RANGES.txt"
     message:
         """
         Launching {rule}
@@ -709,7 +709,7 @@ rule pcadapt:
         output = f"{output_dir}LOGS/6.PCADAPT/{{bed}}_{{segment}}_PCADAPT.o",
         error = f"{output_dir}LOGS/6.PCADAPT/{{bed}}_{{segment}}_PCADAPT.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_{{segment}}_PCADAPT.txt"
+        f"{output_dir}BENCHMARK/pcadapt/{{bed}}_{{segment}}_PCADAPT.txt"
     message:
         """
         Launching {rule}
@@ -759,7 +759,7 @@ rule merge_method:
         output = f"{output_dir}LOGS/7.MERGED_{{method}}/MERGED_{{method}}.o",
         error = f"{output_dir}LOGS/7.MERGED_{{method}}/MERGED_{{method}}.e"
     benchmark:
-        f"{output_dir}BENCHMARK/MERGED_{{method}}.txt"
+        f"{output_dir}BENCHMARK/merge_method/MERGED_{{method}}.txt"
     message:
         """
         Launching {rule}
@@ -806,7 +806,7 @@ rule merge_diversity_method:
         output = f"{output_dir}LOGS/6.{{diversity_method}}/{{diversity_method}}.o",
         error = f"{output_dir}LOGS/6.{{diversity_method}}/{{diversity_method}}.e"
     benchmark:
-        f"{output_dir}BENCHMARK/{{diversity_method}}.txt"
+        f"{output_dir}BENCHMARK/merge_diversity_method/{{diversity_method}}.txt"
     message:
         """
         Launching {rule}
@@ -850,7 +850,7 @@ rule mapping_kmers_outliers:
         output = f"{output_dir}LOGS/10.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}_MAPPING.o",
         error = f"{output_dir}LOGS/10.OUTLIERS_{{method}}_POSITION/{{method}}_vs_{basename_reference}_MAPPING.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{method}}_vs_{basename_reference}_MAPPING.txt"
+        f"{output_dir}BENCHMARK/mapping_kmers_outliers/{{method}}_vs_{basename_reference}_MAPPING.txt"
     message:
         """
         Launching {rule}
@@ -908,7 +908,7 @@ rule outliers_position:
         output = f"{output_dir}LOGS/10.OUTLIERS_{{method}}_POSITION/OUTLIERS_POSITION.o",
         error = f"{output_dir}LOGS/10.OUTLIERS_{{method}}_POSITION/OUTLIERS_POSITION.e"
     benchmark:
-        f"{output_dir}BENCHMARK/OUTLIERS_{{method}}_POSITION.txt"
+        f"{output_dir}BENCHMARK/outliers_position/OUTLIERS_{{method}}_POSITION.txt"
     message:
         """
         Launching {rule}
@@ -951,7 +951,7 @@ rule extracting_features_from_gff:
         output = f"{output_dir}LOGS/12.GFF_FEATURES/GFF_FEATURES.o",
         error = f"{output_dir}LOGS/12.GFF_FEATURES/GFF_FEATURES.e"
     benchmark:
-        f"{output_dir}BENCHMARK/GFF_FEATURES.txt"
+        f"{output_dir}BENCHMARK/extracting_features_from_gff/GFF_FEATURES.txt"
     message:
         """
         Launching {rule}
@@ -991,7 +991,7 @@ rule kmers_bedtools_intersect:
         output = f"{output_dir}LOGS/13.KMERS_INTERSECT/BEDTOOLS_INTERSECT.o",
         error = f"{output_dir}LOGS/13.KMERS_INTERSECT/BEDTOOLS_INTERSECT.e"
     benchmark:
-        f"{output_dir}BENCHMARK/BEDTOOLS_INTERSECT.txt"
+        f"{output_dir}BENCHMARK/kmers_bedtools_intersect/BEDTOOLS_INTERSECT.txt"
     message:
         """
         Launching {rule}
@@ -1029,7 +1029,7 @@ rule kmers_bedtools_intersect_method:
         output = f"{output_dir}LOGS/13.KMERS_INTERSECT_{{method}}/BEDTOOLS_INTERSECT.o",
         error=f"{output_dir}LOGS/13.KMERS_INTERSECT_{{method}}/BEDTOOLS_INTERSECT.e"
     benchmark:
-        f"{output_dir}BENCHMARK/BEDTOOLS_INTERSECT__{{method}}.txt"
+        f"{output_dir}BENCHMARK/kmers_bedtools_intersect_method/BEDTOOLS_INTERSECT__{{method}}.txt"
     message:
         """
         Launching {rule}
@@ -1069,7 +1069,7 @@ checkpoint extract_fasta_after_intersect_all_kmers:
         output = f"{output_dir}LOGS/15.KMERS_IN_GENES_MATRIX/EXTRACTING_KMERS_INTO_FEATURE.o",
         error = f"{output_dir}LOGS/15.KMERS_IN_GENES_MATRIX/EXTRACTING_KMERS_INTO_FEATURE.e"
     benchmark:
-        f"{output_dir}BENCHMARK/EXTRACTING_KMERS_INTO_FEATURE.txt"
+        f"{output_dir}BENCHMARK/extract_fasta_after_intersect_all_kmers/EXTRACTING_KMERS_INTO_FEATURE.txt"
     message:
         """
         Launching {rule}
@@ -1110,7 +1110,7 @@ rule filter_presence_absence_matrix:
         output = f"{output_dir}LOGS/15.KMERS_IN_GENES_MATRIX/MATRIX_{{txt}}.o",
         error = f"{output_dir}LOGS/15.KMERS_IN_GENES_MATRIX/MATRIX{{txt}}.e"
     benchmark:
-        f"{output_dir}BENCHMARK/KMERS_IN_GENES_MATRIX_{{txt}}.txt"
+        f"{output_dir}BENCHMARK/filter_presence_absence_matrix/KMERS_IN_GENES_MATRIX_{{txt}}.txt"
     message:
         """
         Launching {rule}
@@ -1152,7 +1152,7 @@ rule aggregate_presence_absence_matrix:
         output = f"{output_dir}LOGS/15.KMERS_IN_GENES_MATRIX/AGGREGATED_MATRIX.o",
         error = f"{output_dir}LOGS/15.KMERS_IN_GENES_MATRIX/AGGREGATED_MATRIX.e"
     benchmark:
-        f"{output_dir}BENCHMARK/AGGREGATED_MATRIX.txt"
+        f"{output_dir}BENCHMARK/aggregate_presence_absence_matrix/AGGREGATED_MATRIX.txt"
     message:
         """
         Launching {rule}
@@ -1199,7 +1199,7 @@ rule merging_annotations_and_binary_matrix:
         output = f"{output_dir}LOGS/16.MATRIX_AND_ANNOTATION/MATRIX_AND_ANNOTATION.o",
         error = f"{output_dir}LOGS/16.MATRIX_AND_ANNOTATION/MATRIX_AND_ANNOTATION.e"
     benchmark:
-        f"{output_dir}BENCHMARK/MATRIX_AND_ANNOTATION/.txt"
+        f"{output_dir}BENCHMARK/merging_annotations_and_binary_matrix/MATRIX_AND_ANNOTATION/.txt"
     message:
         """
         Launching {rule}
@@ -1272,7 +1272,7 @@ rule get_pca_from_phenotype:
         output = f"{output_dir}LOGS/6.LFMM_PHENO/PCA_FROM_PHENOTYPE_LFMM.o",
         error = f"{output_dir}LOGS/6.LFMM_PHENO/PCA_FROM_PHENOTYPE_LFMM.e",
     benchmark:
-        f"{output_dir}BENCHMARK/PCA_FROM_PHENOTYPE_LFMM.txt"
+        f"{output_dir}BENCHMARK/get_pca_from_phenotype/PCA_FROM_PHENOTYPE_LFMM.txt"
     message:
         """
         Launching {rule}
@@ -1320,7 +1320,7 @@ rule lfmm:
         output = f"{output_dir}LOGS/6.LFMM/{{bed}}_{{segment}}_LFMM.o",
         error = f"{output_dir}LOGS/6.LFMM/{{bed}}_{{segment}}_LFMM.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_{{segment}}_LFMM.txt"
+        f"{output_dir}BENCHMARK/lfmm/{{bed}}_{{segment}}_LFMM.txt"
     message:
         """
         Launching {rule}
@@ -1369,7 +1369,7 @@ rule snmf:
         output = f"{output_dir}LOGS/6.SNMF/{{bed}}_{{segment}}_SNMF.o",
         error = f"{output_dir}LOGS/6.SNMF/{{bed}}_{{segment}}_SNMF.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{bed}}_{{segment}}_SNMF.txt"
+        f"{output_dir}BENCHMARK/snmf/{{bed}}_{{segment}}_SNMF.txt"
     message:
         """
         Launching {rule}
@@ -1424,7 +1424,7 @@ rule mergetags:
         output = f"{output_dir}LOGS/11.ASSEMBLY_OUTLIERS_{{method}}/OUTLIERS_MERGETAGS.o",
         error = f"{output_dir}LOGS/11.ASSEMBLY_OUTLIERS_{{method}}/OUTLIERS_MERGETAGS.e",
     benchmark:
-        f"{output_dir}BENCHMARK/OUTLIERS_{{method}}_MERGETAGS.txt",
+        f"{output_dir}BENCHMARK/mergetags/OUTLIERS_{{method}}_MERGETAGS.txt",
     message:
         """
         Launching {rule}
@@ -1504,7 +1504,7 @@ rule mapping_contigs:
         output = f"{output_dir}LOGS/11.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.MAPPING.o",
         error = f"{output_dir}LOGS/11.ASSEMBLY_OUTLIERS_{{method}}/contigs_{{method}}_vs_{basename_reference}.MAPPING.e",
     benchmark:
-        f"{output_dir}BENCHMARK/{{method}}_vs_{basename_reference}_MAPPING.txt"
+        f"{output_dir}BENCHMARK/mapping_contigs/{{method}}_vs_{basename_reference}_MAPPING.txt"
     message:
         """
         Launching {rule}
@@ -1553,7 +1553,7 @@ rule contigs_position:
         output = f"{output_dir}LOGS/11.ASSEMBLY_OUTLIERS_{{method}}/CONTIGS_POSITION.o",
         error = f"{output_dir}LOGS/11.ASSEMBLY_OUTLIERS_{{method}}/CONTIGS_POSITION.e"
     benchmark:
-        f"{output_dir}BENCHMARK/CONTIGS_{{method}}_POSITION.txt"
+        f"{output_dir}BENCHMARK/contigs_position/CONTIGS_{{method}}_POSITION.txt"
     message:
         """
         Launching {rule}
@@ -1590,7 +1590,7 @@ rule contigs_bedtools_intersect:
         output = f"{output_dir}LOGS/13.CONTIGS_INTERSECT_{{method}}/BEDTOOLS_CONTIGS_{{method}}_INTERSECT.o",
         error = f"{output_dir}LOGS/13.CONTIGS_INTERSECT_{{method}}/BEDTOOLS_CONTIGS_{{method}}_INTERSECT.e"
     benchmark:
-        f"{output_dir}BENCHMARK/BEDTOOLS_CONTIGS_INTERSECT_{{method}}.txt"
+        f"{output_dir}BENCHMARK/contigs_bedtools_intersect/BEDTOOLS_CONTIGS_INTERSECT_{{method}}.txt"
     message:
         """
         Launching {rule}
@@ -1631,7 +1631,7 @@ rule intersect_and_contigs:
         output = f"{output_dir}LOGS/14.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.o",
         error = f"{output_dir}LOGS/14.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.e"
     benchmark:
-        f"{output_dir}BENCHMARK/STATS_CONTIGS_{{method}}_INTERSECT.txt"
+        f"{output_dir}BENCHMARK/intersect_and_contigs/STATS_CONTIGS_{{method}}_INTERSECT.txt"
     message:
         """
         Launching {rule}
@@ -1675,7 +1675,7 @@ rule stats_intersect_and_outliers:
         output = f"{output_dir}LOGS/14.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.o",
         error = f"{output_dir}LOGS/14.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.e"
     benchmark:
-        f"{output_dir}BENCHMARK/STATS_OUTLIERS_{{method}}_INTERSECT.txt"
+        f"{output_dir}BENCHMARK/stats_intersect_and_outliers/STATS_OUTLIERS_{{method}}_INTERSECT.txt"
     message:
         """
         Launching {rule}
@@ -1717,7 +1717,7 @@ rule stats_intersect_allkmers:
         output = f"{output_dir}LOGS/14.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.o",
         error = f"{output_dir}LOGS/14.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.e",
     benchmark:
-        f"{output_dir}BENCHMARK/STATS_ALLKMERS_INTERSECT.txt"
+        f"{output_dir}BENCHMARK/stats_intersect_allkmers/STATS_ALLKMERS_INTERSECT.txt"
     message:
         """
         Launching {rule}
@@ -1777,7 +1777,7 @@ rule sex_kmers:
         output = f"{output_dir}LOGS/17.SEX_DETECTION/SEX_KMERS.o",
         error = f"{output_dir}LOGS/17.SEX_DETECTION/SEX_KMERS.e"
     benchmark:
-        f"{output_dir}BENCHMARK/SEX_KMERS.txt"
+        f"{output_dir}BENCHMARK/sex_kmers/SEX_KMERS.txt"
     message:
         """
         Launching {rule}
@@ -1842,7 +1842,7 @@ rule sex_contigs:
         output = f"{output_dir}LOGS/17.SEX_DETECTION/SEX_CONTIGS.o",
         error = f"{output_dir}LOGS/17.SEX_DETECTION/SEX_CONTIGS.e"
     benchmark:
-        f"{output_dir}BENCHMARK/SEX_CONTIGS.txt"
+        f"{output_dir}BENCHMARK/sex_contigs/SEX_CONTIGS.txt"
     message:
         """
         Launching {rule}
@@ -1914,7 +1914,7 @@ rule sex_intersect:
         output = f"{output_dir}LOGS/17.SEX_DETECTION/SEX_INTERSECT.o",
         error = f"{output_dir}LOGS/17.SEX_DETECTION/SEX_INTERSECT.e"
     benchmark:
-        f"{output_dir}BENCHMARK/SEX_INTERSECT.txt"
+        f"{output_dir}BENCHMARK/sex_intersect/SEX_INTERSECT.txt"
     message:
         """
         Launching {rule}
@@ -1975,7 +1975,7 @@ rule genome_offset:
         output = f"{output_dir}LOGS/18.GENOME_OFFSET/{{model}}.o",
         error = f"{output_dir}LOGS/18.GENOME_OFFSET/{{model}}.e"
     benchmark:
-        f"{output_dir}BENCHMARK/GENOME_OFFSET_{{model}}.txt"
+        f"{output_dir}BENCHMARK/genome_offset/GENOME_OFFSET_{{model}}.txt"
     message:
         """
         Launching {rule}
@@ -2014,7 +2014,7 @@ rule genome_offset_models:
         output = f"{output_dir}LOGS/18.GENOME_OFFSET/ALL_MODELS.o",
         error = f"{output_dir}LOGS/18.GENOME_OFFSET/ALL_MODELS.e"
     benchmark:
-        f"{output_dir}BENCHMARK/GENOME_OFFSET_ALL_MODELS.txt"
+        f"{output_dir}BENCHMARK/genome_offset_models/GENOME_OFFSET_ALL_MODELS.txt"
     message:
         """
         Launching {rule}
@@ -2047,7 +2047,7 @@ rule fastq_stats:
         output = f"{output_dir}LOGS/0.FASTQ_STATS/FASTQ_STATS.o",
         error = f"{output_dir}LOGS/0.FASTQ_STATS/FASTQ_STATS.e"
     benchmark:
-        f"{output_dir}BENCHMARK/FASTQ_STATS.txt"
+        f"{output_dir}BENCHMARK/fastq_stats/FASTQ_STATS.txt"
     message:
         """
         Launching {rule}
@@ -2108,6 +2108,9 @@ rule report_ikiss:
         max_contigs = MAX_CONTIGS_REPORT,
         # annotation plots: how many genes are drawn, and the filters stats_intersect.py used
         max_genes = MAX_GENES_REPORT,
+        # resources page: the benchmark files of every job, and how many rules its plots show
+        benchmark_dir = f"{output_dir}BENCHMARK",
+        max_rules = MAX_RULES_REPORT,
         intersect_mapq = config['PARAMS']['INTERSECT']['FILTER_MAPQ_STATS'] if 'INTERSECT' in ikiss_obj.tools_activated else "",
         intersect_min_kmers = config['PARAMS']['INTERSECT']['FILTER_NB_KMERS_BY_FEATURE'] if 'INTERSECT' in ikiss_obj.tools_activated else "",
         intersect_min_contigs = config['PARAMS']['INTERSECT']['FILTER_NB_CONTIGS_BY_FEATURE'] if 'INTERSECT' in ikiss_obj.tools_activated else "",
@@ -2130,12 +2133,14 @@ rule report_ikiss:
         reads_ipynb = f"{output_dir}REPORT/reads.ipynb",
         # the kmers of every sample and the table they are merged into are one page
         kmers_info = f"{output_dir}REPORT/kmers_info.ipynb",
+        # time and peak memory of every rule, from the benchmark files
+        resources_ipynb = f"{output_dir}REPORT/resources.ipynb",
         yml=f"{output_dir}REPORT/QMD/_quarto.yml"
     log:
         output = f"{output_dir}LOGS/REPORT/report.o",
         error = f"{output_dir}LOGS/REPORT/report.e",
     benchmark:
-        f"{output_dir}BENCHMARK/Report.txt",
+        f"{output_dir}BENCHMARK/report_ikiss/Report.txt",
     message:
         """
         Launching {rule}
@@ -2241,15 +2246,18 @@ rule ipynb_convert_qmd:
         about_ipynb= rules.report_about_workflow.output.about_ipynb,
         reads_ipynb=rules.report_ikiss.output.reads_ipynb,
         kmers_info=rules.report_ikiss.output.kmers_info,
+        resources_ipynb=rules.report_ikiss.output.resources_ipynb,
     output:
         reads_qmd= f"{output_dir}REPORT/QMD/reads.qmd",
         kmers_qmd= f"{output_dir}REPORT/QMD/kmers_info.qmd",
+        resources_qmd= f"{output_dir}REPORT/QMD/resources.qmd",
         about_qmd= f"{output_dir}REPORT/QMD/about_workflow.qmd",
     params:
         qmd_dir = f"{output_dir}REPORT/QMD/",
         from_dir = f"{output_dir}REPORT/",
         new_reads_ipynb = f"{output_dir}REPORT/QMD/reads.ipynb",
         new_kmersinfo_ipynb = f"{output_dir}REPORT/QMD/kmers_info.ipynb",
+        new_resources_ipynb = f"{output_dir}REPORT/QMD/resources.ipynb",
         cmd_pcadapt = f"quarto convert {output_dir}REPORT/QMD/pcadapt.ipynb" if 'PCADAPT' in ikiss_obj.tools_activated else "",
         cmd_lfmm = f"quarto convert {output_dir}REPORT/QMD/lfmm.ipynb" if 'LFMM' in ikiss_obj.tools_activated else "",
         cmd_snmf = f"quarto convert {output_dir}REPORT/QMD/snmf.ipynb" if 'SNMF' in ikiss_obj.tools_activated else "",
@@ -2282,6 +2290,7 @@ rule ipynb_convert_qmd:
         quarto convert {input.about_ipynb}
         quarto convert {params.new_reads_ipynb}
         quarto convert {params.new_kmersinfo_ipynb}
+        quarto convert {params.new_resources_ipynb}
         {params.cmd_pcadapt}
         {params.cmd_lfmm}
         {params.cmd_snmf}
@@ -2296,6 +2305,7 @@ rule build_book:
         qmd_about_wf = rules.ipynb_convert_qmd.output.about_qmd,
         qmd_reads = rules.ipynb_convert_qmd.output.reads_qmd,
         qmd_kmers= rules.ipynb_convert_qmd.output.kmers_qmd,
+        qmd_resources= rules.ipynb_convert_qmd.output.resources_qmd,
         yml=rules.report_ikiss.output.yml,
         index_qmd=f"{ikiss_obj.snakemake_scripts}/report_template/index.qmd",
         ref_bib=f"{ikiss_obj.snakemake_scripts}/report_template/references.bib",

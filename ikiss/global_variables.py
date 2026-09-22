@@ -24,6 +24,10 @@ MAX_CONTIGS_REPORT = 100
 # MAX_GENES_REPORT genes carrying the most kmers (or contigs) of a set
 MAX_GENES_REPORT = 20
 
+# most rules drawn in the resources page of the report: the bars show the MAX_RULES_REPORT
+# rules that took the most time, and the MAX_RULES_REPORT that needed the most memory
+MAX_RULES_REPORT = 25
+
 # seed shared by every random draw of the workflow (split of k-mers into segments,
 # segments plotted by PCADAPT/LFMM and analysed by SNMF): same data -> same segments
 RANDOM_SEED = 42
