@@ -1160,18 +1160,16 @@ benchmark_jobs.sort_values("s", ascending=False, ignore_index=True).to_csv(jobs_
 
 if len(benchmark_jobs):
     cpu_time = human_duration(benchmark_summary["cpu_s"].sum())
-    serial_time = human_duration(benchmark_summary["total_s"].sum())
     greediest = benchmark_jobs.loc[benchmark_jobs["max_rss"].idxmax()] if benchmark_jobs["max_rss"].notna().any() else None
     peak = (f"{human_memory(greediest['max_rss'])}, by `{greediest['rule']}` ({greediest['job']})"
             if greediest is not None else "not measured")
 else:
-    cpu_time = serial_time = "0 s"
+    cpu_time = "0 s"
     peak = "not measured"
 
 ignored = benchmark_jobs.attrs.get("ignored", 0)
-older_run = (f"\n{ignored} benchmark files of an older run are not counted here: they are directly "
-             f"in `{benchmark_dir}` and not in a directory named after their rule, so the rule they "
-             "belong to can only be guessed. Delete them, or run iKISS again.\n") if ignored else ""
+older_run = (f"\n{ignored} benchmark files of an older run are left out: they are directly in "
+             f"`{benchmark_dir}`, not in a directory named after their rule.\n") if ignored else ""
 
 # the tables of this page are written out, not computed by a cell: a duration in seconds and a
 # memory in MB are exactly what the tsv next to the results is for
@@ -1189,31 +1187,22 @@ texte_resources = f"""\
 
 # Resources
 
-How long every rule of the run took and how much memory it needed at its peak, read from the
-benchmark files snakemake wrote next to the results, in `BENCHMARK/<rule>/`. Use it to size the
-resources of a cluster profile: what to ask for a rule is the **peak** of its greediest job, not
-its mean.
+Time and peak memory of every rule, from the benchmark files of `BENCHMARK/<rule>/`. On a
+cluster, reserve the **peak** of a rule, not its mean.
 
 * jobs : {len(benchmark_jobs)}, in {len(benchmark_summary)} rules
-* cpu time of the run : {cpu_time}
-* the same jobs one after the other : {serial_time} (the run is shorter, they are parallel)
+* cpu time : {cpu_time}
 * peak memory : {peak}
 
-The table is in `{summary_file}`, with the seconds and the MB, and one line per job in
-`{jobs_file}`. The rules that build this report are the only ones missing: they are still running
-while the page is written.
+Seconds and MB in `benchmark_summary.tsv` and `benchmark_jobs.tsv`, next to the benchmark files.
 {older_run}
 ## Time and memory of every rule
-
-`share` is the part of the compute the rule takes, `longest job` the time of its slowest job and
-`peak memory` the memory of its greediest one.
 
 {markdown_table(readable(benchmark_summary))}
 
 ## The rules that cost the most
 
-On the left the time of each rule, all its jobs added; on the right the memory of its greediest
-job, which is what a cluster has to reserve. The {max_rules} first rules are shown.
+Time on the left, peak memory of a job on the right, {max_rules} rules at most.
 """
 
 code_resources_plot = f"""\
@@ -1239,10 +1228,6 @@ plt.show()
 texte_resources_jobs = f"""\
 
 ## The longest jobs
-
-Which sample, which kmer segment or which climate model took the longest, and how much memory it
-needed. A rule with many jobs (PCADAPT, LFMM, the kmers of every sample) can be cheap job by job
-and still be the most expensive rule of the run.
 
 {markdown_table(longest_table)}
 """
