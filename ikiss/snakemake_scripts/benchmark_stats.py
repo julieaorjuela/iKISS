@@ -85,6 +85,55 @@ def human_time(seconds):
     return f"{seconds // 3600}:{seconds % 3600 // 60:02d}:{seconds % 60:02d}"
 
 
+def human_duration(seconds):
+    """seconds as a duration a reader does not have to convert: `45 s`, `2 min 05 s`, `3 h 12 min`"""
+    if pd.isna(seconds):
+        return ""
+    seconds = float(seconds)
+    if seconds < 10:
+        return f"{seconds:.1f} s"
+    if seconds < 60:
+        return f"{seconds:.0f} s"
+    minutes, second = divmod(int(round(seconds)), 60)
+    if minutes < 60:
+        return f"{minutes} min {second:02d} s"
+    hours, minute = divmod(minutes, 60)
+    if hours < 24:
+        return f"{hours} h {minute:02d} min"
+    days, hour = divmod(hours, 24)
+    return f"{days} d {hour:02d} h"
+
+
+def human_memory(megabytes):
+    """MB as the unit the number is really in: `285 MB`, `1.4 GB`"""
+    if pd.isna(megabytes):
+        return ""
+    if megabytes >= 1024:
+        return f"{megabytes / 1024:.1f} GB"
+    return f"{megabytes:.0f} MB"
+
+
+def readable(summary):
+    """the summary as a table to read: durations and memory written out, and the share of the
+    compute every rule takes, which is what says where the time of a run really goes"""
+    columns = ["rule", "jobs", "total time", "share", "mean time", "longest job",
+               "peak memory", "cpu time"]
+    if not len(summary):
+        return pd.DataFrame(columns=columns)
+    total = summary["total_s"].sum()
+    table = pd.DataFrame({
+        "rule": summary["rule"],
+        "jobs": summary["jobs"],
+        "total time": summary["total_s"].apply(human_duration),
+        "share": (summary["total_s"] / total * 100).apply(lambda part: f"{part:.1f}%") if total else "",
+        "mean time": summary["mean_s"].apply(human_duration),
+        "longest job": summary["max_s"].apply(human_duration),
+        "peak memory": summary["max_rss_mb"].apply(human_memory),
+        "cpu time": summary["cpu_s"].apply(human_duration),
+    })
+    return table[columns]
+
+
 def summarise(jobs):
     """one line per rule: its jobs, the time they took and the memory the greediest one needed"""
     columns = ["rule", "jobs", "total_s", "total_time", "mean_s", "max_s", "max_time",
@@ -128,16 +177,17 @@ def main():
     if not len(jobs):
         print(f"no benchmark file in {args.benchmark}")
         return
-    print(summary.to_string(index=False))
+    print(readable(summary).to_string(index=False))
     print(f"\n{len(jobs)} jobs in {summary.shape[0]} rules")
     if jobs.attrs.get("ignored"):
         print(f"{jobs.attrs['ignored']} benchmark files of an older run are not counted: they are "
               f"directly in {args.benchmark}, not in a directory named after their rule")
-    print(f"cpu time of the run : {human_time(summary['cpu_s'].sum())}")
-    print(f"if every job had run one after the other : {human_time(summary['total_s'].sum())}")
+    print(f"cpu time of the run : {human_duration(summary['cpu_s'].sum())}")
+    print(f"if every job had run one after the other : {human_duration(summary['total_s'].sum())}")
     greediest = jobs.loc[jobs["max_rss"].idxmax()] if jobs["max_rss"].notna().any() else None
     if greediest is not None:
-        print(f"peak memory : {greediest['max_rss']:.0f} MB, by {greediest['rule']} ({greediest['job']})")
+        print(f"peak memory : {human_memory(greediest['max_rss'])}, "
+              f"by {greediest['rule']} ({greediest['job']})")
 
 
 if __name__ == '__main__':

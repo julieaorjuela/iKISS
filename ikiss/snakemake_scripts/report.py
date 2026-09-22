@@ -160,6 +160,16 @@ def fill_template(template, parameters, destination):
     return destination.name
 
 
+def markdown_table(table):
+    """a DataFrame of strings as a markdown table: a table meant to be read does not need a code
+    cell, and it stays a table in the pdf and the epub of the report"""
+    header = "| " + " | ".join(str(name) for name in table.columns) + " |"
+    separator = "|" + "|".join(["---"] * len(table.columns)) + "|"
+    rows = ["| " + " | ".join("" if value is None else str(value) for value in row) + " |"
+            for row in table.itertuples(index=False)]
+    return "\n".join([header, separator] + rows)
+
+
 def intersect_cells(stats_file, element, minimum, title, level="###"):
     """Markdown and code of the section summarising an intersection with the annotation.
 
@@ -1134,7 +1144,9 @@ samples left out of the offset.
 #########################################################################
 # snakemake writes a benchmark file for every job, in BENCHMARK/<rule>/: benchmark_stats.py
 # turns them into one line per rule, which is what sizing the resources of a profile asks for.
-from benchmark_stats import read_benchmarks, summarise, human_time
+import pandas as pd
+
+from benchmark_stats import read_benchmarks, summarise, readable, human_duration, human_memory
 
 benchmark_dir = Path(snakemake.params["benchmark_dir"])
 summary_file = f"{benchmark_dir}/benchmark_summary.tsv"
@@ -1147,19 +1159,31 @@ benchmark_summary.to_csv(summary_file, index=False, sep='\t')
 benchmark_jobs.sort_values("s", ascending=False, ignore_index=True).to_csv(jobs_file, index=False, sep='\t')
 
 if len(benchmark_jobs):
-    cpu_time = human_time(benchmark_summary["cpu_s"].sum())
-    serial_time = human_time(benchmark_summary["total_s"].sum())
+    cpu_time = human_duration(benchmark_summary["cpu_s"].sum())
+    serial_time = human_duration(benchmark_summary["total_s"].sum())
     greediest = benchmark_jobs.loc[benchmark_jobs["max_rss"].idxmax()] if benchmark_jobs["max_rss"].notna().any() else None
-    peak = (f"{greediest['max_rss']:.0f} MB, by `{greediest['rule']}` ({greediest['job']})"
+    peak = (f"{human_memory(greediest['max_rss'])}, by `{greediest['rule']}` ({greediest['job']})"
             if greediest is not None else "not measured")
 else:
-    cpu_time = serial_time = "0:00:00"
+    cpu_time = serial_time = "0 s"
     peak = "not measured"
 
 ignored = benchmark_jobs.attrs.get("ignored", 0)
 older_run = (f"\n{ignored} benchmark files of an older run are not counted here: they are directly "
              f"in `{benchmark_dir}` and not in a directory named after their rule, so the rule they "
              "belong to can only be guessed. Delete them, or run iKISS again.\n") if ignored else ""
+
+# the tables of this page are written out, not computed by a cell: a duration in seconds and a
+# memory in MB are exactly what the tsv next to the results is for
+longest_jobs = benchmark_jobs.sort_values("s", ascending=False).head(20)
+longest_table = pd.DataFrame({
+    "rule": longest_jobs["rule"],
+    "job": longest_jobs["job"],
+    "time": longest_jobs["s"].apply(human_duration),
+    "peak memory": longest_jobs["max_rss"].apply(human_memory),
+    "cpu time": longest_jobs["cpu_time"].apply(human_duration),
+    "mean load": longest_jobs["mean_load"].apply(lambda load: "" if pd.isna(load) else f"{load:.0f}%"),
+})
 
 texte_resources = f"""\
 
@@ -1175,22 +1199,16 @@ its mean.
 * the same jobs one after the other : {serial_time} (the run is shorter, they are parallel)
 * peak memory : {peak}
 
-The table is in `{summary_file}`, and one line per job in `{jobs_file}`. The rules that build this
-report are the only ones missing: they are still running while the page is written.
+The table is in `{summary_file}`, with the seconds and the MB, and one line per job in
+`{jobs_file}`. The rules that build this report are the only ones missing: they are still running
+while the page is written.
 {older_run}
-
 ## Time and memory of every rule
-"""
 
-code_resources = f"""\
-import pandas as pd
+`share` is the part of the compute the rule takes, `longest job` the time of its slowest job and
+`peak memory` the memory of its greediest one.
 
-summary = pd.read_csv("{summary_file}", sep='\\t')
-columns = ["rule", "jobs", "total_time", "mean_s", "max_time", "max_rss_mb", "mean_rss_mb", "cpu_s"]
-summary[columns].style.format(thousands=" ", precision=1).hide(axis="index")
-"""
-
-texte_resources_plot = f"""\
+{markdown_table(readable(benchmark_summary))}
 
 ## The rules that cost the most
 
@@ -1199,7 +1217,10 @@ job, which is what a cluster has to reserve. The {max_rules} first rules are sho
 """
 
 code_resources_plot = f"""\
+import pandas as pd
 import matplotlib.pyplot as plt
+
+summary = pd.read_csv("{summary_file}", sep='\\t')
 
 figure, axes = plt.subplots(1, 2, figsize=(11, 4.5))
 for column, axis, title, colour in (("total_s", axes[0], "time of the rule (s)", "#4C72B0"),
@@ -1219,26 +1240,16 @@ texte_resources_jobs = f"""\
 
 ## The longest jobs
 
-One line per job: which sample, which kmer segment or which climate model took the longest, and
-how much memory it needed. A rule with many jobs (PCADAPT, LFMM, the kmers of every sample) can
-be cheap job by job and still be the most expensive rule of the run.
-"""
+Which sample, which kmer segment or which climate model took the longest, and how much memory it
+needed. A rule with many jobs (PCADAPT, LFMM, the kmers of every sample) can be cheap job by job
+and still be the most expensive rule of the run.
 
-code_resources_jobs = f"""\
-import pandas as pd
-
-jobs = pd.read_csv("{jobs_file}", sep='\\t')
-jobs = jobs.head(20).rename(columns={{"s": "seconds", "max_rss": "max_rss_mb"}})
-jobs[["rule", "job", "seconds", "max_rss_mb", "cpu_time", "mean_load"]].style.format(
-    thousands=" ", precision=1).hide(axis="index")
+{markdown_table(longest_table)}
 """
 
 nb['cells'].append(nbf.v4.new_markdown_cell(texte_resources))
-nb['cells'].append(nbf.v4.new_code_cell(code_resources))
-nb['cells'].append(nbf.v4.new_markdown_cell(texte_resources_plot))
 nb['cells'].append(nbf.v4.new_code_cell(code_resources_plot))
 nb['cells'].append(nbf.v4.new_markdown_cell(texte_resources_jobs))
-nb['cells'].append(nbf.v4.new_code_cell(code_resources_jobs))
 
 resources_ipynb = f"{dir_jupyter}/resources.ipynb"
 with open(resources_ipynb, 'w') as f:
