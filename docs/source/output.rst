@@ -195,6 +195,7 @@ This is a overwiew of iKISS output directory:
       └── QMD
           ├── manhattan.qmd              # the manhattan page, to render again
           ├── snmf_manipulation.qmd      # template to go further with snmf
+          ├── jaccard_manipulation.qmd   # template to compute the jaccard again
           ├── plots/                      # the plots shown in the report
           └── ikiss_report
               └── index.html             # the report

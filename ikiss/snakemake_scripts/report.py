@@ -483,6 +483,26 @@ The index of {', '.join(str(group) for group in drawn["group"])} is estimated on
 presence patterns than every pair of them can be counted.
 """ if len(drawn) else ""
 
+# a template filled with the paths of the run: the report shows one index per group of
+# SAMPLES_FILE, this template is there to group the samples another way, keep the kmers the group
+# does not carry, restrict the index to the outliers of a method, or compare the samples two by two
+outlier_files = files_by_method(snakemake.input["method_kmers"]) if "method_kmers" in snakemake.input.keys() else {}
+jaccard_parameters = f"""# the run this page was written for
+scripts = "{Path(snakemake.params.jaccard_template).parent.parent}"
+bed_dir = "{snakemake.params.bed_dir}"
+samples_file = "{snakemake.params.samples_file}"
+jaccard_file = "{snakemake.input["kmers_jaccard"]}"
+jaccard_pairs_file = "{snakemake.input["kmers_jaccard_pairs"]}"
+sharing_file = "{snakemake.input["kmers_sharing"]}"
+# the outliers of every method that ran, to restrict the index to them
+outlier_files = {outlier_files}
+# how kmers_jaccard.py was called by the workflow
+pattern_limit = {snakemake.params.jaccard_pattern_limit}
+pairs = {snakemake.params.jaccard_pairs}
+seed = {snakemake.params.jaccard_seed}"""
+jaccard_template = fill_template(snakemake.params.jaccard_template, jaccard_parameters,
+                                 "jaccard_manipulation.qmd")
+
 shown = jaccard.rename(columns={"jaccard_similarity": "jaccard", "informative_kmers": "kmers used"})
 shown = shown[["group", "samples", "kmers used", "jaccard", "median", "q1", "q3", "std", "cv"]]
 shown["kmers used"] = shown["kmers used"].map(spaced)
@@ -499,6 +519,11 @@ It is computed on the kmers of the bed files, those that vary between the sample
 no sample of the group carries are left out: they say what the group lacks, not how alike it is.
 {estimated}
 {markdown_table(shown)}
+
+iKISS wrote [`{jaccard_template}`]({jaccard_template}) next to this report, with the paths of your
+run already filled in. It computes all of this again **without running the workflow**: group the
+samples another way, keep the kmers the group does not carry, restrict the index to the outliers
+of a method, or compare the samples two by two and draw their tree.
 """
 
 code_jaccard_plot = f"""\

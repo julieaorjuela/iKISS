@@ -63,6 +63,9 @@ def output_final(wildcards):
         "kmers_pangenome" : rules.kmers_stats.output.pangenome,
         "kmers_jaccard" : rules.kmers_stats.output.jaccard,
         "kmers_jaccard_pairs" : rules.kmers_stats.output.jaccard_pairs,
+        # template filled with the paths of the run: the jaccard again, another way, without
+        # running iKISS a second time
+        "jaccard_template" : f"{ikiss_obj.snakemake_scripts}/report_template/jaccard_manipulation.qmd",
         })
         if not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated:
             if 'MAPPING_KMERS' in ikiss_obj.tools_activated:
@@ -2181,6 +2184,10 @@ rule report_ikiss:
         mac = config['PARAMS']['KMERS_MODULE']['MAC'],
         soft_core = config['PARAMS']['KMERS_MODULE']['SOFT_CORE'],
         jaccard_pairs = JACCARD_PAIRS,
+        jaccard_template = f"{ikiss_obj.snakemake_scripts}/report_template/jaccard_manipulation.qmd",
+        jaccard_pattern_limit = JACCARD_PATTERN_LIMIT,
+        jaccard_seed = RANDOM_SEED,
+        bed_dir = f"{output_dir}3.TABLE2BED/",
         # resources page: the benchmark files of every job, and how many rules its plots show
         benchmark_dir = f"{output_dir}BENCHMARK",
         max_rules = MAX_RULES_REPORT,

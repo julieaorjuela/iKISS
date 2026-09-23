@@ -1,0 +1,244 @@
+---
+title: "iKISS — recomputing the Jaccard similarity"
+format: html
+execute:
+  # safety net: nothing is run when this file is rendered with the iKISS report. Remove these two
+  # lines (or run the cells one by one in Jupyter / VS Code) once you have set the parameters.
+  eval: false
+---
+
+This template was written by iKISS at the end of the run, with the paths of *your* run already
+filled in. It recomputes the Jaccard similarity of the k-mers **without running the workflow
+again**: the presence/absence of every k-mer is already in the bed files of `3.TABLE2BED`, and
+reading them takes a second.
+
+What it is for: grouping the samples another way, keeping the k-mers nobody in a group carries,
+restricting the index to the outliers of a method, or comparing the samples two by two — the
+figure of the report answers none of those.
+
+## Parameters filled by iKISS
+
+```{python}
+#| label: parameters
+# the run this page was written for
+scripts = "/home/orjuela/PycharmProjects/iKISS/ikiss/snakemake_scripts"
+bed_dir = "/data/IKISS_TEST/TEST/ikiss_OUTPUT/3.TABLE2BED/"
+samples_file = "/data/IKISS_TEST/TEST/DATATEST/samples.txt"
+jaccard_file = "/data/IKISS_TEST/TEST/ikiss_OUTPUT/2.KMERS_TABLE/kmers_jaccard.tsv"
+jaccard_pairs_file = "/data/IKISS_TEST/TEST/ikiss_OUTPUT/2.KMERS_TABLE/kmers_jaccard_pairs.tsv"
+sharing_file = "/data/IKISS_TEST/TEST/ikiss_OUTPUT/2.KMERS_TABLE/kmers_sharing.tsv"
+# the outliers of every method that ran, to restrict the index to them
+outlier_files = {'PCADAPT': '/data/IKISS_TEST/TEST/ikiss_OUTPUT/7.MERGED_PCADAPT/merged_PCADAPT_outliers.csv', 'LFMM': '/data/IKISS_TEST/TEST/ikiss_OUTPUT/7.MERGED_LFMM/merged_LFMM_outliers.csv'}
+# how kmers_jaccard.py was called by the workflow
+pattern_limit = 4096
+pairs = 10000000
+seed = 42
+```
+
+```{python}
+#| label: libraries
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# the functions of the rule kmers_stats, so this page computes exactly what the report shows
+sys.path.insert(0, scripts)
+from kmers_jaccard import read_fam, decode, count_patterns, jaccard, BED_MAGIC
+
+beds = sorted(Path(bed_dir).glob("*.bed"))
+samples = read_fam(str(beds[0])[:-4])
+groups = pd.read_csv(samples_file, sep="\t")
+print(f"{len(beds)} bed files, {len(samples)} samples")
+groups.head()
+```
+
+## Redrawing the figure, without recomputing anything
+
+The index and the distribution behind the boxes are in two tsv next to the k-mer table. Change the
+colours, the order of the groups, the size — nothing is read from the beds here.
+
+```{python}
+#| label: redraw
+jaccard_table = pd.read_csv(jaccard_file, sep="\t")
+figure, axis = plt.subplots(figsize=(7, 3.6))
+axis.bar(jaccard_table["group"].astype(str), jaccard_table["jaccard_similarity"], color="#55A868")
+axis.set_ylabel("mean jaccard similarity")
+axis.set_xlabel("group")
+plt.show()
+
+jaccard_table
+```
+
+The whole distribution, group by group, is in `jaccard_pairs_file`: one line per similarity value
+with the share of the pairs of k-mers that reach it. A violin or a bar chart of it says more than
+the box when the samples are few, because the similarity then takes only a handful of values.
+
+```{python}
+#| label: distribution
+pairs_table = pd.read_csv(jaccard_pairs_file, sep="\t")
+figure, axis = plt.subplots(figsize=(7, 3.6))
+for group, part in pairs_table.groupby("group"):
+    axis.plot(part["similarity"], part["weight"], marker="o", label=f"group {group}")
+axis.set_xlabel("jaccard similarity of a pair of kmers")
+axis.set_ylabel("share of the pairs")
+axis.legend()
+plt.show()
+```
+
+## Grouping the samples another way
+
+`my_groups` is a dictionary: a name, and the samples it holds. Take a column of your phenotype
+file, the sex, a sub-population, two samples you want to compare — anything, as long as the names
+are the ones of the run.
+
+```{python}
+#| label: other-groups
+my_groups = {str(name): [sample for sample in members if sample in samples]
+             for name, members in groups.groupby("group")["accession_id"]}
+# for example, from another file:
+# phenotype = pd.read_csv("my_phenotype.txt", sep="\t")
+# my_groups = {name: list(part["accession_id"]) for name, part in phenotype.groupby("sex")}
+
+rows = []
+for name, members in my_groups.items():
+    if len(members) < 2:
+        print(f"{name}: a single sample, no pair to compare")
+        continue
+    columns = [samples.index(sample) for sample in members]
+    counts, kmers = count_patterns(beds, len(samples), columns)
+    summary, _ = jaccard(counts, len(columns), drop_absent=True,
+                         pattern_limit=pattern_limit, pairs=pairs, seed=seed)
+    rows.append({"group": name, "samples": len(members), **summary})
+pd.DataFrame(rows)
+```
+
+## Keeping the k-mers nobody in the group carries
+
+iKISS drops them: their Jaccard is 0 against every k-mer the group does carry, so they make the
+index say what the group **lacks** rather than how alike its samples are. `drop_absent=False`
+keeps them, which is what a matrix given to `pairwise_distances` would do.
+
+```{python}
+#| label: keep-absent
+rows = []
+for name, members in my_groups.items():
+    if len(members) < 2:
+        continue
+    columns = [samples.index(sample) for sample in members]
+    counts, _ = count_patterns(beds, len(samples), columns)
+    with_them, _ = jaccard(counts, len(columns), drop_absent=False)
+    without, _ = jaccard(counts, len(columns), drop_absent=True)
+    rows.append({"group": name,
+                 "kmers absent from the group": with_them["kmers"] - without["kmers"],
+                 "jaccard, them kept": with_them["jaccard_similarity"],
+                 "jaccard, them dropped": without["jaccard_similarity"]})
+pd.DataFrame(rows)
+```
+
+## Only the k-mers of a method
+
+The index above is computed on every k-mer of the bed files. Restricting it to the outliers of
+PCADAPT or LFMM asks a different question: are the samples of a group alike **where the method
+found something**? The outliers are named by their sequence, and the `.bim` next to each bed gives
+the row of every k-mer.
+
+```{python}
+#| label: outliers
+method = "LFMM"      # or "PCADAPT", whichever `outlier_files` holds
+outliers = pd.read_csv(outlier_files[method], sep="\t")
+wanted = set(outliers["sequence"])
+
+def count_patterns_of(kmers_wanted, columns):
+    """the same pattern counts as the rule, restricted to a set of kmer sequences"""
+    counts = {}
+    for bed in beds:
+        bim = pd.read_csv(f"{str(bed)[:-4]}.bim", sep="\t", header=None, usecols=[1], names=["kmer"])
+        rows = np.flatnonzero(bim["kmer"].isin(kmers_wanted).to_numpy())
+        if not len(rows):
+            continue
+        row_bytes = (len(samples) + 3) // 4
+        with open(bed, "rb") as handle:
+            handle.read(len(BED_MAGIC))
+            raw = np.fromfile(handle, dtype=np.uint8).reshape(-1, row_bytes)[rows]
+        block = decode(raw, len(samples))[:, columns]
+        patterns, number = np.unique(np.packbits(block, axis=1), axis=0, return_counts=True)
+        for pattern, count in zip(patterns, number):
+            key = pattern.tobytes()
+            counts[key] = counts.get(key, 0) + int(count)
+    return counts
+
+rows = []
+for name, members in my_groups.items():
+    if len(members) < 2:
+        continue
+    columns = [samples.index(sample) for sample in members]
+    counts = count_patterns_of(wanted, columns)
+    summary, _ = jaccard(counts, len(columns))
+    rows.append({"group": name, "kmers": summary["kmers"],
+                 f"jaccard on the {method} outliers": summary["jaccard_similarity"]})
+pd.DataFrame(rows)
+```
+
+## Comparing the samples two by two
+
+The index of the report compares pairs of **k-mers** inside a group. The other way round — pairs of
+**samples**, over all the k-mers — gives a distance between individuals that owes nothing to a
+reference. One pass over the beds is enough: how many k-mers each sample carries, and how many
+each pair shares.
+
+```{python}
+#| label: sample-pairs
+row_bytes = (len(samples) + 3) // 4
+carried = np.zeros(len(samples), dtype=np.int64)
+shared = np.zeros((len(samples), len(samples)), dtype=np.int64)
+for bed in beds:
+    with open(bed, "rb") as handle:
+        handle.read(len(BED_MAGIC))
+        while True:
+            raw = np.fromfile(handle, dtype=np.uint8, count=500_000 * row_bytes)
+            if not raw.size:
+                break
+            block = decode(raw.reshape(-1, row_bytes), len(samples)).astype(np.int64)
+            carried += block.sum(axis=0)
+            shared += block.T @ block
+
+union = carried[:, None] + carried[None, :] - shared
+similarity = np.where(union > 0, shared / np.maximum(union, 1), 0.0)
+similarity = pd.DataFrame(similarity, index=samples, columns=samples)
+
+figure, axis = plt.subplots(figsize=(7, 6))
+image = axis.imshow(similarity, cmap="viridis")
+axis.set_xticks(range(len(samples)), samples, rotation=90, fontsize=7)
+axis.set_yticks(range(len(samples)), samples, fontsize=7)
+figure.colorbar(image, label="shared kmers / kmers of the pair")
+plt.tight_layout()
+plt.show()
+
+similarity.round(3)
+```
+
+A distance matrix is one line away, and `scipy.cluster.hierarchy` will draw the tree:
+
+```{python}
+#| label: tree
+from scipy.cluster.hierarchy import dendrogram, linkage
+from scipy.spatial.distance import squareform
+
+distance = squareform(1 - similarity.to_numpy(), checks=False)
+figure, axis = plt.subplots(figsize=(8, 4))
+dendrogram(linkage(distance, method="average"), labels=samples, ax=axis)
+axis.set_ylabel("1 - jaccard")
+plt.xticks(fontsize=7)
+plt.tight_layout()
+plt.show()
+```
+
+::: {.callout-note}
+The bed files hold the k-mers that **vary** between the samples: `kmers_table_to_bed` asks the MAC
+of both alleles, so a k-mer carried by every sample, or by all but one, is not in them. Every index
+of this page is therefore computed on the variable k-mers. How many k-mers are in each class is on
+the kmers page of the report, and in `kmers_sharing.tsv`.
+:::

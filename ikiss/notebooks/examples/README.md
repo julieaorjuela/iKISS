@@ -21,13 +21,14 @@ datatest.
 |---|---|---|
 | `manhattan.qmd` | `report_template/manhattan.qmd` | the sequences drawn, the figure size, the colours and the point size of the manhattan plots of the outlier kmers and of the contigs |
 | `snmf_manipulation.qmd` | `report_template/snmf_manipulation.qmd` | reloads the snmf project with `LEA::load.snmfProject`: choose K, order and colour the samples, export the barplots |
+| `jaccard_manipulation.qmd` | `report_template/jaccard_manipulation.qmd` | reads the presence/absence of the kmers in the bed files: group the samples another way, keep the kmers the group does not carry, restrict the index to the outliers of a method, compare the samples two by two and draw their tree |
 | `pcadapt.qmd` | `report.py` | the tables and the plots of the pcadapt chapter, segment by segment |
 | `lfmm.qmd` | `report.py` | the same for LFMM, with the PCA of the phenotype |
 | `sex.qmd` | `report.py` | the classes of the sex kmers, the M1 vs F1 scatter and the contigs carrying them |
 | `genome_offset.qmd` | `report.py` | the offsets of the climate scenarios side by side and the plots of each of them |
 
-`manhattan.qmd` and `snmf_manipulation.qmd` are templates: iKISS replaces one line of them with
-the paths of the run, everything else is yours to edit.
+`manhattan.qmd`, `snmf_manipulation.qmd` and `jaccard_manipulation.qmd` are templates: iKISS
+replaces one line of them with the paths of the run, everything else is yours to edit.
 
 ## A word on the paths
 
