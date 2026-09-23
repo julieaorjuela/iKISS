@@ -182,13 +182,16 @@ def intersect_cells(stats_file, element, minimum, title, level="###"):
     of 14.STATS_INTERSECT; the unfiltered table is its neighbour. The section says how many genes
     were hit and draws the genes carrying the most kmers (or contigs), their distribution, and the
     two counts per sequence of the reference when there are several of them."""
+    # the threshold is not the same parameter for the kmers and for the contigs
+    threshold = f"FILTER_NB_{element.upper()}_BY_FEATURE"
     texte = f"""\
 
 {level} {title}
 
 The {element} of this set were mapped on the reference and intersected with its annotation using
-[bedtools](references.qmd#ref-bedtools), keeping the alignments with a MAPQ over {snakemake.params.intersect_mapq}.
-A gene appears below when the number of {element} it carries reaches {minimum}.
+[bedtools](references.qmd#ref-bedtools), keeping the alignments with a MAPQ over
+`{snakemake.params.intersect_mapq}` (`PARAMS/INTERSECT/FILTER_MAPQ_STATS`). A gene appears below
+when the number of {element} it carries reaches `{minimum}` (`PARAMS/INTERSECT/{threshold}`).
 """
     code = f"""
 from pathlib import Path
@@ -373,7 +376,7 @@ texte = f"""\
 # Kmers
 
 iKISS counts the kmers of every sample with [KMC](references.qmd#ref-kokot_kmc_2017) and builds a binary table of
-presence/absence of the kmers with [kmersGWAS](references.qmd#ref-voichek_identifying_2020). That binary table is {kmers_table_path}.
+presence/absence of the kmers with [kmersGWAS](references.qmd#ref-voichek_identifying_2020). That binary table is `{kmers_table_path}`.
 
 ## Kmers by sample
 """
@@ -438,9 +441,10 @@ number of reads of each sample on the reads page.
 {unknown}
 {markdown_table(classes)}
 
-{spaced(reached["kmers"])}{share} of them are carried by {snakemake.params.mac} samples or more:
-those are the kmers of the table, the ones every method of iKISS works on. The others were seen in
-too few samples, and `MAC` kept them out.
+{spaced(reached["kmers"])}{share} of them are carried by `{snakemake.params.mac}` samples or more
+(`PARAMS/KMERS_MODULE/MAC`): those are the kmers of the table, the ones every method of iKISS
+works on. The others were seen in fewer samples and never reached it. The soft-core starts at
+`{snakemake.params.soft_core}` of the samples (`PARAMS/KMERS_MODULE/SOFT_CORE`).
 """
 
 code_sharing_plot = f"""\
@@ -750,7 +754,7 @@ The plots are also in `{plots_pcadapt}`.
 
 ## Outliers and mapping
 
-Mapping of the outlier kmers on {snakemake.params["ref"]}. The percentage of a kmer line is a
+Mapping of the outlier kmers on `{snakemake.params["ref"]}`. The percentage of a kmer line is a
 percentage of all the kmers, the one of an outlier line a percentage of all the outliers (except
 `outliers_total`, which is the share of the kmers that are outliers).
     """
@@ -776,7 +780,8 @@ stats_df.style.format(thousands=" ", precision=3)
 
 Outlier kmers are assembled into contigs with [mergeTags](references.qmd#ref-mergetags), from the [DE-kupl](references.qmd#ref-dekupl) suite.
 
-Distribution of contigs assembled using kmers under selection detected by PCADAPT in {contigs_pcadapt_csv}.
+Distribution of contigs assembled using kmers under selection detected by PCADAPT, in
+`{contigs_pcadapt_csv}`.
 """
 
     code_pcadapt_assembly = f"""
@@ -911,7 +916,7 @@ Steps are described in the [html phenotype report]({phenotype_pca_html_path}).
 
 ## Outliers and mapping
 
-Mapping of the outlier kmers on {snakemake.params.ref}. The percentage of a kmer line is a
+Mapping of the outlier kmers on `{snakemake.params.ref}`. The percentage of a kmer line is a
 percentage of all the kmers, the one of an outlier line a percentage of all the outliers (except
 `outliers_total`, which is the share of the kmers that are outliers).
     """
@@ -934,7 +939,8 @@ stats_df.style.format(thousands=" ", precision=3)
 
 ## Assembly kmers lfmm 
 
-Distribution of contigs assembled using significant kmers detected by LFMM in {contigs_lfmm_csv} file.
+Distribution of contigs assembled using significant kmers detected by LFMM, in
+`{contigs_lfmm_csv}`.
 """
 
     code_lfmm_assembly = f"""
@@ -1037,11 +1043,14 @@ phenotypes. Their presence/absence pattern is read from the kmers table with
 [kmersGWAS](references.qmd#ref-voichek_identifying_2020), and each of them is
 classified with its frequency in each sex:
 
-- **MALE**: present in at least {snakemake.params.sex_min_freq} of the samples
+- **MALE**: present in at least `{snakemake.params.sex_min_freq}` of the samples
   `{snakemake.params.sex_column} = {snakemake.params.sex_male}` and in at most
-  {snakemake.params.sex_max_freq} of the samples `{snakemake.params.sex_column} = {snakemake.params.sex_female}`
+  `{snakemake.params.sex_max_freq}` of the samples `{snakemake.params.sex_column} = {snakemake.params.sex_female}`
 - **FEMALE**: the other way round
 - **NONE**: neither
+
+The two frequencies are `PARAMS/SEX_DETECTION/MIN_FREQ` and `MAX_FREQ`, and the column is
+`PARAMS/SEX_DETECTION/COLUMN`.
 
 `M1` and `F1` are those frequencies, `nM1` and `nF1` the number of samples of each sex carrying the
 kmer.
@@ -1141,9 +1150,9 @@ else:
 ### Annotation of the tagged contigs
 
 Where the MALE and the FEMALE contigs align on the reference is intersected with the
-`{snakemake.params.intersect_feature}` features of the annotation using
-[bedtools](references.qmd#ref-bedtools), keeping the alignments with a mapping quality over
-{snakemake.params.intersect_mapq}. How many of the tagged contigs fall in a feature, and how many
+`{snakemake.params.intersect_feature}` features of the annotation (`PARAMS/INTERSECT/FEATURE`)
+using [bedtools](references.qmd#ref-bedtools), keeping the alignments with a mapping quality over
+`{snakemake.params.intersect_mapq}` (`FILTER_MAPQ_STATS`). How many of the tagged contigs fall in a feature, and how many
 genes each sex hits (a gene annotated on its transcripts is counted once, `features_hit` counts
 the transcripts):
 """
@@ -1194,15 +1203,15 @@ if "GENOME_OFFSET" in snakemake.params.workflow_steps:
 
 The genomic offset measures how far the samples are from the genotype/climate association they
 have today, once the climate has changed: it is computed with `genetic.offset` of [LEA](references.qmd#ref-lea), which follows a
-[quantitative theory of the genomic offset](references.qmd#ref-gain_quantitative_2023), on the kmers LFMM associated with the phenotype, with K = {snakemake.params.genome_offset_k}
-latent factors.
+[quantitative theory of the genomic offset](references.qmd#ref-gain_quantitative_2023), on the kmers LFMM associated with the phenotype, with K = `{snakemake.params.genome_offset_k}`
+latent factors (`PARAMS/GENOME_OFFSET/K`).
 
 The climatic space is the PCA of the reference climate; the past and the future climates of each
 model are projected into it, and the offset is computed between the reference and the future
 climate. A high offset is a sample whose local climate moves away from the one its genotype is
 associated with.
 
-{len(models)} climate scenario(s): {', '.join(models)}.
+{len(models)} climate scenario(s): {', '.join(f'`{model}`' for model in models)}.
 """
 
     code_offset_table = f"""\
@@ -1327,7 +1336,7 @@ Seconds and MB in `benchmark_summary.tsv` and `benchmark_jobs.tsv`, next to the 
 
 ## The rules that cost the most
 
-Time on the left, peak memory of a job on the right, {max_rules} rules at most.
+Time on the left, peak memory of a job on the right, `{max_rules}` rules at most.
 """
 
 code_resources_plot = f"""\

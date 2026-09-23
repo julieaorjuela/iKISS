@@ -6,21 +6,21 @@ jupyter: python3
 
 The genomic offset measures how far the samples are from the genotype/climate association they
 have today, once the climate has changed: it is computed with `genetic.offset` of [LEA](references.qmd#ref-lea), which follows a
-[quantitative theory of the genomic offset](references.qmd#ref-gain_quantitative_2023), on the kmers LFMM associated with the phenotype, with K = 2
-latent factors.
+[quantitative theory of the genomic offset](references.qmd#ref-gain_quantitative_2023), on the kmers LFMM associated with the phenotype, with K = `2`
+latent factors (`PARAMS/GENOME_OFFSET/K`).
 
 The climatic space is the PCA of the reference climate; the past and the future climates of each
 model are projected into it, and the offset is computed between the reference and the future
 climate. A high offset is a sample whose local climate moves away from the one its genotype is
 associated with.
 
-3 climate scenario(s): CanESM5_ssp585, INM-CM4-8_ssp585, MPI-ESM1-2-HR_ssp585.
+3 climate scenario(s): `CanESM5_ssp585`, `INM-CM4-8_ssp585`, `MPI-ESM1-2-HR_ssp585`.
 
 
 ```{python}
 import pandas as pd
 
-offsets = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/18.GENOME_OFFSET/genome_offset_all_models.tsv", sep='	')
+offsets = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT/18.GENOME_OFFSET/genome_offset_all_models.tsv", sep='	')
 offsets.head(20).style.format(thousands=" ", precision=4)
 ```
 
@@ -110,6 +110,6 @@ offset of every sample and its map (the extent comes from the coordinates of the
 
 
 
-The files are in `/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/18.GENOME_OFFSET`, with the climatic variables kept for the PCA and the
+The files are in `/data/IKISS_TEST/TEST/ikiss_OUTPUT/18.GENOME_OFFSET`, with the climatic variables kept for the PCA and the
 samples left out of the offset.
 

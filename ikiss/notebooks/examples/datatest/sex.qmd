@@ -10,11 +10,14 @@ phenotypes. Their presence/absence pattern is read from the kmers table with
 [kmersGWAS](references.qmd#ref-voichek_identifying_2020), and each of them is
 classified with its frequency in each sex:
 
-- **MALE**: present in at least 0.7 of the samples
+- **MALE**: present in at least `0.7` of the samples
   `group = 1` and in at most
-  0.3 of the samples `group = 2`
+  `0.3` of the samples `group = 2`
 - **FEMALE**: the other way round
 - **NONE**: neither
+
+The two frequencies are `PARAMS/SEX_DETECTION/MIN_FREQ` and `MAX_FREQ`, and the column is
+`PARAMS/SEX_DETECTION/COLUMN`.
 
 `M1` and `F1` are those frequencies, `nM1` and `nF1` the number of samples of each sex carrying the
 kmer.
@@ -24,7 +27,7 @@ kmer.
 import pandas as pd
 from IPython.display import display
 
-sex_kmers = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT_kmc/17.SEX_DETECTION/sex_kmers.tsv", sep='	')
+sex_kmers = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT/17.SEX_DETECTION/sex_kmers.tsv", sep='	')
 counts = sex_kmers['class'].value_counts().rename_axis('class').reset_index(name='nb_kmers')
 counts.style.format(thousands=" ", precision=2)
 ```
@@ -60,7 +63,7 @@ specific region stands out on one of them and not on the other.
 The ten contigs with the highest `z_male`, then the ten with the highest `z_female`:
 
 ```{python}
-contigs_sex = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT_kmc/17.SEX_DETECTION/contigs_sex_kmers.tsv", sep='	')
+contigs_sex = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT/17.SEX_DETECTION/contigs_sex_kmers.tsv", sep='	')
 tagged = contigs_sex["tag"].value_counts() if "tag" in contigs_sex.columns else {}
 print(f"{len(contigs_sex):,} contigs, {tagged.get('MALE', 0):,} tagged MALE and "
       f"{tagged.get('FEMALE', 0):,} tagged FEMALE")
@@ -96,17 +99,17 @@ else:
 ### Annotation of the tagged contigs
 
 Where the MALE and the FEMALE contigs align on the reference is intersected with the
-`gene` features of the annotation using
-[bedtools](references.qmd#ref-bedtools), keeping the alignments with a mapping quality over
-15. How many of the tagged contigs fall in a feature, and how many
+`gene` features of the annotation (`PARAMS/INTERSECT/FEATURE`)
+using [bedtools](references.qmd#ref-bedtools), keeping the alignments with a mapping quality over
+`15` (`FILTER_MAPQ_STATS`). How many of the tagged contigs fall in a feature, and how many
 genes each sex hits (a gene annotated on its transcripts is counted once, `features_hit` counts
 the transcripts):
 
 ```{python}
-stats = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT_kmc/17.SEX_DETECTION/sex_intersect_stats.tsv", sep='	').fillna("")
+stats = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT/17.SEX_DETECTION/sex_intersect_stats.tsv", sep='	').fillna("")
 display(stats.style.format(thousands=" ", precision=2).hide(axis="index"))
 
-features = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT_kmc/17.SEX_DETECTION/sex_contigs_by_feature.tsv", sep='	')
+features = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT/17.SEX_DETECTION/sex_contigs_by_feature.tsv", sep='	')
 if not len(features):
     print("no tagged contig falls in a feature of the annotation")
 else:

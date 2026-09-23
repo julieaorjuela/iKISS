@@ -18,7 +18,7 @@ import subprocess
 
 file = []
 nb_lines = []
-source = Path("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/7.MERGED_PCADAPT/merged_PCADAPT_outliers.csv")
+source = Path("/data/IKISS_TEST/TEST/ikiss_OUTPUT/7.MERGED_PCADAPT/merged_PCADAPT_outliers.csv")
 file_name = source.stem
 command = ["wc", "-l", source]
 process = subprocess.Popen(command, stdout=subprocess.PIPE)
@@ -75,13 +75,13 @@ of the segment, before the genome-wide correction.
 
 
 
-The plots are also in `/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/6.PCADAPT`.
+The plots are also in `/data/IKISS_TEST/TEST/ikiss_OUTPUT/6.PCADAPT`.
     
 
 
 ## Outliers and mapping
 
-Mapping of the outlier kmers on /data/IKISS_TEST/TEST/DATATEST/ref/reference.fasta. The percentage of a kmer line is a
+Mapping of the outlier kmers on `/data/IKISS_TEST/TEST/DATATEST/ref/reference.fasta`. The percentage of a kmer line is a
 percentage of all the kmers, the one of an outlier line a percentage of all the outliers (except
 `outliers_total`, which is the share of the kmers that are outliers).
     
@@ -90,7 +90,7 @@ percentage of all the kmers, the one of an outlier line a percentage of all the 
 
 import pandas as pd
 
-stats_df = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/10.OUTLIERS_PCADAPT_POSITION/stats.txt", sep='	').fillna("").set_index('metric')
+stats_df = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT/10.OUTLIERS_PCADAPT_POSITION/stats.txt", sep='	').fillna("").set_index('metric')
 stats_df.style.format(thousands=" ", precision=3)
 ```
 
@@ -98,8 +98,9 @@ stats_df.style.format(thousands=" ", precision=3)
 ### Outliers and annotation
 
 The kmers of this set were mapped on the reference and intersected with its annotation using
-[bedtools](references.qmd#ref-bedtools), keeping the alignments with a MAPQ over 15.
-A gene appears below when the number of kmers it carries reaches 10.
+[bedtools](references.qmd#ref-bedtools), keeping the alignments with a MAPQ over
+`15` (`PARAMS/INTERSECT/FILTER_MAPQ_STATS`). A gene appears below
+when the number of kmers it carries reaches `10` (`PARAMS/INTERSECT/FILTER_NB_KMERS_BY_FEATURE`).
 
 ```{python}
 
@@ -108,8 +109,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from IPython.display import display
 
-kept = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/14.STATS_INTERSECT/OUTLIERS_PCADAPT_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv")
-every_gene = Path("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/14.STATS_INTERSECT/OUTLIERS_PCADAPT_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv").with_name("nb_feature_by_gene.csv")
+kept = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT/14.STATS_INTERSECT/OUTLIERS_PCADAPT_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv")
+every_gene = Path("/data/IKISS_TEST/TEST/ikiss_OUTPUT/14.STATS_INTERSECT/OUTLIERS_PCADAPT_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv").with_name("nb_feature_by_gene.csv")
 genes = pd.read_csv(every_gene) if every_gene.exists() else kept
 
 if kept.empty:
@@ -167,7 +168,8 @@ else:
 
 Outlier kmers are assembled into contigs with [mergeTags](references.qmd#ref-mergetags), from the [DE-kupl](references.qmd#ref-dekupl) suite.
 
-Distribution of contigs assembled using kmers under selection detected by PCADAPT in /data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/11.ASSEMBLY_OUTLIERS_PCADAPT/outliers_PCADAPT_mergetags.csv.
+Distribution of contigs assembled using kmers under selection detected by PCADAPT, in
+`/data/IKISS_TEST/TEST/ikiss_OUTPUT/11.ASSEMBLY_OUTLIERS_PCADAPT/outliers_PCADAPT_mergetags.csv`.
 
 ```{python}
 
@@ -176,7 +178,7 @@ import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
-df = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/11.ASSEMBLY_OUTLIERS_PCADAPT/outliers_PCADAPT_mergetags.csv", delimiter='\t')
+df = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT/11.ASSEMBLY_OUTLIERS_PCADAPT/outliers_PCADAPT_mergetags.csv", delimiter='\t')
 len(df)
 
 df['len_contig']=df['contig'].apply(len)
@@ -207,8 +209,9 @@ plt.show()
 ### Contigs and annotation
 
 The contigs of this set were mapped on the reference and intersected with its annotation using
-[bedtools](references.qmd#ref-bedtools), keeping the alignments with a MAPQ over 15.
-A gene appears below when the number of contigs it carries reaches 1.
+[bedtools](references.qmd#ref-bedtools), keeping the alignments with a MAPQ over
+`15` (`PARAMS/INTERSECT/FILTER_MAPQ_STATS`). A gene appears below
+when the number of contigs it carries reaches `1` (`PARAMS/INTERSECT/FILTER_NB_CONTIGS_BY_FEATURE`).
 
 ```{python}
 
@@ -217,8 +220,8 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from IPython.display import display
 
-kept = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/14.STATS_INTERSECT/CONTIGS_PCADAPT_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv")
-every_gene = Path("/data/IKISS_TEST/TEST/ikiss_OUTPUT_fresh/14.STATS_INTERSECT/CONTIGS_PCADAPT_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv").with_name("nb_feature_by_gene.csv")
+kept = pd.read_csv("/data/IKISS_TEST/TEST/ikiss_OUTPUT/14.STATS_INTERSECT/CONTIGS_PCADAPT_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv")
+every_gene = Path("/data/IKISS_TEST/TEST/ikiss_OUTPUT/14.STATS_INTERSECT/CONTIGS_PCADAPT_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv").with_name("nb_feature_by_gene.csv")
 genes = pd.read_csv(every_gene) if every_gene.exists() else kept
 
 if kept.empty:
