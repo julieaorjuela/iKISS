@@ -29,6 +29,7 @@ PARAMS:
         MAC : 2
         P : 0.2
         MAF : 0.05
+        SOFT_CORE : 0.95 # share of the samples a kmer is carried by to be soft-core
         B : 1000000 # nb kmers in each bed file
         SPLIT_LIST_SIZE : 100000
         MIN_LIST_SIZE : 50000

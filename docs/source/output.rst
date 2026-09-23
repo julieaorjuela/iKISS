@@ -20,6 +20,11 @@ This is a overwiew of iKISS output directory:
       ├── Clone4
       └── Clone8
       2.KMERS_TABLE
+      ├── kmers_by_sample.tsv               # the kmers every sample counted
+      ├── kmers_sharing.tsv                 # how many samples carry each kmer
+      ├── kmers_pangenome.tsv               # what more samples would bring
+      ├── kmers_jaccard.tsv                 # how alike the samples of a group are
+      ├── kmers_jaccard_pairs.tsv           # the distribution behind the boxes
       ├── kmers_list_paths.txt
       ├── kmers_table.names
       ├── kmers_table.table
@@ -212,7 +217,8 @@ This is a overwiew of iKISS output directory:
       Keep it if you intend to build the table again with another **MAC** or **P**: it is what
       ``list_kmers_found_in_multiple_samples`` and ``build_kmers_table`` read.
     * ``2.KMERS_TABLE`` stays for the whole analysis: the presence/absence table is read by
-      ``kmers_table_to_bed``, and by ``filter_kmers`` when **SEX_DETECTION** is on.
+      ``kmers_table_to_bed``, and by ``filter_kmers`` when **SEX_DETECTION** is on. The ``.tsv``
+      of the sharing statistics are small, and they are what the report reads: keep them.
 
 .. note::
     The numbered directories are the steps of the workflow, in order; the ones written depend on
@@ -224,7 +230,8 @@ The report
 
 ``REPORT/QMD/ikiss_report/index.html`` is the report of the run: the reads (with their statistics
 and a quality control, the bases over Q20 and Q30 and the GC content of every fastq file), the
-kmers (with their plots), one page per activated module, the manhattan plots of the outliers (and of the
+kmers (with their plots, how they are shared between the samples and how alike each group is),
+one page per activated module, the manhattan plots of the outliers (and of the
 contigs) mapped on the reference, the resources every rule needed, the workflow graph and the
 versions of the tools. In the pages of
 PCADAPT, LFMM and SNMF, the plots are grouped in one section per kmer segment, so the menu on the

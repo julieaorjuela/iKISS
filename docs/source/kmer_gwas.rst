@@ -11,6 +11,7 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
          MAC : 2
          P : 0.2
          MAF : 0.05
+         SOFT_CORE : 0.95 # share of the samples a kmer is carried by to be soft-core
          B : 1000000 # nb kmers in each bed file
          SPLIT_LIST_SIZE : 100000
          MIN_LIST_SIZE : 50000
@@ -30,6 +31,9 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
 +---------------------+------------------------------------------------+----------------+
 | MAF                 | Minimum allele frequency                       |    0.05        |
 +---------------------+------------------------------------------------+----------------+
+| SOFT_CORE           | Share of the samples a kmer is carried by to   |    0.95        |
+|                     | be counted as soft-core in the report          |                |
++---------------------+------------------------------------------------+----------------+
 | B                   | Number of kmers in each bed file               |   1000000      |
 +---------------------+------------------------------------------------+----------------+
 | SPLIT_LIST_SIZE     | Number of kmers by bed file                    |   100000       |
@@ -42,6 +46,73 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
 .. note::
 
     if you active `KMERS_MODULE` and no active `PCADAPT` and `LFMM`, iKISS calculate occurrences of presence and absence of kmers into the populations using the whole of kmers and groups given by user into the SAMPLES_FILE. If `MAPPING` and `INTERSECT` are also activated you can check occurrences found into chosen features (genes). Check the 'go away in global mode' section.
+
+How the kmers are shared
+------------------------
+
+``list_kmers_found_in_multiple_samples`` writes, next to the table, how many kmers are carried by
+1, 2 ... N samples (``2.KMERS_TABLE/kmers_to_use.shareness``). The rule ``kmers_stats`` turns it
+into the **How the kmers are shared** section of the report and into three files of
+``2.KMERS_TABLE``: ``kmers_by_sample.tsv``, ``kmers_sharing.tsv`` and ``kmers_pangenome.tsv``.
+
+The words are the ones of a pangenome:
+
+* **core**, the kmers every sample carries;
+* **soft-core**, those carried by **SOFT_CORE** of the samples or more (0.95 by default), the core
+  left aside. With a handful of samples a percentage says nothing, so the threshold never goes
+  over N-1: one sample missing is usually a matter of coverage;
+* **shell**, or dispensable, carried by some of the samples;
+* **cloud**, or specific, seen in a single sample.
+
+``kmers_pangenome.tsv`` says how many kmers *m* samples would hold, and how many all of them would
+share, for *m* from 1 to N. Both are exact expectations over every subset of *m* samples, computed
+from the histogram alone: no subset is drawn and no matrix is read. If the first curve is still
+climbing at N, more samples would still bring new kmers.
+
+.. note::
+
+    The kmers seen in a **single** sample never reach the table: that is what **MAC** is for. Their
+    number is recovered by difference, from the counts in the logs of ``kmers_gwas_per_sample``
+    minus what the histogram accounts for. That subtraction is only a number of kmers when **MAC**
+    is 2; with a larger MAC the cloud, and the total number of distinct kmers, are left out of the
+    report, and the page says so.
+
+.. warning::
+
+    A kmer is *present* when it was **seen**. A sample sequenced deeper carries more kmers, and
+    with RNA-seq a kmer that is absent may simply not be expressed. Read these counts next to the
+    number of reads of every sample, on the reads page of the report.
+
+How alike the samples of a group are
+------------------------------------
+
+The same rule computes, inside every group of **SAMPLES_FILE**, the mean Jaccard similarity
+between the presence patterns of pairs of kmers, the samples of the group being the binary
+features: a group whose samples carry the same kmers gives patterns that look alike and an index
+close to 1, a diverse group scatters them and the index drops. It is a distance between the
+samples of a group that needs no reference at all. The results are in
+``2.KMERS_TABLE/kmers_jaccard.tsv``, with the distribution the report draws its boxes from in
+``kmers_jaccard_pairs.tsv``.
+
+Two things decide what the index means:
+
+* it is computed on the kmers of ``3.TABLE2BED``, which are the kmers that **vary** between the
+  samples: ``kmers_table_to_bed`` asks the MAC of both alleles, so a kmer carried by everybody, or
+  by all but one, is not in the bed files. A kmer present everywhere has the same pattern as every
+  other one and would only push the index towards 1;
+* the kmers **no sample of the group carries** are left out. Their Jaccard is 0 against every kmer
+  the group does carry, so keeping them would make the index measure what the group lacks rather
+  than how alike its samples are.
+
+A group with a single sample is skipped: there is no pair of samples to compare.
+
+.. note::
+
+    With n samples in a group there are at most 2\ :sup:`n` presence patterns, so the pairs of
+    kmers are counted through the patterns and not one by one: the whole run takes a second
+    instead of a night on a big-memory node. Over 4096 distinct patterns in a group the pairs are
+    drawn at random instead (with the seed of the workflow) and the report says the value is
+    estimated.
 
 .. note::
 

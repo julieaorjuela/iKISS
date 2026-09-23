@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import nbformat as nbf
+import pandas as pd
 import shutil
 from pathlib import Path, PurePosixPath
 from datetime import datetime
@@ -36,7 +37,6 @@ jupyter = snakemake.output[0]
 jupyter = f"{Path(jupyter).resolve()}"
 name_jupyter = PurePosixPath(jupyter).stem
 dir_jupyter = PurePosixPath(jupyter).parent
-csv = f"{dir_jupyter}/{name_jupyter}.csv"
 
 # cp _quarto.yml to QMD rep before to changes inside
 quarto_yml = snakemake.params["yml"]
@@ -158,6 +158,11 @@ def fill_template(template, parameters, destination):
     with open(destination, "w") as out:
         out.write(txt.replace("IKISS_PARAMETERS", parameters))
     return destination.name
+
+
+def spaced(number):
+    """a big number with a space between the thousands, an empty cell when it is not known"""
+    return "" if pd.isna(number) else f"{number:,}".replace(",", " ")
 
 
 def markdown_table(table):
@@ -374,40 +379,12 @@ presence/absence of the kmers with [kmersGWAS](references.qmd#ref-voichek_identi
 """
 
 code = f"""\
-from pathlib import Path, PurePosixPath
 import pandas as pd
 pd.set_option("display.precision", 2)
 
-file_list = {kmer_module_file_list}
-output_file = "{csv}"
-
-# the counts are read in the log of kmers_add_strand_information by their label, never by their
-# order: a log where a line appears twice (a rerun of the rule, a tool printing its summary more
-# than once) used to shift every column and stop the report
-labels = {{"Canonized kmers": "Canonized",
-          "Non-canon kmers": "Non-canonized",
-          "Non-canon kmers found": "Non-canonized_found",
-          "kmers to save": "kmers_saved"}}
-
-data = {{}}
-for file in file_list:
-    file = Path(file).resolve()
-    name = PurePosixPath(file).stem.split('_KMERS_MODULE')[0]
-    counts = {{}}
-    with open(file, 'r') as f:
-        for line in f:
-            label, separator, value = line.partition(":")
-            value = value.strip().split("\t")[-1].strip()
-            # the last line carrying a label wins: it is the summary of the whole sample
-            if separator and label.strip() in labels and value.isdigit():
-                counts[labels[label.strip()]] = int(value)
-    data[name] = counts
-
-# reindexed on the samples: a sample whose log holds no count is a line of the table with no
-# number in it, not a sample missing from the report
-df_kmer_module = pd.DataFrame.from_dict(data, orient='index')
-df_kmer_module = df_kmer_module.reindex(index=sorted(data), columns=list(labels.values()))
-df_kmer_module.to_csv(output_file)
+# the counts of kmers_add_strand_information, read in the logs by kmers_sharing.py when the
+# workflow ran. A sample whose log holds no count is a line with no number, never a sample missing
+df_kmer_module = pd.read_csv("{snakemake.input["kmers_by_sample"]}", sep='\\t', index_col="sample")
 
 incomplete = df_kmer_module[df_kmer_module.isna().any(axis=1)]
 if len(incomplete):
@@ -431,9 +408,131 @@ else:
     plt.show()
 """
 
+######### how the kmers are shared: core, shell, cloud, and the growth of the pangenome
+from kmers_sharing import composition, funnel
+
+sharing = pd.read_csv(snakemake.input["kmers_sharing"], sep='\t')
+by_sample = pd.read_csv(snakemake.input["kmers_by_sample"], sep='\t', index_col="sample")
+pangenome = pd.read_csv(snakemake.input["kmers_pangenome"], sep='\t')
+carried_by = int(sharing["samples_carrying"].max())
+
+shares = funnel(sharing, by_sample, snakemake.params.mac)
+classes = composition(sharing, carried_by, snakemake.params.soft_core)
+for table in (shares, classes):
+    table["kmers"] = table["kmers"].map(spaced)
+    table["percentage"] = table["percentage"].map(lambda part: "" if pd.isna(part) else f"{part} %")
+
+unknown = "" if len(pangenome) else f"""
+The kmers seen in a single sample are not counted: `MAC` is {snakemake.params.mac} and not 2, so
+they never reached the table and their number cannot be recovered. The percentages are shares of
+the kmers of the table.
+"""
+
+texte_sharing = f"""\
+
+## How the kmers are shared
+
+Where the kmers of the samples went, and how many samples carry each of them. The numbers come
+from the sharing histogram [kmersGWAS](references.qmd#ref-voichek_identifying_2020) wrote next to
+the table. A kmer is *present* when it was seen, so sequencing depth drives these counts: read
+them next to the number of reads of each sample on the reads page.
+{unknown}
+{markdown_table(shares)}
+
+{markdown_table(classes)}
+"""
+
+code_sharing_plot = f"""\
+import pandas as pd
+import matplotlib.pyplot as plt
+
+sharing = pd.read_csv("{snakemake.input["kmers_sharing"]}", sep='\\t')
+pangenome = pd.read_csv("{snakemake.input["kmers_pangenome"]}", sep='\\t')
+
+figure, axes = plt.subplots(1, 2, figsize=(11, 3.8))
+known = sharing.dropna(subset=["kmers"])
+axes[0].bar(known["samples_carrying"], known["kmers"], color="#4C72B0")
+axes[0].set_yscale("log")
+axes[0].set_xlabel("samples carrying the kmer", fontsize=9)
+axes[0].set_ylabel("kmers", fontsize=9)
+axes[0].set_title("how the kmers are shared", fontsize=10)
+
+if len(pangenome):
+    axes[1].plot(pangenome["samples"], pangenome["pangenome"], marker="o", label="kmers of the set")
+    axes[1].plot(pangenome["samples"], pangenome["core"], marker="o", color="#C44E52",
+                 label="kmers shared by all of them")
+    axes[1].set_yscale("log")
+    axes[1].set_xlabel("samples", fontsize=9)
+    axes[1].set_title("what more samples would bring", fontsize=10)
+    axes[1].legend(fontsize=8)
+else:
+    axes[1].set_axis_off()
+for axis in axes:
+    axis.tick_params(labelsize=8)
+    axis.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show()
+"""
+
+######### how alike the samples of a group are
+jaccard = pd.read_csv(snakemake.input["kmers_jaccard"], sep='\t')
+drawn = jaccard[~jaccard["exact"]] if "exact" in jaccard.columns else jaccard.iloc[0:0]
+estimated = f"""
+The index of {', '.join(str(group) for group in drawn["group"])} is estimated on
+{spaced(snakemake.params.jaccard_pairs)} pairs of kmers drawn at random: those groups hold more
+presence patterns than every pair of them can be counted.
+""" if len(drawn) else ""
+
+shown = jaccard.rename(columns={"jaccard_similarity": "jaccard", "informative_kmers": "kmers used"})
+shown = shown[["group", "samples", "kmers used", "jaccard", "median", "q1", "q3", "std", "cv"]]
+shown["kmers used"] = shown["kmers used"].map(spaced)
+
+texte_jaccard = f"""\
+
+## How alike the samples of a group are
+
+Inside a group, the mean Jaccard similarity between the presence patterns of pairs of kmers: a
+group whose samples carry the same kmers gives patterns that look alike and an index close to 1,
+a diverse group scatters them and the index drops. The groups are the ones of `SAMPLES_FILE`.
+
+It is computed on the kmers of the bed files, those that vary between the samples, and the kmers
+no sample of the group carries are left out: they say what the group lacks, not how alike it is.
+{estimated}
+{markdown_table(shown)}
+"""
+
+code_jaccard_plot = f"""\
+import pandas as pd
+import matplotlib.pyplot as plt
+
+jaccard = pd.read_csv("{snakemake.input["kmers_jaccard"]}", sep='\\t')
+
+figure, axes = plt.subplots(1, 2, figsize=(11, 3.6))
+axes[0].bar(jaccard["group"].astype(str), jaccard["jaccard_similarity"], color="#55A868")
+axes[0].set_ylabel("mean jaccard similarity", fontsize=9)
+axes[0].set_title("how alike the samples of a group are", fontsize=10)
+
+# the box is drawn from the quantiles of the whole distribution, computed once by kmers_jaccard.py
+boxes = [{{"label": str(row.group), "med": row.median, "q1": row.q1, "q3": row.q3,
+          "whislo": row.p5, "whishi": row.p95, "mean": row.jaccard_similarity, "fliers": []}}
+         for row in jaccard.itertuples()]
+axes[1].bxp(boxes, showmeans=True)
+axes[1].set_title("similarity of the pairs of kmers", fontsize=10)
+for axis in axes:
+    axis.set_xlabel("group", fontsize=9)
+    axis.tick_params(labelsize=8)
+    axis.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show()
+"""
+
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 nb['cells'].append(nbf.v4.new_code_cell(code_plot))
+nb['cells'].append(nbf.v4.new_markdown_cell(texte_sharing))
+nb['cells'].append(nbf.v4.new_code_cell(code_sharing_plot))
+nb['cells'].append(nbf.v4.new_markdown_cell(texte_jaccard))
+nb['cells'].append(nbf.v4.new_code_cell(code_jaccard_plot))
 
 if "KMERS_MODULE" in snakemake.params.workflow_steps:
     texte_kmers_table = f"""\
@@ -1144,8 +1243,6 @@ samples left out of the offset.
 #########################################################################
 # snakemake writes a benchmark file for every job, in BENCHMARK/<rule>/: benchmark_stats.py
 # turns them into one line per rule, which is what sizing the resources of a profile asks for.
-import pandas as pd
-
 from benchmark_stats import read_benchmarks, summarise, readable, human_duration, human_memory
 
 benchmark_dir = Path(snakemake.params["benchmark_dir"])

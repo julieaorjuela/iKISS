@@ -10,6 +10,7 @@ Here you can quickly find iKISS snakemake rules list :
    rule kmers_to_use
    rule kmers_table
    checkpoint kmers_table_to_bed
+   rule kmers_stats
    rule extract_kmers_from_bed
    checkpoint split_bed
 

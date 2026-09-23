@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 from ikiss import IKISS, dico_tool
-from ikiss.global_variables import RANDOM_SEED, MAX_CONTIGS_REPORT, MAX_GENES_REPORT, MAX_RULES_REPORT
+from ikiss.global_variables import RANDOM_SEED, MAX_CONTIGS_REPORT, MAX_GENES_REPORT, MAX_RULES_REPORT, JACCARD_PATTERN_LIMIT, JACCARD_PAIRS
 import click
 
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
@@ -57,6 +57,12 @@ def output_final(wildcards):
     if ('KMERS_MODULE' in ikiss_obj.tools_activated):
         dico_final.update({
         "kmers_table" : rules.kmers_table.output.kmers_table,
+        # how the kmers are shared between the samples, and how alike each group is
+        "kmers_by_sample" : rules.kmers_stats.output.by_sample,
+        "kmers_sharing" : rules.kmers_stats.output.sharing,
+        "kmers_pangenome" : rules.kmers_stats.output.pangenome,
+        "kmers_jaccard" : rules.kmers_stats.output.jaccard,
+        "kmers_jaccard_pairs" : rules.kmers_stats.output.jaccard_pairs,
         })
         if not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated:
             if 'MAPPING_KMERS' in ikiss_obj.tools_activated:
@@ -201,7 +207,11 @@ rule kmers_to_use:
         p = config['PARAMS']['KMERS_MODULE']['P'],
         kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt"
     output:
-        kmers_to_use = f"{output_dir}2.KMERS_TABLE/kmers_to_use"
+        kmers_to_use = f"{output_dir}2.KMERS_TABLE/kmers_to_use",
+        # written by the same command, next to the list: how many samples carry each kmer, and
+        # the kmers the strand filter rejected. kmers_sharing.py reads both
+        shareness = f"{output_dir}2.KMERS_TABLE/kmers_to_use.shareness",
+        no_pass = f"{output_dir}2.KMERS_TABLE/kmers_to_use.no_pass_kmers"
     log:
         output = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TO_USE.o",
         error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TO_USE.e"
@@ -320,6 +330,65 @@ checkpoint kmers_table_to_bed:
         cd {params.dir}
         # obtain the plink binary files (bed, fam, bim) 
         kmers_table_to_bed -t {params.kmers_table_name} -k {params.kmer_size} --maf {params.maf} --mac {params.mac} -b {params.nb_kmers_in_bed} -o {params.bed_name} --phentype_file {params.pheno} 1>> {log.error} 2>> {log.output}
+        """
+
+rule kmers_stats:
+    """
+    kmers_stats says how the kmers are shared between the samples (core, shell, cloud, and how the
+    pangenome would grow) and how alike the samples of a group are (Jaccard). Nothing is counted
+    again: the sharing comes from the histogram list_kmers_found_in_multiple_samples wrote, the
+    Jaccard from the presence/absence of the bed files.
+    """
+    threads: 1
+    input:
+        shareness = rules.kmers_to_use.output.shareness,
+        bed = rules.kmers_table_to_bed.output.bed
+    params:
+        table_dir = f"{output_dir}2.KMERS_TABLE/",
+        logs = expand(rules.kmers_gwas_per_sample.log.error, sample=SAMPLE),
+        mac = config['PARAMS']['KMERS_MODULE']['MAC'],
+        soft_core = config['PARAMS']['KMERS_MODULE']['SOFT_CORE'],
+        samples_file = samples_file,
+        pattern_limit = JACCARD_PATTERN_LIMIT,
+        pairs = JACCARD_PAIRS,
+        seed = RANDOM_SEED
+    output:
+        by_sample = f"{output_dir}2.KMERS_TABLE/kmers_by_sample.tsv",
+        sharing = f"{output_dir}2.KMERS_TABLE/kmers_sharing.tsv",
+        pangenome = f"{output_dir}2.KMERS_TABLE/kmers_pangenome.tsv",
+        jaccard = f"{output_dir}2.KMERS_TABLE/kmers_jaccard.tsv",
+        jaccard_pairs = f"{output_dir}2.KMERS_TABLE/kmers_jaccard_pairs.tsv"
+    log:
+        output = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_STATS.o",
+        error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_STATS.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/kmers_stats/KMERS_STATS.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            shareness : {input.shareness}
+            bed : {input.bed}
+        output:
+            sharing : {output.sharing}
+            jaccard : {output.jaccard}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    shell:
+        """
+        (python3 {ikiss_obj.snakemake_scripts}/kmers_sharing.py -t {params.table_dir} \
+            -l {params.logs} --mac {params.mac} --soft-core {params.soft_core} \
+            -o {params.table_dir}
+        python3 {ikiss_obj.snakemake_scripts}/kmers_jaccard.py -b {input.bed} \
+            -s {params.samples_file} --pattern-limit {params.pattern_limit} \
+            --pairs {params.pairs} --seed {params.seed} \
+            -o {output.jaccard} -d {output.jaccard_pairs}
+        ) 1>{log.output} 2>{log.error}
         """
 
 rule extract_kmers_from_bed:
@@ -2108,6 +2177,10 @@ rule report_ikiss:
         max_contigs = MAX_CONTIGS_REPORT,
         # annotation plots: how many genes are drawn, and the filters stats_intersect.py used
         max_genes = MAX_GENES_REPORT,
+        # kmers page: how the sharing classes are named, and how the jaccard was computed
+        mac = config['PARAMS']['KMERS_MODULE']['MAC'],
+        soft_core = config['PARAMS']['KMERS_MODULE']['SOFT_CORE'],
+        jaccard_pairs = JACCARD_PAIRS,
         # resources page: the benchmark files of every job, and how many rules its plots show
         benchmark_dir = f"{output_dir}BENCHMARK",
         max_rules = MAX_RULES_REPORT,

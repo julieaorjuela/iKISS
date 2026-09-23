@@ -28,6 +28,12 @@ MAX_GENES_REPORT = 20
 # rules that took the most time, and the MAX_RULES_REPORT that needed the most memory
 MAX_RULES_REPORT = 25
 
+# kmers_jaccard.py compares the presence patterns of the kmers two by two. With n samples in a
+# group there are at most 2^n patterns, so they are all compared as long as there are no more
+# than JACCARD_PATTERN_LIMIT of them; over that, JACCARD_PAIRS pairs are drawn with RANDOM_SEED
+JACCARD_PATTERN_LIMIT = 4096
+JACCARD_PAIRS = 10_000_000
+
 # seed shared by every random draw of the workflow (split of k-mers into segments,
 # segments plotted by PCADAPT/LFMM and analysed by SNMF): same data -> same segments
 RANDOM_SEED = 42

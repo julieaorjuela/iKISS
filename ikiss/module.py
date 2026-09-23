@@ -249,6 +249,13 @@ class IKISS(SnakEcdysis):
 
         # check if samples file is correct if KMERS_MODULE is activated
         if self.config['WORKFLOW']['KMERS_MODULE']:
+            # the share of the samples a kmer is carried by to be counted as soft-core, in the
+            # sharing statistics of the report
+            soft_core = self.config['PARAMS']['KMERS_MODULE'].get('SOFT_CORE', 0.95)
+            if not isinstance(soft_core, (int, float)) or isinstance(soft_core, bool) or not 0 < soft_core <= 1:
+                raise TypeError(
+                    f"CONFIG FILE CHECKING ERROR : PARAMS/KMERS_MODULE/SOFT_CORE is a share of the samples, between 0 and 1, not {soft_core} !! \n")
+            self.config['PARAMS']['KMERS_MODULE']['SOFT_CORE'] = soft_core
             self.check_file_or_string(level1="PARAMS", level2="KMERS_MODULE", level3="SAMPLES_FILE", mandatory=['KMERS_MODULE'])
             # get dico with samples names as key and population as value.
             self.samples = get_dico_samples_and_pop(self, self.get_config_value(level1='PARAMS', level2='KMERS_MODULE', level3='SAMPLES_FILE'))
