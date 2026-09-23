@@ -62,6 +62,15 @@ LFMM is used by iKISS for testing correlations between kmers and environmental d
     ``jupyter nbconvert``. Over that, the notebook says so and the correlation heatmap just above
     covers the same ground. Run ``pca_from_phenotype.py --max-pairplot`` by hand to force it.
 
+.. note::
+
+    The notebook ends with a **biplot**: the samples in the plane of the two first components, with
+    one arrow per variable. The direction of an arrow is where that variable grows, its length how
+    much the plane carries it, and two arrows pointing the same way are two variables that say the
+    same thing. Only the **12** variables with the longest arrow are named, the others would pile
+    up on each other (``--max-labels``); every arrow is drawn. The table of the loadings, one row
+    per variable, is just above it.
+
 
 Here, a example of a phenotype file with climate variables
 

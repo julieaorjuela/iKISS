@@ -33,6 +33,10 @@ MAX_RULES_REPORT = 25
 # notebook out. Over MAX_PAIRPLOT_VARIABLES, only the correlation heatmap is drawn
 MAX_PAIRPLOT_VARIABLES = 8
 
+# the biplot of the phenotype PCA draws an arrow per variable and names the MAX_BIPLOT_LABELS
+# with the longest one: every name of a climatic file would pile up on the arrows
+MAX_BIPLOT_LABELS = 12
+
 # kmers_jaccard.py compares the presence patterns of the kmers two by two. With n samples in a
 # group there are at most 2^n patterns, so they are all compared as long as there are no more
 # than JACCARD_PATTERN_LIMIT of them; over that, JACCARD_PAIRS pairs are drawn with RANDOM_SEED

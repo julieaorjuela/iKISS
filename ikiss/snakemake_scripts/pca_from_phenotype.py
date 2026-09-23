@@ -12,6 +12,7 @@ parser.add_argument("-p", "--phenotype_file", help="phenotype file with variable
 parser.add_argument("-o", "--output_file", help="output file", type=str)
 parser.add_argument("-e", "--exclude_column", help="column kept out of the PCA and added back next to the PCs (the sex column of SEX_DETECTION)", type=str, default="")
 parser.add_argument("--max-pairplot", help="most variables a pairplot is drawn for: it holds one panel per pair of variables, so a climatic phenotype file would make hundreds of them", type=int, default=8)
+parser.add_argument("--max-labels", help="most variables named on the biplot: over that, only the ones with the longest arrow are, the others would pile up on each other", type=int, default=12)
 
 args = parser.parse_args()
 exclude = [args.exclude_column] if args.exclude_column else []
@@ -95,13 +96,17 @@ print(f"{{len(variables)}} variable(s) to reduce: {{variables}}")
 if not variables:
     print("nothing to correlate")
 else:
-    font1 = fm.FontProperties(size=20)
-    font2 = fm.FontProperties(size=24)
-    fig1 = plt.figure(figsize=(24, 24))
-    plt.title('Correlation Pearson des variables', y=1.05, size=18)
+    # the figure follows the number of variables instead of being a fixed 24 by 24 inches
+    side = max(5, min(14, 0.55 * len(variables) + 3))
+    fig1 = plt.figure(figsize=(side, side))
+    plt.title('Pearson correlation of the variables', y=1.03, size=12)
     # the value in every cell is unreadable past a score of variables, and there can be many
     sns.heatmap(numbers[variables].corr(), linewidths=0.3, vmax=1.0, square=True, cmap='coolwarm',
-                linecolor='white', annot=len(variables) <= 20)"""
+                linecolor='white', annot=len(variables) <= 20, annot_kws={{"size": 7}},
+                cbar_kws={{"shrink": 0.6}})
+    plt.xticks(fontsize=8)
+    plt.yticks(fontsize=8)
+    plt.tight_layout()"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
@@ -236,6 +241,8 @@ dfPCA=pd.DataFrame.reset_index(df1)
 # same rows, in the same order: the components were computed from this df
 for column in exclude:
     dfPCA[column] = df[column].values
+# what each component is worth, to name the axes of the plots below
+variance = modelPCA.explained_variance_ratio_ * 100
 dfPCA.head()"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
@@ -251,14 +258,15 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 texte = f"""\
 # pearson correlation plot from ACP variables"""
 code = f"""\
-fig5 = plt.figure(figsize=(8,8))
-sns.set(font_scale=2.5)
-plt.title('Correlation Pearson des variables', y=1.05, size=18)
+fig5 = plt.figure(figsize=(6, 5))
+plt.title('Pearson correlation of the components', y=1.03, size=12)
 # every column of the result but accession_id: the components, then the columns kept out of the PCA
-sns.heatmap(dfPCA.drop(columns=['accession_id']).corr(),linewidths=0.3,vmax=1.0, fmt='.3f',
-            square=True, cmap='coolwarm', linecolor='white', annot=True)
-sns.set(font_scale=1)
-plt.style.use('ggplot')
+sns.heatmap(dfPCA.drop(columns=['accession_id']).corr(), linewidths=0.3, vmax=1.0, fmt='.2f',
+            square=True, cmap='coolwarm', linecolor='white', annot=True, annot_kws={{"size": 7}},
+            cbar_kws={{"shrink": 0.6}})
+plt.xticks(fontsize=8)
+plt.yticks(fontsize=8)
+plt.tight_layout()
 """
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
@@ -266,28 +274,27 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 texte = f"""\
 # PCA representation """
 code = f"""\
-sns.set(font_scale=2)
-font1 = fm.FontProperties(size=16)
-font2 = fm.FontProperties(size=32)
+sns.set(font_scale=1)
+font1 = fm.FontProperties(size=8)
 
 # one variable gives one component: there is no plane to draw the samples in
 if 'Dim2' not in dfPCA.columns:
     print("only one component, no Dim1 / Dim2 plot")
 else:
-    fig6 = plt.figure(figsize=(24, 24))
-    ax = sns.lmplot(x='Dim1',y='Dim2', data=dfPCA,
-                    fit_reg=False, height=12, aspect=2 )
-    plt.title('PCA from phenotype file in iKISS ', fontproperties=font2)
-    plt.xlabel('Dimension 1', fontproperties=font1)
-    plt.ylabel('Dimension 2', fontproperties=font1)
-    def label_point(x, y, val, ax):
-        a = pd.concat({{'x': x, 'y': y, 'val': val}}, axis=1)
-        for i, point in a.iterrows():
-            ax.text(point['x']+.02, point['y']+.02, str(point['val']),
-                    fontproperties=font1)
-
-    label_point(dfPCA.Dim1, dfPCA.Dim2, dfPCA.accession_id, plt.gca())
-    plt.style.use('ggplot')"""
+    # lmplot makes its own figure: height and aspect are its size, in inches
+    grid = sns.lmplot(x='Dim1', y='Dim2', data=dfPCA, fit_reg=False, height=5, aspect=1.5,
+                      scatter_kws={{"s": 18}})
+    plt.title('PCA from the phenotype file', size=12)
+    plt.xlabel(f'Dim1 ({{variance[0]:.1f}} %)', size=10)
+    plt.ylabel(f'Dim2 ({{variance[1]:.1f}} %)', size=10)
+    # the name of every sample, unless there are too many of them to read
+    if len(dfPCA) <= 60:
+        for _, point in dfPCA.iterrows():
+            plt.gca().text(point['Dim1'] + .02, point['Dim2'] + .02, str(point['accession_id']),
+                           fontproperties=font1)
+    else:
+        print(f"{{len(dfPCA)}} samples: too many to write their names on the plot")
+    plt.tight_layout()"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
@@ -295,12 +302,18 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 texte = f"""\
 ### Pearson for variables in new ACP dimensions """
 code = f"""\
-fig7 = plt.figure(figsize=(52, 52))
-sns.set(font_scale=2.5)
-plt.title("L'influence des variables dans les nouvelles dimensions", y=1.05, size=24)
-sns.heatmap(pd.DataFrame(modelPCA.components_, columns=X.columns),
-            fmt='.2f', linewidths=0.3, vmax=1.0,
-            square=True, cmap='coolwarm', linecolor='white', annot=True) """
+# the figure follows the number of variables and of components, it used to be 52 by 52 inches
+width = max(5, min(16, 0.45 * len(X.columns) + 2))
+height = max(2.5, min(10, 0.5 * modelPCA.components_.shape[0] + 1.5))
+fig7 = plt.figure(figsize=(width, height))
+plt.title("The weight of the variables in the new dimensions", y=1.03, size=12)
+sns.heatmap(pd.DataFrame(modelPCA.components_, columns=X.columns,
+                         index=[f'Dim{{i + 1}}' for i in range(modelPCA.components_.shape[0])]),
+            fmt='.2f', linewidths=0.3, vmax=1.0, cmap='coolwarm', linecolor='white',
+            annot=len(X.columns) <= 20, annot_kws={{"size": 7}}, cbar_kws={{"shrink": 0.6}})
+plt.xticks(fontsize=8)
+plt.yticks(fontsize=8, rotation=0)
+plt.tight_layout() """
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
@@ -309,36 +322,62 @@ texte = f"""\
 # Biplot """
 
 code = f"""\
-loadings = pca.components_
-num_pc = pca.n_features_in_
-pc_list = ["PC"+str(i) for i in list(range(1, num_pc+1))]
-loadings_df = pd.DataFrame.from_dict(dict(zip(pc_list, loadings)))
-#loadings_df['variable'] = df.columns.values
-#loadings_df = loadings_df.set_index('variable')
-loadings_df"""
+# one row per variable, one column per component kept: how much each variable weighs in each of
+# them, which is what the arrows of the biplot below draw
+loadings = modelPCA.components_
+loadings_df = pd.DataFrame(loadings.T, index=X.columns,
+                           columns=[f'Dim{{i + 1}}' for i in range(loadings.shape[0])])
+loadings_df.style.format(precision=3)"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
 
 texte = f"""\
-### plotting variable forces in PCA"""
+### The weight of each variable
+
+The samples in the plane of the two first components, with one arrow per variable: its direction
+is where that variable grows, its length how much it weighs in the plane. Two arrows pointing the
+same way are two variables that say the same thing, and a variable with almost no arrow is one the
+two components do not carry."""
 
 code = f"""\
-plt.rcParams.update({{'font.size': 12}})
-from bioinfokit.visuz import cluster
-fig8 = cluster.biplot(cscore=x, 
-               loadings=loadings, 
-               labels=df.columns.values, 
-               var1=round(pca.explained_variance_ratio_[0]*100, 2),
-               var2=round(pca.explained_variance_ratio_[1]*100, 2),
-               #colordot='blue',
-               arrowcolor='red',
-               dim=(12,9),
-               r=600,
-               #theme='white',
-               show=True)"""
-#nb['cells'].append(nbf.v4.new_markdown_cell(texte))
-#nb['cells'].append(nbf.v4.new_code_cell(code))
+if 'Dim2' not in dfPCA.columns:
+    print("only one component, no plane to draw the variables in")
+else:
+    # the arrows are the loadings of the two first components, brought to the scale of the samples
+    arrows = modelPCA.components_[:2].T
+    reach = max(abs(dfPCA['Dim1']).max(), abs(dfPCA['Dim2']).max())
+    scale = 0.9 * reach / np.abs(arrows).max()
+
+    # the longest arrows are the variables the plane carries: past a score of them the names
+    # cannot all be written, so only those are named
+    lengths = np.hypot(arrows[:, 0], arrows[:, 1])
+    named = set(np.argsort(-lengths)[:{args.max_labels}])
+    if len(X.columns) > len(named):
+        print(f"{{len(X.columns)}} variables: only the {args.max_labels} with the longest arrow are named")
+
+    fig8, axis = plt.subplots(figsize=(7.5, 6.5))
+    axis.scatter(dfPCA['Dim1'], dfPCA['Dim2'], s=16, color="#4C72B0", alpha=0.6, zorder=2)
+    for number, (name, (dim1, dim2)) in enumerate(zip(X.columns, arrows)):
+        axis.arrow(0, 0, dim1 * scale, dim2 * scale, color="#C44E52", alpha=0.85,
+                   head_width=0.02 * reach, length_includes_head=True, zorder=3)
+        if number not in named:
+            continue
+        # written past the head and away from the centre, so the names spread out instead of
+        # piling up on the arrows
+        axis.text(dim1 * scale * 1.04, dim2 * scale * 1.04, name, color="#C44E52", fontsize=7,
+                  ha="left" if dim1 >= 0 else "right",
+                  va="bottom" if dim2 >= 0 else "top", zorder=4)
+    axis.margins(0.22)
+    axis.axhline(0, color="grey", linewidth=0.6, zorder=1)
+    axis.axvline(0, color="grey", linewidth=0.6, zorder=1)
+    axis.set_xlabel(f"Dim1 ({{variance[0]:.1f}} %)", size=10)
+    axis.set_ylabel(f"Dim2 ({{variance[1]:.1f}} %)", size=10)
+    axis.set_title("Samples and the weight of the variables", size=12)
+    axis.tick_params(labelsize=8)
+    plt.tight_layout()"""
+nb['cells'].append(nbf.v4.new_markdown_cell(texte))
+nb['cells'].append(nbf.v4.new_code_cell(code))
 
 with open(jupyter, 'w') as f:
     nbf.write(nb, f)
