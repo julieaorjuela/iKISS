@@ -119,7 +119,8 @@ The rule is also in the path of the slurm log, written next to the working direc
 
 .. code-block:: bash
 
-   .snakemake/slurm_logs/rule_<rule name>/<wildcards>/<job id>.log
+   .snakemake/slurm_logs/rule_<rule name>/<wildcards>/<job id>.log   # a rule with wildcards
+   .snakemake/slurm_logs/rule_<rule name>/<job id>.log                # a rule without any
 
    ls .snakemake/slurm_logs/                        # the rules of the run
    find .snakemake/slurm_logs -name "22971*.log"    # the rule of one job id
