@@ -594,17 +594,6 @@ total_kmers = df['nb_kmers'].sum()
 print(f'The total number of kmers obtained is {{total_kmers:,}}')
 df.style.format(thousands=" ", precision=2)
 """
-    code_kmers_table_plot = f"""\
-import matplotlib.pyplot as plt
-
-axes = df.set_index("bim_name").plot.bar(figsize=(8, 3), width=0.7, legend=False, color="#1f4e79")
-axes.set_ylabel("kmers")
-axes.set_xlabel("")
-axes.tick_params(labelsize=7)
-axes.spines[["top", "right"]].set_visible(False)
-plt.tight_layout()
-plt.show()
-"""
     texte_bam_stats = f"""        
 
 ## Kmers mapping global stats
@@ -640,7 +629,6 @@ annotation, computed with [bedtools](references.qmd#ref-bedtools).
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_kmers_table))
     nb['cells'].append(nbf.v4.new_code_cell(code_kmers_table))
-    nb['cells'].append(nbf.v4.new_code_cell(code_kmers_table_plot))
 
     if "MAPPING_KMERS" in snakemake.params.workflow_steps and 'PCADAPT' not in snakemake.params.methods_steps and 'LFMM' not in snakemake.params.methods_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_bam_stats))
