@@ -89,6 +89,12 @@ my_groups = {str(name): [sample for sample in members if sample in samples]
 # for example, from another file:
 # phenotype = pd.read_csv("my_phenotype.txt", sep="\t")
 # my_groups = {name: list(part["accession_id"]) for name, part in phenotype.groupby("sex")}
+#
+# the clusters sNMF finds are a grouping worth trying, because the kmers themselves support them
+# rather than you declaring them. `snmf_manipulation.qmd`, next to this file, builds them from the
+# ancestry proportions at the K of your choice and writes them as a samples file:
+# clusters = pd.read_csv("snmf_clusters_K3.tsv", sep="\t")
+# my_groups = {name: list(part["accession_id"]) for name, part in clusters.groupby("group")}
 
 rows = []
 for name, members in my_groups.items():

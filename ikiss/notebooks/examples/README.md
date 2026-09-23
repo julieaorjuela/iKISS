@@ -20,7 +20,7 @@ datatest.
 | File | Written by | What you can change |
 |---|---|---|
 | `manhattan.qmd` | `report_template/manhattan.qmd` | the sequences drawn, the figure size, the colours and the point size of the manhattan plots of the outlier kmers and of the contigs |
-| `snmf_manipulation.qmd` | `report_template/snmf_manipulation.qmd` | reloads the snmf project with `LEA::load.snmfProject`: choose K, order and colour the samples, export the barplots |
+| `snmf_manipulation.qmd` | `report_template/snmf_manipulation.qmd` | reloads the snmf project with `LEA::load.snmfProject`: choose K, order and colour the samples, export the barplots, and compute the jaccard similarity of the clusters sNMF finds at each K |
 | `jaccard_manipulation.qmd` | `report_template/jaccard_manipulation.qmd` | reads the presence/absence of the kmers in the bed files: group the samples another way, keep the kmers the group does not carry, restrict the index to the outliers of a method, compare the samples two by two and draw their tree |
 | `pcadapt.qmd` | `report.py` | the tables and the plots of the pcadapt chapter, segment by segment |
 | `lfmm.qmd` | `report.py` | the same for LFMM, with the PCA of the phenotype |

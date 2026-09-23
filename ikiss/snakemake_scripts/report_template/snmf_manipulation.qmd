@@ -118,6 +118,73 @@ do.call(grid.arrange, c(figures, ncol = 1))
 ggsave("snmf_ancestry.pdf", ancestry_barplot(best_k), width = 40, height = 10, units = "cm")
 ```
 
+## How alike the samples of a cluster are
+
+The report computes the Jaccard similarity of the k-mers group by group, the groups being the ones
+you declared in `SAMPLES_FILE`. sNMF gives the other kind: at a given $K$, every sample belongs to
+the ancestry that dominates it, and those clusters are the ones the k-mers themselves support.
+Here the **same index** is computed on them — the cells below call `kmers_jaccard.py`, the script
+of the `kmers_stats` rule, so the numbers are comparable with the ones of the report.
+
+```{r}
+#| label: jaccard-function
+jaccard_of_clusters <- function(k) {
+    best_run <- which.min(cross.entropy(snmf_kmers, K = k))
+    proportions <- Q(snmf_kmers, K = k, run = best_run)
+    # every sample goes to the ancestry that dominates it. The rows of Q are in the order of
+    # samples_file, which is the order of the .fam kmers_jaccard.py reads
+    clusters <- data.frame(accession_id = samples$accession_id,
+                           group = paste0("K", k, "_", max.col(proportions)))
+    clusters_file <- file.path(work_dir, paste0("snmf_clusters_K", k, ".tsv"))
+    write.table(clusters, clusters_file, sep = "\t", quote = FALSE, row.names = FALSE)
+
+    result_file <- file.path(work_dir, paste0("kmers_jaccard_K", k, ".tsv"))
+    status <- system2("python3", c(file.path(scripts, "kmers_jaccard.py"),
+                                   "-b", bed_dir, "-s", clusters_file, "-o", result_file))
+    if (status != 0) stop("kmers_jaccard.py failed, see the message above")
+    result <- read.csv(result_file, sep = "\t")
+    result$K <- k
+    result
+}
+```
+
+```{r}
+#| label: jaccard-best-k
+jaccard <- jaccard_of_clusters(best_k)
+jaccard[, c("group", "samples", "informative_kmers", "jaccard_similarity")]
+```
+
+A cluster of a single sample is skipped: there is no pair of samples to compare, and the script
+says so.
+
+## The same, for every K
+
+```{r}
+#| label: jaccard-all-k
+all_k <- do.call(rbind, lapply(seq(k_min, k_max), jaccard_of_clusters))
+
+ggplot(all_k, aes(x = factor(group), y = jaccard_similarity, fill = factor(K))) +
+    geom_col(width = 0.8) +
+    facet_wrap(~ K, scales = "free_x", nrow = 1) +
+    scale_fill_viridis_d(end = .9, guide = "none") +
+    xlab("cluster") +
+    ylab("mean jaccard similarity") +
+    theme_minimal() +
+    theme(axis.text.x = element_text(angle = 90, size = 6, hjust = 1),
+          axis.text.y = element_text(size = 6),
+          axis.title = element_text(size = 8))
+```
+
+A cluster that stays diverse whatever $K$ is a group in its own right; one that breaks into
+homogeneous pieces as $K$ grows was a mixture of several. Read it next to the cross-entropy curve
+above: they answer the same question from two sides.
+
+::: {.callout-note}
+The index is computed on the k-mers of the bed files, the ones that **vary** between the samples,
+and the k-mers no sample of a cluster carries are left out. `kmers_jaccard.py --help` lists the
+other options, and `jaccard_manipulation.qmd`, next to this file, does the same from Python.
+:::
+
 ## The other segments
 
 iKISS ran sNMF on several k-mer segments (`PARAMS/SNMF/NB_PLOTS`). Set `snmf_project` to any of

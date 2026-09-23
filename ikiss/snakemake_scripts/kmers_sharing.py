@@ -119,7 +119,28 @@ def composition(table, samples, fraction=0.95):
         rows.append({"kmers of the study": name, "kmers": number,
                      "percentage": round(float(number) / known * 100, 2)
                      if known and number is not pd.NA else pd.NA})
+    # the four classes share the whole study out: the total says what the percentages are shares
+    # of, and it is left out when a class is missing, because then it is not the whole study
+    complete = all(row["kmers"] is not pd.NA for row in rows)
+    rows.append({"kmers of the study": "all of them",
+                 "kmers": known if complete else pd.NA,
+                 "percentage": 100.0 if complete else pd.NA})
     return pd.DataFrame(rows)
+
+
+def in_the_table(table, mac):
+    """the kmers that reached the kmers table, and their share of the study
+
+    A kmer carried by fewer than MAC samples is dropped by
+    `list_kmers_found_in_multiple_samples`: the table, and so every method of iKISS, only ever
+    sees the rest.
+    """
+    carrying, kmers = table["samples_carrying"], table["kmers"]
+    number = kmers[carrying >= mac].sum()
+    known = kmers.sum()
+    complete = kmers.notna().all()
+    return {"kmers": number,
+            "percentage": round(float(number) / known * 100, 2) if complete and known else pd.NA}
 
 
 def comb_ratio(top, bottom, drawn):
@@ -149,26 +170,6 @@ def growth(table, samples):
                    for carrying, number in counts.items())
         rows.append({"samples": drawn, "pangenome": round(union), "core": round(core)})
     return pd.DataFrame(rows)
-
-
-def funnel(table, sample_counts, mac):
-    """where the kmers of the samples went, from what the samples counted to the table"""
-    carrying, kmers = table["samples_carrying"], table["kmers"]
-    samples = int(carrying.max())
-    distinct = kmers.sum() if kmers.notna().all() else pd.NA
-    # the first line counts a kmer once per sample that carries it: it is not a share of the
-    # distinct kmers, and a percentage next to it would read as one
-    rows = [("counted in the samples, added up", sample_counts["kmers_saved"].sum(), False),
-            ("distinct kmers", distinct, True),
-            ("seen in a single sample (cloud)", kmers[carrying == 1].sum()
-             if kmers[carrying == 1].notna().all() else pd.NA, True),
-            (f"in the table, seen in {mac} samples or more", kmers[carrying >= mac].sum(), True),
-            ("in every sample (core)", kmers[carrying == samples].sum(), True)]
-    table = pd.DataFrame([row[:2] for row in rows], columns=["kmers of the run", "kmers"])
-    table["percentage"] = [round(float(number) / distinct * 100, 2)
-                           if share and distinct is not pd.NA and number is not pd.NA else pd.NA
-                           for _, number, share in rows]
-    return table
 
 
 def main():
@@ -205,9 +206,11 @@ def main():
     sharing.to_csv(output_dir / "kmers_sharing.tsv", index=False, sep='\t')
     curves.to_csv(output_dir / "kmers_pangenome.tsv", index=False, sep='\t')
 
-    print(funnel(sharing, sample_counts, args.mac).to_string(index=False))
-    print()
     print(composition(sharing, samples, args.soft_core).to_string(index=False))
+    reached = in_the_table(sharing, args.mac)
+    share = "" if pd.isna(reached["percentage"]) else f" ({reached['percentage']} %)"
+    print(f"\n{reached['kmers']}{share} of them are carried by {args.mac} samples or more: "
+          "those are the kmers of the table, the ones the methods of iKISS work on")
     missing = sample_counts[sample_counts.isna().any(axis=1)]
     if len(missing):
         print(f"\ncounts missing in the log of: {', '.join(missing.index)}")

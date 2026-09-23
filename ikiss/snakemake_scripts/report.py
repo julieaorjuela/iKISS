@@ -409,19 +409,18 @@ else:
 """
 
 ######### how the kmers are shared: core, shell, cloud, and the growth of the pangenome
-from kmers_sharing import composition, funnel
+from kmers_sharing import composition, in_the_table
 
 sharing = pd.read_csv(snakemake.input["kmers_sharing"], sep='\t')
-by_sample = pd.read_csv(snakemake.input["kmers_by_sample"], sep='\t', index_col="sample")
 pangenome = pd.read_csv(snakemake.input["kmers_pangenome"], sep='\t')
 carried_by = int(sharing["samples_carrying"].max())
 
-shares = funnel(sharing, by_sample, snakemake.params.mac)
 classes = composition(sharing, carried_by, snakemake.params.soft_core)
-for table in (shares, classes):
-    table["kmers"] = table["kmers"].map(spaced)
-    table["percentage"] = table["percentage"].map(lambda part: "" if pd.isna(part) else f"{part} %")
+classes["kmers"] = classes["kmers"].map(spaced)
+classes["percentage"] = classes["percentage"].map(lambda part: "" if pd.isna(part) else f"{part} %")
 
+reached = in_the_table(sharing, snakemake.params.mac)
+share = "" if pd.isna(reached["percentage"]) else f" ({reached['percentage']} %)"
 unknown = "" if len(pangenome) else f"""
 The kmers seen in a single sample are not counted: `MAC` is {snakemake.params.mac} and not 2, so
 they never reached the table and their number cannot be recovered. The percentages are shares of
@@ -432,14 +431,16 @@ texte_sharing = f"""\
 
 ## How the kmers are shared
 
-Where the kmers of the samples went, and how many samples carry each of them. The numbers come
-from the sharing histogram [kmersGWAS](references.qmd#ref-voichek_identifying_2020) wrote next to
-the table. A kmer is *present* when it was seen, so sequencing depth drives these counts: read
-them next to the number of reads of each sample on the reads page.
+How many samples carry each kmer, from the sharing histogram
+[kmersGWAS](references.qmd#ref-voichek_identifying_2020) wrote next to the table. A kmer is
+*present* when it was **seen**, so sequencing depth drives these counts: read them next to the
+number of reads of each sample on the reads page.
 {unknown}
-{markdown_table(shares)}
-
 {markdown_table(classes)}
+
+{spaced(reached["kmers"])}{share} of them are carried by {snakemake.params.mac} samples or more:
+those are the kmers of the table, the ones every method of iKISS works on. The others were seen in
+too few samples, and `MAC` kept them out.
 """
 
 code_sharing_plot = f"""\
@@ -507,6 +508,16 @@ shown = jaccard.rename(columns={"jaccard_similarity": "jaccard", "informative_km
 shown = shown[["group", "samples", "kmers used", "jaccard", "median", "q1", "q3", "std", "cv"]]
 shown["kmers used"] = shown["kmers used"].map(spaced)
 
+# the groups of SAMPLES_FILE are the ones the user declared; when sNMF ran, the clusters it finds
+# are the ones the kmers support, and its template computes the same index on them
+by_clusters = """
+
+The groups above are the ones you declared. sNMF finds the ones the kmers support: the template
+[`snmf_manipulation.qmd`](snmf_manipulation.qmd) computes the same index on the clusters of the K
+of your choice, and on every K of the run, which says whether a cluster is a group of its own or a
+mixture of several.
+""" if "SNMF" in snakemake.params.workflow_steps else ""
+
 texte_jaccard = f"""\
 
 ## How alike the samples of a group are
@@ -524,7 +535,7 @@ iKISS wrote [`{jaccard_template}`]({jaccard_template}) next to this report, with
 run already filled in. It computes all of this again **without running the workflow**: group the
 samples another way, keep the kmers the group does not carry, restrict the index to the outliers
 of a method, or compare the samples two by two and draw their tree.
-"""
+{by_clusters}"""
 
 code_jaccard_plot = f"""\
 import pandas as pd
@@ -663,7 +674,11 @@ snmf_project <- snmf_projects[1]
 samples_file <- "{snakemake.params.samples_file}"
 k_min <- {snakemake.params.k_min}
 k_max <- {snakemake.params.k_max}
-best_k <- {snakemake.params.best_k}"""
+best_k <- {snakemake.params.best_k}
+# to compute the jaccard similarity of the clusters, with the script of the rule kmers_stats
+scripts <- "{Path(snakemake.params.snmf_template).parent.parent}"
+bed_dir <- "{snakemake.params.bed_dir}"
+work_dir <- "{snakemake.params.book_dir_qmd}\""""
     snmf_template = fill_template(snakemake.params.snmf_template, snmf_parameters, "snmf_manipulation.qmd")
 
     texte_plot_snmf = f"""\
