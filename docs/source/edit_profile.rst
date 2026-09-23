@@ -128,3 +128,16 @@ The rule is also in the path of the slurm log, written next to the working direc
 
     That log holds what slurm saw of the job. The logs of the tools themselves are the ones iKISS
     writes in ``LOGS/`` of the output directory, one directory per step.
+
+    **A file of** ``LOGS/`` **that is empty means the tool never wrote anything**: the shell creates
+    it when the job starts and the tool fills it afterwards, so a job killed by slurm (memory, time
+    limit) leaves it empty. The reason is then in the slurm log above, and in ``sacct``:
+
+    .. code-block:: bash
+
+       sacct --starttime today --format=JobID,State,ExitCode,Elapsed,MaxRSS,ReqMem,Comment%50
+
+    ``State`` says ``OUT_OF_MEMORY`` or ``TIMEOUT``, and ``MaxRSS`` next to ``ReqMem`` says by how
+    much. A rule with no entry in ``set-resources`` takes the ``default-resources`` of the profile,
+    which is 4 GB: that is what to raise, either in the profile or for one run with
+    ``ikiss run ... --set-resources <rule>:mem_per_cpu=64G``.

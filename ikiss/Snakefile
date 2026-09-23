@@ -1044,7 +1044,9 @@ rule extracting_features_from_gff:
         """
         # the character class rather than the backslash-s of grep: python 3.12 warns about that
         # unknown escape sequence in the shell string, and both match the same thing
-        grep -e "{params.feature}[[:space:]]" {input.gff} > {output.gff_feature}
+        (grep -e "{params.feature}[[:space:]]" {input.gff} > {output.gff_feature} || \
+            {{ echo "no line of {input.gff} holds the feature {params.feature} (PARAMS/INTERSECT/FEATURE)" >&2; exit 1; }}
+        ) 2>{log.error}
         """
 
 rule kmers_bedtools_intersect:
@@ -1362,10 +1364,13 @@ rule get_pca_from_phenotype:
     envmodules:
         tools_config["ENV-MODULES"]["KMERS_GWAS"]
     shell:
-        """ 
-        python3 {ikiss_obj.snakemake_scripts}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} {params.exclude_column} 1>{log.output} 2>{log.error}
+        """
+        # the three commands are redirected together: the script only writes the notebook, what
+        # fails is its execution, and its traceback used to go to the job output instead of the log
+        (python3 {ikiss_obj.snakemake_scripts}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} {params.exclude_column}
         jupyter nbconvert --execute --inplace {params.jupyter} --ExecutePreprocessor.timeout=6000
         jupyter nbconvert --execute {params.jupyter} --no-input --ExecutePreprocessor.timeout=6000 --to=html
+        ) 1>{log.output} 2>{log.error}
         """
 
 rule lfmm:
