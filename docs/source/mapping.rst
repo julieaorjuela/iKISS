@@ -50,6 +50,6 @@ The manhattan page also shows the contigs assembled from the outliers when
 
 .. note::
 
-    The manhattan page of the report is a template: it stays in ``REPORT/QMD/manhattan.qmd`` next
+    The manhattan page of the report is a template: it stays in ``REPORT/BOOK/manhattan.qmd`` next
     to the data it reads, with the paths of your run already filled in, so you can change the
     chromosomes or the plot settings and render it again with ``quarto render manhattan.qmd``.

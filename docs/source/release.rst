@@ -25,7 +25,7 @@ Before the tag
       ikiss test_install -d TEST
       ikiss run -c TEST/data_test_config.yaml --cores 8 --apptainer-args "--bind /data,/home"
 
-   Open ``TEST/ikiss_OUTPUT/REPORT/QMD/ikiss_report/index.html`` and check the pages of the
+   Open ``TEST/ikiss_OUTPUT/REPORT/ikiss_report.html`` and check the pages of the
    modules you changed.
 
 #. If the container recipe changed, rebuild the image and **upload it before tagging**:

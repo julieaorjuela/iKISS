@@ -1,20 +1,13 @@
 ---
 title: "iKISS — recomputing the Jaccard similarity"
 format: html
-execute:
-  # safety net: nothing is run when this file is rendered with the iKISS report. Remove these two
-  # lines (or run the cells one by one in Jupyter / VS Code) once you have set the parameters.
-  eval: false
 ---
 
-This template was written by iKISS at the end of the run, with the paths of *your* run already
-filled in. It recomputes the Jaccard similarity of the k-mers **without running the workflow
-again**: the presence/absence of every k-mer is already in the bed files of `3.TABLE2BED`, and
-reading them takes a second.
+The Jaccard similarity of the k-mers again, from the bed files of `3.TABLE2BED` and not from the
+workflow: another grouping, the k-mers nobody in a group carries, the outliers of one method, or
+the samples two by two. The paths of your run are already in the first cell.
 
-What it is for: grouping the samples another way, keeping the k-mers nobody in a group carries,
-restricting the index to the outliers of a method, or comparing the samples two by two — the
-figure of the report answers none of those.
+`quarto preview jaccard_manipulation.qmd` to edit it and see the result as you type.
 
 ## Parameters filled by iKISS
 
@@ -45,8 +38,8 @@ groups.head()
 
 ## Redrawing the figure, without recomputing anything
 
-The index and the distribution behind the boxes are in two tsv next to the k-mer table. Change the
-colours, the order of the groups, the size — nothing is read from the beds here.
+The index and the distribution are in two tsv next to the k-mer table; nothing is read from the
+beds here.
 
 ```{python}
 #| label: redraw
@@ -60,9 +53,8 @@ plt.show()
 jaccard_table
 ```
 
-The whole distribution, group by group, is in `jaccard_pairs_file`: one line per similarity value
-with the share of the pairs of k-mers that reach it. A violin or a bar chart of it says more than
-the box when the samples are few, because the similarity then takes only a handful of values.
+`jaccard_pairs_file` holds the whole distribution: one line per similarity value, with the share
+of the pairs that reach it. With few samples it takes only a handful of values, which a box hides.
 
 ```{python}
 #| label: distribution
@@ -78,9 +70,8 @@ plt.show()
 
 ## Grouping the samples another way
 
-`my_groups` is a dictionary: a name, and the samples it holds. Take a column of your phenotype
-file, the sex, a sub-population, two samples you want to compare — anything, as long as the names
-are the ones of the run.
+`my_groups` is a dictionary: a name, and the samples it holds — a column of your phenotype file,
+the sex, two samples you want to compare, as long as the names are the ones of the run.
 
 ```{python}
 #| label: other-groups
@@ -112,8 +103,8 @@ pd.DataFrame(rows)
 ## Keeping the k-mers nobody in the group carries
 
 iKISS drops them: their Jaccard is 0 against every k-mer the group does carry, so they make the
-index say what the group **lacks** rather than how alike its samples are. `drop_absent=False`
-keeps them, which is what a matrix given to `pairwise_distances` would do.
+index say what the group **lacks** rather than how alike its samples are. `drop_absent=False` keeps
+them, as a matrix given to `pairwise_distances` would.
 
 ```{python}
 #| label: keep-absent
@@ -134,10 +125,9 @@ pd.DataFrame(rows)
 
 ## Only the k-mers of a method
 
-The index above is computed on every k-mer of the bed files. Restricting it to the outliers of
-PCADAPT or LFMM asks a different question: are the samples of a group alike **where the method
-found something**? The outliers are named by their sequence, and the `.bim` next to each bed gives
-the row of every k-mer.
+Restricting the index to the outliers of PCADAPT or LFMM asks a different question: are the samples
+of a group alike **where the method found something**? The `.bim` next to each bed gives the row of
+every k-mer, which are named by their sequence.
 
 ```{python}
 #| label: outliers
@@ -178,10 +168,9 @@ pd.DataFrame(rows)
 
 ## Comparing the samples two by two
 
-The index of the report compares pairs of **k-mers** inside a group. The other way round — pairs of
-**samples**, over all the k-mers — gives a distance between individuals that owes nothing to a
-reference. One pass over the beds is enough: how many k-mers each sample carries, and how many
-each pair shares.
+The report compares pairs of **k-mers** inside a group; the other way round — pairs of **samples**,
+over all the k-mers — is a distance between individuals that owes nothing to a reference. One pass
+over the beds gives it: how many k-mers each sample carries, and how many each pair shares.
 
 ```{python}
 #| label: sample-pairs

@@ -48,6 +48,22 @@ if not Path(f"{output_dir}versions.csv").exists():
         active_tools_list=["KMC", "KMERS_GWAS", "BWA-MEM2", "BWA", "FLAGSTATS", "SAMTOOLS", "SEQTK", "BEDTOOLS", "MERGETAGS", "R"],
         output_file=f"{output_dir}versions.csv")
 
+def manipulation_pages():
+    """the pages report.py writes in REPORT/MANIPULATION for this run
+
+    Same conditions as the templates it fills: a page is there only when the module that gives it
+    its data ran. They are what the rule render_manipulation renders.
+    """
+    pages = []
+    if 'KMERS_MODULE' in ikiss_obj.tools_activated:
+        pages.append("jaccard_manipulation")
+    if 'SNMF' in ikiss_obj.diversity_method:
+        pages.append("snmf_manipulation")
+    if 'GENOME_OFFSET' in ikiss_obj.tools_activated:
+        pages.append("genomeoffset_manipulation")
+    return pages
+
+
 def output_final(wildcards):
     dico_final = {
         "fastq_table": rules.fastq_stats.output.fastq_table,
@@ -102,7 +118,7 @@ def output_final(wildcards):
         dico_final.update({
             "method_diversity": expand(rules.merge_diversity_method.output.ok, diversity_method = ikiss_obj.diversity_method),
             # read by report.py through params: declared here so that editing the template
-            # rebuilds the filled copy of REPORT/QMD
+            # rebuilds the filled copy of REPORT/MANIPULATION
             "snmf_template": f"{ikiss_obj.snakemake_scripts}/report_template/snmf_template.qmd",
         })
     if 'PCADAPT' in ikiss_obj.method or 'LFMM' in ikiss_obj.method:
@@ -144,7 +160,7 @@ def output_final(wildcards):
 
 rule final:
     input:
-        f"{output_dir}REPORT/QMD/ikiss_report/index.html"
+        f"{output_dir}REPORT/BOOK/ikiss_report/index.html"
 
 ###################### rules
 rule kmers_gwas_per_sample:
@@ -2163,7 +2179,10 @@ rule report_ikiss:
         unpack(output_final)
     params:
         yml=f"{ikiss_obj.snakemake_scripts}/report_template/_quarto.yml",
-        book_dir_qmd=f"{output_dir}REPORT/QMD/",
+        book_dir=f"{output_dir}REPORT/BOOK/",
+        # the templates filled with the paths of the run, outside the quarto project so that
+        # rendering them writes next to them and not among the sources of the book
+        manipulation_dir=f"{output_dir}REPORT/MANIPULATION/",
         txt_config = f"{output_dir}/config_corrected.yaml",
         workflow_steps = ikiss_obj.tools_activated,
         methods_steps = ikiss_obj.method,
@@ -2180,7 +2199,7 @@ rule report_ikiss:
         ref = reference_file if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else "",
         phenotype_pca_html = rules.get_pca_from_phenotype.params.html if config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else "",
         # manhattan plots of the outliers: a template filled with the paths of the run, written in
-        # REPORT/QMD so the user can change the chromosomes or the plot settings and render it again
+        # REPORT/BOOK so the user can change the chromosomes or the plot settings and render it again
         manhattan_template = f"{ikiss_obj.snakemake_scripts}/report_template/manhattan_template.qmd",
         positions_by_method = expand(rules.outliers_position.output.csv, method=ikiss_obj.method) if 'MAPPING_KMERS' in ikiss_obj.tools_activated else [],
         by_chrom_by_method = expand(rules.outliers_position.output.by_chrom, method=ikiss_obj.method) if 'MAPPING_KMERS' in ikiss_obj.tools_activated else [],
@@ -2226,12 +2245,12 @@ rule report_ikiss:
         k_max = config['PARAMS']['SNMF']['K_MAX'],
         best_k = config['PARAMS']['SNMF']['BEST_K'],
     output:
-        reads_ipynb = f"{output_dir}REPORT/reads.ipynb",
+        reads_ipynb = f"{output_dir}REPORT/IPYNB/reads.ipynb",
         # the kmers of every sample and the table they are merged into are one page
-        kmers_info = f"{output_dir}REPORT/kmers_info.ipynb",
+        kmers_info = f"{output_dir}REPORT/IPYNB/kmers_info.ipynb",
         # time and peak memory of every rule, from the benchmark files
-        resources_ipynb = f"{output_dir}REPORT/resources.ipynb",
-        yml=f"{output_dir}REPORT/QMD/_quarto.yml"
+        resources_ipynb = f"{output_dir}REPORT/IPYNB/resources.ipynb",
+        yml=f"{output_dir}REPORT/BOOK/_quarto.yml"
     log:
         output = f"{output_dir}LOGS/REPORT/report.o",
         error = f"{output_dir}LOGS/REPORT/report.e",
@@ -2261,14 +2280,14 @@ rule rule_graph:
     """
     threads: 1
     input:
-        #quarto_conf = f"{output_dir}REPORT/QMD/_quarto.yml",
+        #quarto_conf = f"{output_dir}REPORT/BOOK/_quarto.yml",
         config = f"{output_dir}config_corrected.yaml"
     params:
         cmd = ikiss_obj.string_to_dag
     output:
         # .dot rendered by quarto itself (```{{dot}}``` block): no dot binary needed, and the
         # graph ends up as a vector image in the html report
-        dag = f"{output_dir}REPORT/QMD/dag.dot",
+        dag = f"{output_dir}REPORT/BOOK/dag.dot",
     log:
         output = f"{output_dir}REPORT/LOGS/GRAPH.o",
         error = f"{output_dir}REPORT/LOGS/GRAPH.e"
@@ -2288,7 +2307,7 @@ rule run_report_snakemake:
     """
     threads: 1
     input:
-        #quarto_conf = f"{output_dir}REPORT/QMD/_quarto.yml",
+        #quarto_conf = f"{output_dir}REPORT/BOOK/_quarto.yml",
         config = f"{output_dir}config_corrected.yaml"
     output:
         report_snakemake = f"{output_dir}REPORT/ikiss_report/snake_report.html"
@@ -2314,7 +2333,7 @@ rule report_about_workflow:
         dag = rules.rule_graph.output.dag,
         #report_snakemake= rules.run_report_snakemake.output.report_snakemake
     output:
-        about_ipynb = f"{output_dir}REPORT/QMD/about_workflow.ipynb"
+        about_ipynb = f"{output_dir}REPORT/IPYNB/about_workflow.ipynb"
     params:
         config_yaml = ikiss_obj.export_use_yaml,
         versions = f"{output_dir}versions.csv",
@@ -2344,21 +2363,13 @@ rule ipynb_convert_qmd:
         kmers_info=rules.report_ikiss.output.kmers_info,
         resources_ipynb=rules.report_ikiss.output.resources_ipynb,
     output:
-        reads_qmd= f"{output_dir}REPORT/QMD/reads.qmd",
-        kmers_qmd= f"{output_dir}REPORT/QMD/kmers_info.qmd",
-        resources_qmd= f"{output_dir}REPORT/QMD/resources.qmd",
-        about_qmd= f"{output_dir}REPORT/QMD/about_workflow.qmd",
+        reads_qmd= f"{output_dir}REPORT/BOOK/reads.qmd",
+        kmers_qmd= f"{output_dir}REPORT/BOOK/kmers_info.qmd",
+        resources_qmd= f"{output_dir}REPORT/BOOK/resources.qmd",
+        about_qmd= f"{output_dir}REPORT/BOOK/about_workflow.qmd",
     params:
-        qmd_dir = f"{output_dir}REPORT/QMD/",
-        from_dir = f"{output_dir}REPORT/",
-        new_reads_ipynb = f"{output_dir}REPORT/QMD/reads.ipynb",
-        new_kmersinfo_ipynb = f"{output_dir}REPORT/QMD/kmers_info.ipynb",
-        new_resources_ipynb = f"{output_dir}REPORT/QMD/resources.ipynb",
-        cmd_pcadapt = f"quarto convert {output_dir}REPORT/QMD/pcadapt.ipynb" if 'PCADAPT' in ikiss_obj.tools_activated else "",
-        cmd_lfmm = f"quarto convert {output_dir}REPORT/QMD/lfmm.ipynb" if 'LFMM' in ikiss_obj.tools_activated else "",
-        cmd_snmf = f"quarto convert {output_dir}REPORT/QMD/snmf.ipynb" if 'SNMF' in ikiss_obj.tools_activated else "",
-        cmd_sex = f"quarto convert {output_dir}REPORT/QMD/sex.ipynb" if 'SEX_DETECTION' in ikiss_obj.tools_activated else "",
-        cmd_offset = f"quarto convert {output_dir}REPORT/QMD/genome_offset.ipynb" if 'GENOME_OFFSET' in ikiss_obj.tools_activated else "",
+        ipynb_dir = f"{output_dir}REPORT/IPYNB/",
+        book_dir = f"{output_dir}REPORT/BOOK/",
     log:
         output=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.o",
         error=f"{output_dir}REPORT/LOGS/ipynb_convert_qmd.e"
@@ -2367,9 +2378,7 @@ rule ipynb_convert_qmd:
         Launching {rule}
         threads : {threads}
         input:
-             about_ipynb : {input.about_ipynb},
-             reads_ipynb : {input.reads_ipynb}
-             kmers_info : {params.new_kmersinfo_ipynb}
+             ipynb : {params.ipynb_dir}
         output:
              qmd : {output.about_qmd}
         log:
@@ -2380,18 +2389,12 @@ rule ipynb_convert_qmd:
         tools_config['APPTAINER']['TOOLS']
     shell:
         """
-        (mkdir -p {params.qmd_dir}
-        cd {params.qmd_dir}
-        cp {params.from_dir}*.ipynb . 
-        quarto convert {input.about_ipynb}
-        quarto convert {params.new_reads_ipynb}
-        quarto convert {params.new_kmersinfo_ipynb}
-        quarto convert {params.new_resources_ipynb}
-        {params.cmd_pcadapt}
-        {params.cmd_lfmm}
-        {params.cmd_snmf}
-        {params.cmd_sex}
-        {params.cmd_offset}
+        # every notebook report.py wrote, whatever the activated modules: the qmd goes straight
+        # into the book, no copy of the ipynb is left there
+        (mkdir -p {params.book_dir}
+        for notebook in {params.ipynb_dir}*.ipynb; do
+            quarto convert "$notebook" --output {params.book_dir}$(basename "${{notebook%.ipynb}}").qmd
+        done
         )1>{log.output} 2>{log.error}
         """
 rule build_book:
@@ -2409,11 +2412,11 @@ rule build_book:
         csl=f"{ikiss_obj.snakemake_scripts}/report_template/cellalina.csl",
         logo=f"{ikiss_obj.install_path}/logo_ikiss.png",
     output:
-        html = f"{output_dir}REPORT/QMD/ikiss_report/index.html"
+        html = f"{output_dir}REPORT/BOOK/ikiss_report/index.html"
     params:
-        book_dir_qmd=directory(f"{output_dir}REPORT/QMD/"),
+        book_dir=directory(f"{output_dir}REPORT/BOOK/"),
         input_dir=f"{ikiss_obj.snakemake_scripts}/",
-        link_html=f"{output_dir}REPORT/ikiss_report_qmd.html"
+        link_html=f"{output_dir}REPORT/ikiss_report.html"
     log:
         output=f"{output_dir}REPORT/LOGS/build_book.o",
         error=f"{output_dir}REPORT/LOGS/build_book.e"
@@ -2433,16 +2436,62 @@ rule build_book:
         tools_config['APPTAINER']['TOOLS']
     shell:
         """
-            (mkdir -p {params.book_dir_qmd};
-            cp {input.index_qmd} {params.book_dir_qmd};
-            cp {input.ref_bib} {params.book_dir_qmd};
-            cp {input.csl} {params.book_dir_qmd};
-            cp {input.logo} {params.book_dir_qmd};
-            cp {input.ref_qmd} {params.book_dir_qmd};
-            cd {params.book_dir_qmd};
+            (mkdir -p {params.book_dir};
+            cp {input.index_qmd} {params.book_dir};
+            cp {input.ref_bib} {params.book_dir};
+            cp {input.csl} {params.book_dir};
+            cp {input.logo} {params.book_dir};
+            cp {input.ref_qmd} {params.book_dir};
+            cd {params.book_dir};
             #quarto add --no-prompt --profile quarto quarto-ext/lightbox;
             quarto render --to html
             ln -s -f {output.html} {params.link_html}
             ) 1>{log.output} 2>{log.error}
+        """
+
+rule render_manipulation:
+    """
+    render the pages of REPORT/MANIPULATION, running their cells. Nothing of the report depends on
+    it: ask for it by name, `ikiss run -c config.yaml --cores 4 render_manipulation`
+    """
+    threads: 1
+    input:
+        # report.py filled the templates with the paths of the run
+        yml = rules.report_ikiss.output.yml,
+    params:
+        dir = f"{output_dir}REPORT/MANIPULATION/",
+        pages = manipulation_pages(),
+    output:
+        html = expand(f"{output_dir}REPORT/MANIPULATION/{{page}}.html", page=manipulation_pages()),
+        # a run with no page to render still has something to ask for
+        ok = touch(f"{output_dir}REPORT/MANIPULATION/rendered.ok"),
+    log:
+        output = f"{output_dir}REPORT/LOGS/render_manipulation.o",
+        error = f"{output_dir}REPORT/LOGS/render_manipulation.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/render_manipulation/RENDER_MANIPULATION.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        params:
+            pages : {params.pages}
+        output:
+            html : {output.html}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    shell:
+        """
+        # XDG_RUNTIME_DIR: without a writable one quarto stops on `mkdir /run/user/<uid>/jt`.
+        # --no-execute-daemon: a kernel kept alive between renders is reused with the environment
+        # it was started in, and gives a ModuleNotFoundError on a module that is installed
+        (cd {params.dir}
+        export XDG_RUNTIME_DIR="$PWD/.runtime"
+        mkdir -p "$XDG_RUNTIME_DIR"
+        for page in {params.pages}; do
+            quarto render $page.qmd --to html --no-execute-daemon
+        done
+        ) 1>{log.output} 2>{log.error}
         """
 

@@ -40,8 +40,11 @@ dir_jupyter = PurePosixPath(jupyter).parent
 
 # cp _quarto.yml to QMD rep before to changes inside
 quarto_yml = snakemake.params["yml"]
-book_dir_qmd = snakemake.params["book_dir_qmd"]
-new_quarto_yml = f"{book_dir_qmd}_quarto.yml"
+book_dir = snakemake.params["book_dir"]
+new_quarto_yml = f"{book_dir}_quarto.yml"
+# the templates go next to the book, not in it: what the user renders there stays there
+manipulation_dir = Path(snakemake.params["manipulation_dir"])
+manipulation_dir.mkdir(parents=True, exist_ok=True)
 
 #print(snakemake.params['workflow_steps'])
 #print(snakemake.input.keys())
@@ -108,7 +111,7 @@ def copy_plots(images, plots_dir, columns=2):
     Copying keeps everything quarto renders inside REPORT/QMD (it does not follow resources
     outside the project directory) and makes the report self-contained. The layout div puts
     `columns` plots per row, which is also what keeps them small enough to read the page."""
-    destination = Path(snakemake.params.book_dir_qmd) / "plots" / plots_dir.name
+    destination = Path(book_dir) / "plots" / plots_dir.name
     destination.mkdir(parents=True, exist_ok=True)
     markdown = f"::: {{layout-ncol={columns}}}\n\n"
     for image in images:
@@ -149,16 +152,24 @@ def embed_plots_by_segment(plots_dir, method, level="###"):
     return markdown
 
 
-def fill_template(template, parameters, destination):
-    """Write a user template of report_template/ (the `*_template.qmd` files) next to the qmd of
-    the report, with the paths of the run in place of the IKISS_PARAMETERS line, and return its
-    name for the links of the report."""
+def manipulation_link(name):
+    """how a chapter of the book reaches a page of REPORT/MANIPULATION: the chapter is rendered in
+    BOOK/ikiss_report/, the page is two levels up"""
+    return f"../../{manipulation_dir.name}/{name}"
+
+
+def fill_template(template, parameters, destination, into=None):
+    """Write a template of report_template/ (a `*_template.qmd`) with the paths of the run in
+    place of its IKISS_PARAMETERS line, and return the link a chapter of the book uses to reach it.
+
+    `into` is REPORT/MANIPULATION by default; manhattan is written in the book instead, because it
+    is a chapter of it. A chapter is rendered in BOOK/ikiss_report/, hence the two levels up."""
+    directory = Path(into) if into else manipulation_dir
     with open(template) as handle:
         txt = handle.read()
-    destination = Path(snakemake.params.book_dir_qmd) / destination
-    with open(destination, "w") as out:
+    with open(directory / destination, "w") as out:
         out.write(txt.replace("IKISS_PARAMETERS", parameters))
-    return destination.name
+    return destination if into else manipulation_link(destination)
 
 
 def spaced(number):
@@ -370,7 +381,8 @@ nb = nbf.v4.new_notebook()
 #########################################################################
 # the kmers of every sample and the table they are merged into are the same step of the workflow:
 # they are two sections of the same page
-kmers_table_path = kmers_table.relative_to(Path(dir_jupyter).resolve().parent.parent)
+# relative to the directory holding the run, never to the depth of dir_jupyter
+kmers_table_path = kmers_table.relative_to(Path(book_dir).resolve().parents[2])
 
 texte = f"""\
 
@@ -426,9 +438,8 @@ classes["percentage"] = classes["percentage"].map(lambda part: "" if pd.isna(par
 reached = in_the_table(sharing, snakemake.params.mac)
 share = "" if pd.isna(reached["percentage"]) else f" ({reached['percentage']} %)"
 unknown = "" if len(pangenome) else f"""
-The kmers seen in a single sample are not counted: `MAC` is {snakemake.params.mac} and not 2, so
-they never reached the table and their number cannot be recovered. The percentages are shares of
-the kmers of the table.
+The kmers seen in a single sample are not counted: with `MAC` at {snakemake.params.mac} and not 2
+their number cannot be recovered, and the percentages are shares of the kmers of the table.
 """
 
 texte_sharing = f"""\
@@ -443,9 +454,9 @@ number of reads of each sample on the reads page.
 {markdown_table(classes)}
 
 {spaced(reached["kmers"])}{share} of them are carried by `{snakemake.params.mac}` samples or more
-(`PARAMS/KMERS_MODULE/MAC`): those are the kmers of the table, the ones every method of iKISS
-works on. The others were seen in fewer samples and never reached it. The soft-core starts at
-`{snakemake.params.soft_core}` of the samples (`PARAMS/KMERS_MODULE/SOFT_CORE`).
+(`PARAMS/KMERS_MODULE/MAC`) and reached the table, which is what every method of iKISS works on.
+The soft-core starts at `{snakemake.params.soft_core}` of the samples
+(`PARAMS/KMERS_MODULE/SOFT_CORE`).
 """
 
 code_sharing_plot = f"""\
@@ -486,7 +497,7 @@ drawn = jaccard[~jaccard["exact"]] if "exact" in jaccard.columns else jaccard.il
 estimated = f"""
 The index of {', '.join(str(group) for group in drawn["group"])} is estimated on
 {spaced(snakemake.params.jaccard_pairs)} pairs of kmers drawn at random: those groups hold more
-presence patterns than every pair of them can be counted.
+presence patterns than can be counted pair by pair.
 """ if len(drawn) else ""
 
 # a template filled with the paths of the run: the report shows one index per group of
@@ -515,31 +526,28 @@ shown["kmers used"] = shown["kmers used"].map(spaced)
 
 # the groups of SAMPLES_FILE are the ones the user declared; when sNMF ran, the clusters it finds
 # are the ones the kmers support, and its template computes the same index on them
-by_clusters = """
+snmf_link = manipulation_link("snmf_manipulation.qmd")
+by_clusters = f"""
 
-The groups above are the ones you declared. sNMF finds the ones the kmers support: the template
-[`snmf_manipulation.qmd`](snmf_manipulation.qmd) computes the same index on the clusters of the K
-of your choice, and on every K of the run, which says whether a cluster is a group of its own or a
-mixture of several.
+The groups above are the ones you declared; sNMF finds the ones the kmers support. The same index
+on its clusters, at every K, is in [`snmf_manipulation.qmd`]({snmf_link}).
 """ if "SNMF" in snakemake.params.workflow_steps else ""
 
 texte_jaccard = f"""\
 
 ## How alike the samples of a group are
 
-Inside a group, the mean Jaccard similarity between the presence patterns of pairs of kmers: a
-group whose samples carry the same kmers gives patterns that look alike and an index close to 1,
-a diverse group scatters them and the index drops. The groups are the ones of `SAMPLES_FILE`.
+Inside each group of `SAMPLES_FILE`, the mean Jaccard similarity between the presence patterns of
+pairs of kmers: samples carrying the same kmers give an index close to 1, a diverse group drops it.
 
 It is computed on the kmers of the bed files, those that vary between the samples, and the kmers
 no sample of the group carries are left out: they say what the group lacks, not how alike it is.
 {estimated}
 {markdown_table(shown)}
 
-iKISS wrote [`{jaccard_template}`]({jaccard_template}) next to this report, with the paths of your
-run already filled in. It computes all of this again **without running the workflow**: group the
-samples another way, keep the kmers the group does not carry, restrict the index to the outliers
-of a method, or compare the samples two by two and draw their tree.
+[`jaccard_manipulation.qmd`]({jaccard_template}) does all of this again without the workflow:
+another grouping, the kmers the group lacks kept, only the outliers of a method, or the samples
+two by two.
 {by_clusters}"""
 
 code_jaccard_plot = f"""\
@@ -671,7 +679,7 @@ best_k <- {snakemake.params.best_k}
 # to compute the jaccard similarity of the clusters, with the script of the rule kmers_stats
 scripts <- "{Path(snakemake.params.snmf_template).parent.parent}"
 bed_dir <- "{snakemake.params.bed_dir}"
-work_dir <- "{snakemake.params.book_dir_qmd}\""""
+work_dir <- "{manipulation_dir}\""""
     snmf_template = fill_template(snakemake.params.snmf_template, snmf_parameters, "snmf_manipulation.qmd")
 
     texte_plot_snmf = f"""\
@@ -684,11 +692,10 @@ segment drawn by iKISS (`PARAMS/SNMF/NB_PLOTS`).
 
 The plots are also in `{plots_snmf}`, next to the snmf projects.
 
-If you want to go further than these plots, iKISS wrote the quarto template
-[`{snmf_template}`]({snmf_template}) next to this report, with the paths of your run already filled
-in: it reloads the snmf object with the `load.snmfProject` LEA R function, so you can choose K and
-redraw the ancestry proportions of your populations from the variations found in the reads (k-mers).
-See the [LEA SNMF doc](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html).
+[`snmf_manipulation.qmd`]({snmf_template}) goes further: it reloads the project with
+`load.snmfProject`, draws every K one under the other with the same colour for the same ancestry,
+and computes the jaccard similarity of the clusters. See the
+[LEA SNMF doc](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html).
 
     """
 
@@ -859,7 +866,7 @@ if "LFMM" in snakemake.params.workflow_steps:
     # copied next to the qmd files: quarto does not follow resources outside REPORT/QMD
     phenotype_pca_html_path = phenotype_pca_html.name
     if phenotype_pca_html.is_file():
-        shutil.copy(phenotype_pca_html, Path(snakemake.params.book_dir_qmd) / phenotype_pca_html_path)
+        shutil.copy(phenotype_pca_html, Path(book_dir) / phenotype_pca_html_path)
     # selected,db, with mapping stats . LOGS/11.OUTLIERS_LFMM_POSITION/OUTLIERS_POSITION.e
     texte_lfmm = f"""\
 # LFMM 
@@ -1024,7 +1031,8 @@ contigs_by_chrom_files = {files_by_method(snakemake.params.contigs_by_chrom_by_m
 plot_chromosomes = {list(snakemake.params.plot_chromosomes)}
 # how many sequences iKISS draws at most when plot_chromosomes is empty
 max_contigs = {snakemake.params.max_contigs}"""
-    fill_template(snakemake.params.manhattan_template, manhattan_parameters, "manhattan.qmd")
+    fill_template(snakemake.params.manhattan_template, manhattan_parameters, "manhattan.qmd",
+                  into=book_dir)
     options.append("    - manhattan.qmd")
 
 #########################################################################
@@ -1202,15 +1210,15 @@ if "GENOME_OFFSET" in snakemake.params.workflow_steps:
     texte_offset = f"""\
 # Genome offset
 
-The genomic offset measures how far the samples are from the genotype/climate association they
-have today, once the climate has changed: it is computed with `genetic.offset` of [LEA](references.qmd#ref-lea), which follows a
-[quantitative theory of the genomic offset](references.qmd#ref-gain_quantitative_2023), on the kmers LFMM associated with the phenotype, with K = `{snakemake.params.genome_offset_k}`
-latent factors (`PARAMS/GENOME_OFFSET/K`).
+How far a sample is from the genotype/climate association it has today, once the climate has
+changed: a high offset is a sample whose local climate moves away from the one its genotype goes
+with. It is computed with `genetic.offset` of [LEA](references.qmd#ref-lea), which follows a
+[quantitative theory of the genomic offset](references.qmd#ref-gain_quantitative_2023), on the
+kmers LFMM associated with the phenotype, with K = `{snakemake.params.genome_offset_k}` latent
+factors (`PARAMS/GENOME_OFFSET/K`).
 
-The climatic space is the PCA of the reference climate; the past and the future climates of each
-model are projected into it, and the offset is computed between the reference and the future
-climate. A high offset is a sample whose local climate moves away from the one its genotype is
-associated with.
+The climatic space is the PCA of the reference climate, into which the past and the future are
+projected; the offset is computed between the reference and the future.
 
 {len(models)} climate scenario(s): {', '.join(f'`{model}`' for model in models)}.
 """
@@ -1233,7 +1241,7 @@ scripts <- "{Path(snakemake.params.genomeoffset_template).parent.parent}"
 offset_k <- {snakemake.params.genome_offset_k}
 pca_variance <- {snakemake.params.genome_offset_pca_variance}
 exclude_vars <- "{snakemake.params.genome_offset_exclude}"
-work_dir <- "{snakemake.params.book_dir_qmd}\""""
+work_dir <- "{manipulation_dir}\""""
     offset_template = fill_template(snakemake.params.genomeoffset_template, offset_parameters,
                                     "genomeoffset_manipulation.qmd")
 
@@ -1247,8 +1255,8 @@ offsets.head(20).style.format(thousands=" ", precision=4)
     texte_offset_models = f"""\
 ### The models compared
 
-Mean offset of every sample over the models, and the offset of each model. A sample high for every
-model is a robust result, one that stands out for a single model is not.
+The samples with the highest mean offset, model by model: one that is high for every model is a
+robust result, one that stands out for a single model is not.
 """
 
     code_offset_models = f"""\
@@ -1284,9 +1292,9 @@ offset of every sample and its map (the extent comes from the coordinates of the
 The files are in `{genome_offset_dir}`, with the climatic variables kept for the PCA and the
 samples left out of the offset.
 
-The rule wrote these figures; iKISS also wrote [`{offset_template}`]({offset_template}), which
-draws them again from the tables: the colours, the samples and the scenario are yours to change,
-and another K is one call to `genome_offset.R` away.
+The rule wrote these figures; [`genomeoffset_manipulation.qmd`]({offset_template}) draws them
+again from the tables, with the loadings of the climate PCA, and can recompute the offset with
+another K.
 """
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_offset))
@@ -1416,3 +1424,38 @@ txt = txt.replace("    OPTIONS", options)
 #writing in _quarto.yml conf to Book
 with open (new_quarto_yml, 'w') as out:
     out.write(txt)
+
+######### THE PAGES YOU RUN YOURSELF #############
+# one README for REPORT/MANIPULATION, listing the pages this run wrote there
+WHAT_THE_PAGES_DO = {
+    "jaccard_manipulation.qmd": "the jaccard similarity again, from the bed files: another "
+                                "grouping, the kmers a group lacks, the outliers of a method, "
+                                "or the samples two by two",
+    "snmf_manipulation.qmd": "the sNMF project reloaded: choose K, order and colour the samples, "
+                             "and the jaccard similarity of the clusters at every K",
+    "genomeoffset_manipulation.qmd": "the genomic offset drawn from the tables, the climate PCA "
+                                     "and its loadings, and the offset recomputed with another K",
+}
+written = [page for page in WHAT_THE_PAGES_DO if (manipulation_dir / page).exists()]
+if written:
+    pages = "\n".join(f"| `{page}` | {WHAT_THE_PAGES_DO[page]} |" for page in written)
+    with open(manipulation_dir / "README.md", "w") as out:
+        out.write(f"""# The pages you run yourself
+
+iKISS wrote them at the end of the run, with the paths of *your* data already in their first cell.
+They are yours: edit them, render them, keep them.
+
+| Page | What it does |
+|---|---|
+{pages}
+
+```bash
+quarto preview jaccard_manipulation.qmd   # edit and see the result as you type
+quarto render  jaccard_manipulation.qmd   # one html, cells executed
+ikiss run -c <your config> --cores 4 render_manipulation   # all of them at once
+```
+
+What a page writes (a figure, a tsv, an html) lands in this directory, never among the sources of
+the report, which are in `../BOOK/`. `manhattan.qmd` is the exception: it is a page of the report
+as well, so it lives in `../BOOK/` and `quarto render` there rebuilds the whole book.
+""")

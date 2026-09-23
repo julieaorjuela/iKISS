@@ -50,5 +50,5 @@ many genes were hit and how many reach the filter, and draws:
 * the genes and the kmers by sequence of the reference, when the reference has more than one
   (a reference in one piece, like the one of the data test, skips that plot).
 
-The table of the 20 genes closes the section. The page is a quarto document of ``REPORT/QMD``: to
+The table of the 20 genes closes the section. The page is a quarto document of ``REPORT/BOOK``: to
 see more genes, change ``nlargest(20, 'counts')`` in its code and render it again.

@@ -1,20 +1,16 @@
 ---
 title: "iKISS — the genomic offset, plot by plot"
 format: html
-execute:
-  # safety net: nothing is run when this file is rendered with the iKISS report. Remove these two
-  # lines (or run the cells one by one in RStudio / VS Code) once you have set the parameters.
-  eval: false
 ---
 
-The genome offset page of the report **shows** the figures the `genome_offset` rule wrote. This
-file **draws** them: every plot below is made here, from the tsv of `18.GENOME_OFFSET` and from
-your climate files, so you can change the colours, the samples kept, the scenario compared, the
-map — and export what you need.
+The genome offset page of the report **shows** the figures the `genome_offset` rule wrote; this one
+**draws** them, from the tsv of `18.GENOME_OFFSET` and your climate files, so the colours, the
+samples and the scenario are yours to change. The paths are already in the first cell.
 
-Nothing is recomputed unless you ask for it: the offsets are read from the files of the run. The
-last section calls `genome_offset.R` again, which is the only way to change $K$ or the climatic
-variables.
+The offsets are read, not recomputed: only the last section calls `genome_offset.R` again, which is
+the only way to change $K$ or the climatic variables.
+
+`quarto preview genomeoffset_manipulation.qmd` to edit it and see the result as you type.
 
 ## Parameters filled by iKISS
 
@@ -32,9 +28,8 @@ library(ggplot2)
 
 ## The scenarios side by side
 
-`genome_offset_all_models.tsv` holds one line per sample and one column per scenario, with their
-mean: a sample high for every scenario is a robust result, one that stands out for a single
-scenario is not.
+One line per sample, one column per scenario: a sample high for every scenario is a robust result,
+one that stands out for a single scenario is not.
 
 ```{r}
 #| label: all-models
@@ -96,9 +91,8 @@ ggplot(offset, aes(x = reorder(accession, offset), y = offset)) +
 
 ## The map
 
-The coordinates come from the reference climate file (`lon`/`lat`, whatever their case). The
-countries are drawn when `rnaturalearth` is installed; without it the points are drawn alone, which
-is enough to read the gradient.
+The coordinates come from the reference climate file (`lon`/`lat`, whatever their case), the
+countries from `rnaturalearth` when it is installed.
 
 ```{r}
 #| label: climate-files
@@ -161,9 +155,9 @@ Add `geom_text(aes(label = accession), size = 2.5, nudge_y = 0.4)` to name the p
 
 ## The climatic space
 
-The offset is not computed on the climatic variables but on the principal components of the
+The offset is computed not on the climatic variables but on the principal components of the
 **reference** climate, into which the past and the future are projected. The PCA is redone here
-exactly as `genome_offset.R` does it, so the plots say what the offset was computed from.
+exactly as `genome_offset.R` does it.
 
 ```{r}
 #| label: climate-pca
@@ -234,13 +228,10 @@ ggplot(climates, aes(x = PC1, y = PC2, colour = climate)) +
     theme(legend.position = "bottom")
 ```
 
-Which variable makes the climatic space: the arrows are the loadings of the first two components,
-so a sample far along an arrow is a sample the variable is high for. The report has no such plot,
-and it is what names the axes of the one above.
-
-A climate file holds tens of variables, and as many arrows would hide the plot: only the
-`max_arrows` longest ones are drawn and named — the ones that make the two components — the others
-staying as grey segments. Raise `max_arrows` to see more of them.
+The arrows are the loadings of the first two components: a sample far along an arrow is a sample
+the variable is high for. It is what names the axes above, and the report has no such plot. A
+climate file holds tens of variables, so only the `max_arrows` longest are drawn and named, the
+others staying grey.
 
 ```{r}
 #| label: loadings
@@ -275,9 +266,9 @@ ggplot() +
 
 ## Computing the offset again, with your own settings
 
-`genetic.offset` is what costs time here, so the run computed it once, with the $K$ and the
-variables of the configuration. To change them, call the script of the rule again: it writes a
-whole directory of results, which the cells above read if you point `offset_dir` at it.
+The run computed the offset once, with the $K$ and the variables of the configuration. To change
+them, call the script of the rule again: it writes a whole directory of results, which the cells
+above read if you point `offset_dir` at it.
 
 ```{r}
 #| label: recompute

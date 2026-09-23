@@ -190,15 +190,18 @@ This is a overwiew of iKISS output directory:
       ├── reference.fasta.pac
       └── reference.fasta.sa
       REPORT
-      ├── ikiss_report_qmd.html          # link to QMD/ikiss_report/index.html
-      ├── *.ipynb                        # the pages of the report, before quarto
-      └── QMD
-          ├── manhattan.qmd                   # the manhattan page, to render again
-          ├── snmf_manipulation.qmd           # template to go further with snmf
-          ├── jaccard_manipulation.qmd        # template to compute the jaccard again
-          ├── genomeoffset_manipulation.qmd   # template to draw the offset plots again
-          ├── plots/                      # the plots shown in the report
-          └── ikiss_report
+      ├── ikiss_report.html              # link to BOOK/ikiss_report/index.html
+      ├── BOOK                           # the quarto project of the report
+      │   ├── *.qmd                      # one page per module, plus manhattan.qmd
+      │   ├── plots/                     # the plots shown in the report
+      │   └── ikiss_report/              # the report itself, rendered
+      ├── MANIPULATION                   # the pages you run yourself
+      │   ├── README.md                  # what each one does
+      │   ├── jaccard_manipulation.qmd   # the jaccard again, another way
+      │   ├── snmf_manipulation.qmd      # go further with snmf
+      │   └── genomeoffset_manipulation.qmd   # draw the offset plots again
+      ├── IPYNB                          # the pages of the report, before quarto
+      └── LOGS
               └── index.html             # the report
       BENCHMARK
       ├── <rule>/                        # one benchmark file per job of that rule
@@ -230,17 +233,17 @@ This is a overwiew of iKISS output directory:
 The report
 ----------
 
-``REPORT/QMD/ikiss_report/index.html`` is the report of the run: the reads (with their statistics
+``REPORT/ikiss_report.html`` is the report of the run: the reads (with their statistics
 and a quality control, the bases over Q20 and Q30 and the GC content of every fastq file), the
 kmers (with their plots, how they are shared between the samples and how alike each group is),
 one page per activated module, the manhattan plots of the outliers (and of the
 contigs) mapped on the reference, the resources every rule needed, the workflow graph and the
 versions of the tools. In the pages of
 PCADAPT, LFMM and SNMF, the plots are grouped in one section per kmer segment, so the menu on the
-right says which segment is shown. It is a `quarto <https://quarto.org/>`_ book, and its source
-stays next to it in ``REPORT/QMD``, so any page can be edited and rendered again with
-``quarto render``: change the chromosomes of a manhattan plot, the K of the snmf barplots or the
-colours of a figure without running the workflow a second time.
+right says which segment is shown. It is a `quarto <https://quarto.org/>`_ book whose source stays
+in ``REPORT/BOOK``, so any page can be edited and rendered again with ``quarto render``: change
+the chromosomes of a manhattan plot or the colours of a figure without running the workflow a
+second time.
 
 Time and memory of every step
 -----------------------------
@@ -275,10 +278,15 @@ running the workflow again:
 
 .. note::
 
-    ``manhattan.qmd``, ``snmf_manipulation.qmd``, ``jaccard_manipulation.qmd`` and
-    ``genomeoffset_manipulation.qmd`` come from the templates of
-    ``ikiss/snakemake_scripts/report_template/`` (the ``*_template.qmd`` files): iKISS replaces
-    their single ``IKISS_PARAMETERS`` line with the paths of *your* run, the rest is yours to edit.
-    The three ``*_manipulation.qmd`` carry ``eval: false`` in their header, so nothing of yours is
-    run while the report is rendered: remove those two lines, or run the cells one by one, once
-    the parameters suit you.
+    The three pages of ``REPORT/MANIPULATION`` and ``BOOK/manhattan.qmd`` come from the templates
+    of ``ikiss/snakemake_scripts/report_template/`` (the ``*_template.qmd`` files): iKISS replaces
+    their single ``IKISS_PARAMETERS`` line with the paths of *your* run, the rest is yours to
+    edit. ``quarto preview <page>.qmd`` renders one as you type, and
+
+    .. code-block:: bash
+
+       ikiss run -c <your config> --cores 4 render_manipulation
+
+    renders them all, cells executed, next to their qmd. Nothing of the report depends on that
+    rule, so it is only run when you ask for it by name. ``manhattan.qmd`` is the exception: it is
+    a page of the report as well, so it stays in ``BOOK/``.

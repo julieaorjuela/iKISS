@@ -95,7 +95,7 @@ result, one that stands out for a single model is not.
 .. note::
 
     That page of the report **shows** the figures the rule wrote. iKISS also writes
-    ``REPORT/QMD/genomeoffset_manipulation.qmd``, with the paths of your run already filled in,
+    ``REPORT/MANIPULATION/genomeoffset_manipulation.qmd``, with the paths of your run already filled in,
     which **draws** them: the scenarios compared, one scenario ranked, the map, the PCA of the
     climate and the loadings that say which variable makes its axes — so the colours, the samples
     kept and the scenario shown are yours to change. Its last cell calls ``genome_offset.R``

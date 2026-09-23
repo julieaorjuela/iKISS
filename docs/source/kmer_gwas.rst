@@ -108,12 +108,12 @@ A group with a single sample is skipped: there is no pair of samples to compare,
 samples are all in the same group gets a single number, which describes the whole set.
 
 The groups of **SAMPLES_FILE** are the ones *you* declared. When **SNMF** is activated, the
-clusters sNMF finds are the ones the kmers support: ``REPORT/QMD/snmf_manipulation.qmd`` assigns
+clusters sNMF finds are the ones the kmers support: ``REPORT/MANIPULATION/snmf_manipulation.qmd`` assigns
 every sample to the ancestry that dominates it and computes the same index on those clusters, at
 the K of your choice and at every K of the run. It calls ``kmers_jaccard.py`` itself, so the
 numbers are comparable with the ones of the report.
 
-iKISS writes ``REPORT/QMD/jaccard_manipulation.qmd`` next to the report, with the paths of the run
+iKISS writes ``REPORT/MANIPULATION/jaccard_manipulation.qmd`` next to the report, with the paths of the run
 already filled in, to compute all of this again **without running the workflow**: the
 presence/absence of every kmer is in the bed files and reading them takes a second. It groups the
 samples another way, keeps the kmers the group does not carry (which is what the index of a matrix
