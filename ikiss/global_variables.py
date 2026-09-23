@@ -28,6 +28,11 @@ MAX_GENES_REPORT = 20
 # rules that took the most time, and the MAX_RULES_REPORT that needed the most memory
 MAX_RULES_REPORT = 25
 
+# a pairplot draws one panel per pair of variables of the phenotype file: past a few variables it
+# is unreadable, and with a climatic file (the bioclim variables) it is slow enough to time the
+# notebook out. Over MAX_PAIRPLOT_VARIABLES, only the correlation heatmap is drawn
+MAX_PAIRPLOT_VARIABLES = 8
+
 # kmers_jaccard.py compares the presence patterns of the kmers two by two. With n samples in a
 # group there are at most 2^n patterns, so they are all compared as long as there are no more
 # than JACCARD_PATTERN_LIMIT of them; over that, JACCARD_PAIRS pairs are drawn with RANDOM_SEED

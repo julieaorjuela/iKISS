@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 from ikiss import IKISS, dico_tool
-from ikiss.global_variables import RANDOM_SEED, MAX_CONTIGS_REPORT, MAX_GENES_REPORT, MAX_RULES_REPORT, JACCARD_PATTERN_LIMIT, JACCARD_PAIRS
+from ikiss.global_variables import RANDOM_SEED, MAX_CONTIGS_REPORT, MAX_GENES_REPORT, MAX_RULES_REPORT, JACCARD_PATTERN_LIMIT, JACCARD_PAIRS, MAX_PAIRPLOT_VARIABLES
 import click
 
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
@@ -1342,6 +1342,7 @@ rule get_pca_from_phenotype:
         # the sex is not a phenotype to reduce: it stays out of the PCA and is added back next to
         # the components, so LFMM tests it and SEX_DETECTION can read its pvalues
         exclude_column = f"-e {config['PARAMS']['SEX_DETECTION']['COLUMN']}" if 'SEX_DETECTION' in ikiss_obj.tools_activated else "",
+        max_pairplot = MAX_PAIRPLOT_VARIABLES,
     log:
         output = f"{output_dir}LOGS/6.LFMM_PHENO/PCA_FROM_PHENOTYPE_LFMM.o",
         error = f"{output_dir}LOGS/6.LFMM_PHENO/PCA_FROM_PHENOTYPE_LFMM.e",
@@ -1367,7 +1368,7 @@ rule get_pca_from_phenotype:
         """
         # the three commands are redirected together: the script only writes the notebook, what
         # fails is its execution, and its traceback used to go to the job output instead of the log
-        (python3 {ikiss_obj.snakemake_scripts}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} {params.exclude_column}
+        (python3 {ikiss_obj.snakemake_scripts}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} {params.exclude_column} --max-pairplot {params.max_pairplot}
         jupyter nbconvert --execute --inplace {params.jupyter} --ExecutePreprocessor.timeout=6000
         jupyter nbconvert --execute {params.jupyter} --no-input --ExecutePreprocessor.timeout=6000 --to=html
         ) 1>{log.output} 2>{log.error}

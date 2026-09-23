@@ -11,6 +11,7 @@ parser.add_argument("-v", "--verbose", help="increase output verbosity", action=
 parser.add_argument("-p", "--phenotype_file", help="phenotype file with variables continuos", type=str)
 parser.add_argument("-o", "--output_file", help="output file", type=str)
 parser.add_argument("-e", "--exclude_column", help="column kept out of the PCA and added back next to the PCs (the sex column of SEX_DETECTION)", type=str, default="")
+parser.add_argument("--max-pairplot", help="most variables a pairplot is drawn for: it holds one panel per pair of variables, so a climatic phenotype file would make hundreds of them", type=int, default=8)
 
 args = parser.parse_args()
 exclude = [args.exclude_column] if args.exclude_column else []
@@ -98,7 +99,9 @@ else:
     font2 = fm.FontProperties(size=24)
     fig1 = plt.figure(figsize=(24, 24))
     plt.title('Correlation Pearson des variables', y=1.05, size=18)
-    sns.heatmap(numbers[variables].corr(), linewidths=0.3, vmax=1.0, square=True, cmap='coolwarm', linecolor='white', annot=True)"""
+    # the value in every cell is unreadable past a score of variables, and there can be many
+    sns.heatmap(numbers[variables].corr(), linewidths=0.3, vmax=1.0, square=True, cmap='coolwarm',
+                linecolor='white', annot=len(variables) <= 20)"""
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
@@ -107,10 +110,16 @@ texte = f"""\
 
 pairplot"""
 code = f"""\
-if numbers.shape[1] == 0:
+# one panel per pair of variables: {args.max_pairplot} variables already make
+# {args.max_pairplot * args.max_pairplot} of them, and a climatic phenotype file would make
+# hundreds, unreadable and slow enough to time the notebook out. The heatmap above says the same
+if not variables:
     print("no numeric column to plot")
+elif len(variables) > {args.max_pairplot}:
+    print(f"{{len(variables)}} variables is too many for a pairplot ({args.max_pairplot} at most): "
+          "the correlation heatmap above covers them")
 else:
-    fig2 = sns.pairplot(data=numbers)
+    fig2 = sns.pairplot(data=numbers[variables])
     plt.style.use('ggplot') """
 
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))

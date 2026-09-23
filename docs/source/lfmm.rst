@@ -53,6 +53,15 @@ LFMM is used by iKISS for testing correlations between kmers and environmental d
     SEX_DETECTION still gets the pvalues of the sex column. iKISS stops at the start of the run
     when the two are incompatible.
 
+.. note::
+
+    The notebook of the phenotype PCA (``6.LFMM_PHENO/PCA_from_phenotype.html``) draws a pairplot
+    of the variables only when there are at most **8** of them: it holds one panel per *pair* of
+    variables, so a climatic file of nineteen bioclim variables would make more than three hundred
+    panels, unreadable, and slow enough to stop the notebook on the timeout of
+    ``jupyter nbconvert``. Over that, the notebook says so and the correlation heatmap just above
+    covers the same ground. Run ``pca_from_phenotype.py --max-pairplot`` by hand to force it.
+
 
 Here, a example of a phenotype file with climate variables
 
