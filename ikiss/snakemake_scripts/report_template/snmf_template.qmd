@@ -58,28 +58,91 @@ supported by the data.
 plot(snmf_kmers, pch = 16, cex = 1.2, col = "blue")
 ```
 
+## The same colour for the same ancestry, from one K to the next
+
+sNMF numbers the ancestries of every $K$ in its own order, so the ancestry that is yellow at
+$K = 3$ can come out as the second column at $K = 4$ and change colour: the barplots of two $K$
+then cannot be read together. `align_ancestries` compares the ancestries of each $K$ with the ones
+of the $K$ before it — the correlation of the proportions over the samples — and gives the most
+alike pair the **same colour**. An ancestry that $K$ adds takes a colour no other one uses, so the
+new one is the one that stands out when $K$ grows.
+
+```{r}
+#| label: align-ancestries
+k_values <- sort(unique(c(seq(k_min, k_max), best_k)))
+# one colour per ancestry, enough of them for the largest K
+ancestry_colours <- viridis(max(k_values), end = .9)
+
+best_run_of <- function(k) which.min(cross.entropy(snmf_kmers, K = k))
+
+align_ancestries <- function(k_values) {
+    proportions <- list()
+    colours <- list()
+    previous <- NULL
+    for (k in k_values) {
+        # best run of this K, the one with the lowest cross-entropy
+        q <- Q(snmf_kmers, K = k, run = best_run_of(k))
+        if (is.null(previous)) {
+            assigned <- seq_len(k)
+        } else {
+            # how alike every ancestry of this K is to every ancestry of the K before it
+            similarity <- suppressWarnings(cor(q, previous$q))
+            similarity[is.na(similarity)] <- -1
+            assigned <- rep(NA_integer_, k)
+            # the most alike pair first: that ancestry keeps the colour it had, and neither of the
+            # two is matched a second time
+            for (cell in order(similarity, decreasing = TRUE)) {
+                new_one <- (cell - 1) %% nrow(similarity) + 1
+                old_one <- (cell - 1) %/% nrow(similarity) + 1
+                if (is.na(assigned[new_one]) && !previous$colours[old_one] %in% assigned) {
+                    assigned[new_one] <- previous$colours[old_one]
+                }
+            }
+            # the ancestries this K adds take the colours nothing uses yet
+            free <- setdiff(seq_along(ancestry_colours), assigned)
+            assigned[is.na(assigned)] <- head(free, sum(is.na(assigned)))
+        }
+        previous <- list(q = q, colours = assigned)
+        proportions[[as.character(k)]] <- q
+        colours[[as.character(k)]] <- assigned
+    }
+    list(proportions = proportions, colours = colours)
+}
+
+aligned <- align_ancestries(k_values)
+# the colour every ancestry of every K was given
+aligned$colours
+```
+
+The samples are ordered once, and every $K$ keeps that order: a sample stays in the same column of
+every barplot, which is what makes them comparable. Here they are ordered by their declared group,
+then by the ancestry that dominates them at `best_k` — change the two `order` keys to sort them
+your way.
+
+```{r}
+#| label: sample-order
+dominant_at_best <- max.col(aligned$proportions[[as.character(best_k)]])
+sample_order <- samples$accession_id[order(samples$group, dominant_at_best)]
+```
+
 ## Ancestry proportions for one K
 
 ```{r}
 #| label: barplot-function
 ancestry_barplot <- function(k) {
-    # best run of this K, the one with the lowest cross-entropy
-    best_run <- which.min(cross.entropy(snmf_kmers, K = k))
-    proportions <- as.data.frame(Q(snmf_kmers, K = k, run = best_run))
+    proportions <- as.data.frame(aligned$proportions[[as.character(k)]])
     # the rows of the Q matrix are in the order of the .fam file, which is the order of samples_file
-    proportions$Label <- samples$accession_id
-    proportions$prior <- factor(samples$group)
+    proportions$Label <- factor(samples$accession_id, levels = sample_order)
 
+    colours <- ancestry_colours[aligned$colours[[as.character(k)]]]
+    names(colours) <- paste0("V", seq_len(k))
     proportions <- pivot_longer(proportions, cols = paste0("V", seq_len(k)),
                                names_to = "ancestry", values_to = "proportion")
-    # order the samples by their group, then by their main ancestry
-    proportions$Label <- factor(proportions$Label,
-                                levels = unique(proportions$Label[order(proportions$prior)]))
 
     ggplot(proportions) +
         geom_col(aes(x = Label, y = proportion, fill = ancestry),
                  position = position_stack(), width = 0.95, linewidth = 0) +
-        scale_fill_viridis_d(end = .9) +
+        scale_fill_manual(values = colours, guide = "none") +
         scale_x_discrete(expand = c(0, 0)) +
         scale_y_continuous(expand = c(0, 0)) +
         xlab("") +
@@ -87,10 +150,7 @@ ancestry_barplot <- function(k) {
         theme_minimal() +
         theme(axis.text.x = element_text(angle = 90, size = 5, hjust = 1),
               axis.text.y = element_text(size = 5),
-              axis.title.y = element_text(size = 8),
-              legend.text = element_text(size = 8),
-              legend.title = element_text(size = 8),
-              legend.key.size = unit(3, "mm"))
+              axis.title.y = element_text(size = 8))
 }
 ```
 
@@ -99,16 +159,19 @@ ancestry_barplot <- function(k) {
 ancestry_barplot(best_k)
 ```
 
-## Ancestry proportions for the other K
+## Every K of the run, one under the other
 
-The plot above is the K of `PARAMS/SNMF/BEST_K`; here are the other values of K the run computed,
-to compare them with it.
+The barplots of `k_min` to `k_max` stacked, in the same sample order and with the aligned colours:
+read them from top to bottom to see which group splits when one more ancestry is allowed. The
+sample names are only on the last one, where they are readable.
 
 ```{r}
 #| label: barplot-all-k
-#| fig-height: 10
-other_k <- setdiff(seq(k_min, k_max), best_k)
-figures <- lapply(other_k, ancestry_barplot)
+#| fig-height: 9
+figures <- lapply(k_values, ancestry_barplot)
+# the names on the bottom plot only, the others keep the space for the bars
+figures[-length(figures)] <- lapply(figures[-length(figures)],
+                                   function(figure) figure + theme(axis.text.x = element_blank()))
 do.call(grid.arrange, c(figures, ncol = 1))
 ```
 
@@ -116,6 +179,8 @@ do.call(grid.arrange, c(figures, ncol = 1))
 #| label: save
 #| eval: false
 ggsave("snmf_ancestry.pdf", ancestry_barplot(best_k), width = 40, height = 10, units = "cm")
+ggsave("snmf_ancestry_all_k.pdf", arrangeGrob(grobs = figures, ncol = 1),
+       width = 40, height = 6 * length(figures), units = "cm", limitsize = FALSE)
 ```
 
 ## How alike the samples of a cluster are
@@ -129,10 +194,9 @@ of the `kmers_stats` rule, so the numbers are comparable with the ones of the re
 ```{r}
 #| label: jaccard-function
 jaccard_of_clusters <- function(k) {
-    best_run <- which.min(cross.entropy(snmf_kmers, K = k))
-    proportions <- Q(snmf_kmers, K = k, run = best_run)
     # every sample goes to the ancestry that dominates it. The rows of Q are in the order of
     # samples_file, which is the order of the .fam kmers_jaccard.py reads
+    proportions <- aligned$proportions[[as.character(k)]]
     clusters <- data.frame(accession_id = samples$accession_id,
                            group = paste0("K", k, "_", max.col(proportions)))
     clusters_file <- file.path(work_dir, paste0("snmf_clusters_K", k, ".tsv"))
@@ -144,6 +208,8 @@ jaccard_of_clusters <- function(k) {
     if (status != 0) stop("kmers_jaccard.py failed, see the message above")
     result <- read.csv(result_file, sep = "\t")
     result$K <- k
+    # the ancestry the cluster comes from, so the bars keep the colour of the barplots above
+    result$ancestry <- as.integer(sub(paste0("^K", k, "_"), "", result$group))
     result
 }
 ```
@@ -159,19 +225,23 @@ says so.
 
 ## The same, for every K
 
+Each bar is a cluster, coloured like its ancestry in the barplots above, so a cluster can be
+followed from one $K$ to the next.
+
 ```{r}
 #| label: jaccard-all-k
-all_k <- do.call(rbind, lapply(seq(k_min, k_max), jaccard_of_clusters))
+all_k <- do.call(rbind, lapply(k_values, jaccard_of_clusters))
+all_k$colour <- ancestry_colours[mapply(function(k, ancestry) aligned$colours[[as.character(k)]][ancestry],
+                                        all_k$K, all_k$ancestry)]
 
-ggplot(all_k, aes(x = factor(group), y = jaccard_similarity, fill = factor(K))) +
+ggplot(all_k, aes(x = factor(ancestry), y = jaccard_similarity, fill = colour)) +
     geom_col(width = 0.8) +
-    facet_wrap(~ K, scales = "free_x", nrow = 1) +
-    scale_fill_viridis_d(end = .9, guide = "none") +
-    xlab("cluster") +
+    facet_wrap(~ K, scales = "free_x", nrow = 1, labeller = label_both) +
+    scale_fill_identity() +
+    xlab("ancestry the cluster comes from") +
     ylab("mean jaccard similarity") +
     theme_minimal() +
-    theme(axis.text.x = element_text(angle = 90, size = 6, hjust = 1),
-          axis.text.y = element_text(size = 6),
+    theme(axis.text = element_text(size = 6),
           axis.title = element_text(size = 8))
 ```
 

@@ -193,9 +193,10 @@ This is a overwiew of iKISS output directory:
       ├── ikiss_report_qmd.html          # link to QMD/ikiss_report/index.html
       ├── *.ipynb                        # the pages of the report, before quarto
       └── QMD
-          ├── manhattan.qmd              # the manhattan page, to render again
-          ├── snmf_manipulation.qmd      # template to go further with snmf
-          ├── jaccard_manipulation.qmd   # template to compute the jaccard again
+          ├── manhattan.qmd                   # the manhattan page, to render again
+          ├── snmf_manipulation.qmd           # template to go further with snmf
+          ├── jaccard_manipulation.qmd        # template to compute the jaccard again
+          ├── genomeoffset_manipulation.qmd   # template to draw the offset plots again
           ├── plots/                      # the plots shown in the report
           └── ikiss_report
               └── index.html             # the report
@@ -274,6 +275,10 @@ running the workflow again:
 
 .. note::
 
-    ``ikiss/notebooks/examples/`` holds the pages of a datatest run that are worth opening again
-    (manhattan, snmf, pcadapt, lfmm, sex detection and genome offset). They show what you can
-    change in them before you have a run of your own.
+    ``manhattan.qmd``, ``snmf_manipulation.qmd``, ``jaccard_manipulation.qmd`` and
+    ``genomeoffset_manipulation.qmd`` come from the templates of
+    ``ikiss/snakemake_scripts/report_template/`` (the ``*_template.qmd`` files): iKISS replaces
+    their single ``IKISS_PARAMETERS`` line with the paths of *your* run, the rest is yours to edit.
+    The three ``*_manipulation.qmd`` carry ``eval: false`` in their header, so nothing of yours is
+    run while the report is rendered: remove those two lines, or run the cells one by one, once
+    the parameters suit you.

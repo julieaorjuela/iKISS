@@ -1,0 +1,315 @@
+---
+title: "iKISS — the genomic offset, plot by plot"
+format: html
+execute:
+  # safety net: nothing is run when this file is rendered with the iKISS report. Remove these two
+  # lines (or run the cells one by one in RStudio / VS Code) once you have set the parameters.
+  eval: false
+---
+
+The genome offset page of the report **shows** the figures the `genome_offset` rule wrote. This
+file **draws** them: every plot below is made here, from the tsv of `18.GENOME_OFFSET` and from
+your climate files, so you can change the colours, the samples kept, the scenario compared, the
+map — and export what you need.
+
+Nothing is recomputed unless you ask for it: the offsets are read from the files of the run. The
+last section calls `genome_offset.R` again, which is the only way to change $K$ or the climatic
+variables.
+
+## Parameters filled by iKISS
+
+```{r}
+#| label: parameters
+IKISS_PARAMETERS
+```
+
+## Libraries
+
+```{r}
+#| label: libraries
+library(ggplot2)
+```
+
+## The scenarios side by side
+
+`genome_offset_all_models.tsv` holds one line per sample and one column per scenario, with their
+mean: a sample high for every scenario is a robust result, one that stands out for a single
+scenario is not.
+
+```{r}
+#| label: all-models
+# check.names = FALSE: a scenario named INM-CM4-8_ssp585 keeps its name, R would make it INM.CM4.8
+offsets <- read.csv(all_models_file, sep = "\t", check.names = FALSE)
+models <- names(offset_dirs)
+head(offsets)
+```
+
+```{r}
+#| label: all-models-plot
+#| fig-width: 10
+#| fig-height: 4
+# the samples with the highest mean offset first, at most 30 of them to stay readable
+top <- head(offsets[order(-offsets$mean_offset), ], 30)
+long <- reshape(top[, c("accession", models)], direction = "long", idvar = "accession",
+                varying = models, v.names = "offset", timevar = "model", times = models)
+long$accession <- factor(long$accession, levels = top$accession)
+
+ggplot(long, aes(x = accession, y = offset, fill = model)) +
+    geom_col(position = position_dodge(width = 0.8), width = 0.75) +
+    scale_fill_viridis_d(end = .9) +
+    labs(x = NULL, y = "genomic offset", fill = "scenario") +
+    theme_minimal() +
+    theme(axis.text.x = element_text(angle = 90, size = 6, hjust = 1, vjust = 0.5),
+          legend.position = "bottom")
+```
+
+Two scenarios that rank the samples the same way say the same thing about them, whatever the
+absolute values: that is what the correlation below measures.
+
+```{r}
+#| label: models-correlation
+round(cor(offsets[, models], method = "spearman"), 3)
+```
+
+## One scenario
+
+```{r}
+#| label: one-model
+model <- models[1]
+offset_dir <- offset_dirs[[model]]
+offset <- read.csv(file.path(offset_dir, "genome_offset.tsv"), sep = "\t")
+# the samples left out of the offset (no genotype, or no climate), and the climatic variables kept
+read.csv(file.path(offset_dir, "accessions_removed.tsv"), sep = "\t")
+```
+
+```{r}
+#| label: one-model-plot
+#| fig-height: 5
+ggplot(offset, aes(x = reorder(accession, offset), y = offset)) +
+    geom_col(fill = "#1f4e79") +
+    coord_flip() +
+    labs(title = paste("genomic offset -", model), x = NULL, y = "genomic offset") +
+    theme_minimal() +
+    theme(plot.title = element_text(hjust = 0.5, face = "bold"),
+          axis.text.y = element_text(size = if (nrow(offset) > 50) 4 else 8))
+```
+
+## The map
+
+The coordinates come from the reference climate file (`lon`/`lat`, whatever their case). The
+countries are drawn when `rnaturalearth` is installed; without it the points are drawn alone, which
+is enough to read the gradient.
+
+```{r}
+#| label: climate-files
+# the climate files are read the way genome_offset.R reads them: one line per accession, the
+# accession as the row name
+read_climate <- function(path) {
+    climate <- read.csv(path, header = TRUE, check.names = FALSE)
+    if (!"accession" %in% names(climate)) stop(paste(path, "has no accession column"))
+    climate$accession <- as.character(climate$accession)
+    rownames(climate) <- climate$accession
+    climate
+}
+
+clim_reference <- read_climate(climate_files[[model]]$reference)
+clim_past <- read_climate(climate_files[[model]]$past)
+clim_future <- read_climate(climate_files[[model]]$future)
+cat(nrow(clim_reference), "accessions,", ncol(clim_reference), "columns in the reference climate\n")
+head(names(clim_reference), 12)
+```
+
+```{r}
+#| label: map
+#| fig-height: 5
+column_named <- function(climate, accepted) {
+    found <- which(tolower(names(climate)) %in% accepted)
+    if (length(found) == 0) NULL else names(climate)[found[1]]
+}
+longitude <- column_named(clim_reference, c("lon", "long", "longitude"))
+latitude <- column_named(clim_reference, c("lat", "latitude"))
+
+if (is.null(longitude) || is.null(latitude)) {
+    message("no coordinates in the reference climate, no map")
+} else {
+    places <- data.frame(accession = offset$accession,
+                         longitude = as.numeric(clim_reference[offset$accession, longitude]),
+                         latitude = as.numeric(clim_reference[offset$accession, latitude]),
+                         offset = offset$offset)
+    places <- places[complete.cases(places), ]
+    # a margin around the sampled area, so no point sits on the frame
+    margin <- 2
+    limits_x <- range(places$longitude) + c(-margin, margin)
+    limits_y <- range(places$latitude) + c(-margin, margin)
+
+    countries <- tryCatch(rnaturalearth::ne_countries(scale = "medium", returnclass = "sf"),
+                          error = function(e) NULL)
+    figure <- ggplot()
+    if (!is.null(countries)) figure <- figure + geom_sf(data = countries, fill = "gray95", colour = "black")
+    figure <- figure +
+        geom_point(data = places, aes(x = longitude, y = latitude, colour = offset), size = 2.5) +
+        scale_colour_viridis_c(option = "plasma", name = "genomic offset") +
+        labs(title = paste("genomic offset -", model), x = "longitude", y = "latitude") +
+        theme_minimal()
+    if (is.null(countries)) figure + coord_cartesian(xlim = limits_x, ylim = limits_y)
+    else figure + coord_sf(xlim = limits_x, ylim = limits_y)
+}
+```
+
+Add `geom_text(aes(label = accession), size = 2.5, nudge_y = 0.4)` to name the points, or
+`facet_wrap(~ model)` on a table holding every scenario to put the maps side by side.
+
+## The climatic space
+
+The offset is not computed on the climatic variables but on the principal components of the
+**reference** climate, into which the past and the future are projected. The PCA is redone here
+exactly as `genome_offset.R` does it, so the plots say what the offset was computed from.
+
+```{r}
+#| label: climate-pca
+# never climatic variables: the identifiers, the coordinates and the name of the model
+always_excluded <- c("accession", "models", "model", "lat", "lon", "long", "latitude", "longitude",
+                     "X", "x", "")
+excluded <- trimws(unlist(strsplit(exclude_vars, ",")))
+common <- Reduce(intersect, list(names(clim_reference), names(clim_past), names(clim_future)))
+candidates <- setdiff(common, c(always_excluded, excluded[excluded != ""]))
+
+as_numbers <- function(climate) {
+    values <- climate[, candidates, drop = FALSE]
+    values[] <- lapply(values, function(column) suppressWarnings(as.numeric(as.character(column))))
+    values
+}
+reference_vars <- as_numbers(clim_reference)
+# a variable of the PCA needs at least two values and some variation in the reference climate
+usable <- vapply(reference_vars, function(column) {
+    values <- column[is.finite(column)]
+    length(values) >= 2 && is.finite(sd(values)) && sd(values) > 0
+}, logical(1))
+candidates <- candidates[usable]
+reference_vars <- reference_vars[, usable, drop = FALSE]
+
+pca_climate <- prcomp(reference_vars[complete.cases(reference_vars), , drop = FALSE],
+                      center = TRUE, scale. = TRUE)
+variance <- 100 * pca_climate$sdev^2 / sum(pca_climate$sdev^2)
+n_pc <- which(cumsum(variance) >= pca_variance)[1]
+cat(length(candidates), "variables,", n_pc, "components keep", pca_variance, "% of the variance\n")
+head(candidates, 12)
+```
+
+```{r}
+#| label: pca-variance
+#| fig-height: 3.5
+scree <- data.frame(component = seq_along(variance), cumulated = cumsum(variance))
+ggplot(scree, aes(x = component, y = cumulated)) +
+    geom_line() + geom_point(size = 2) +
+    geom_hline(yintercept = pca_variance, linetype = "dashed", colour = "blue") +
+    geom_vline(xintercept = n_pc, linetype = "dashed", colour = "red") +
+    labs(x = "number of principal components", y = "cumulated variance (%)") +
+    theme_minimal()
+```
+
+The three climates in the same space. Where the future is far from the reference, the climate has
+moved; the past is there to say how much of that move is the model itself.
+
+```{r}
+#| label: projections
+#| fig-height: 4.5
+project <- function(climate) {
+    scores <- predict(pca_climate, newdata = as_numbers(climate))[, 1:2, drop = FALSE]
+    data.frame(accession = rownames(climate), PC1 = scores[, 1], PC2 = scores[, 2])
+}
+climates <- rbind(cbind(project(clim_reference), climate = "reference"),
+                  cbind(project(clim_past), climate = "past"),
+                  cbind(project(clim_future), climate = "future"))
+climates$climate <- factor(climates$climate, levels = c("reference", "past", "future"))
+
+ggplot(climates, aes(x = PC1, y = PC2, colour = climate)) +
+    geom_point(size = 2.2, alpha = 0.75) +
+    geom_hline(yintercept = 0, linetype = "dashed", colour = "gray60") +
+    geom_vline(xintercept = 0, linetype = "dashed", colour = "gray60") +
+    labs(title = model,
+         x = sprintf("PC1 (%.1f %% variance)", variance[1]),
+         y = sprintf("PC2 (%.1f %% variance)", variance[2])) +
+    theme_minimal() +
+    theme(legend.position = "bottom")
+```
+
+Which variable makes the climatic space: the arrows are the loadings of the first two components,
+so a sample far along an arrow is a sample the variable is high for. The report has no such plot,
+and it is what names the axes of the one above.
+
+A climate file holds tens of variables, and as many arrows would hide the plot: only the
+`max_arrows` longest ones are drawn and named — the ones that make the two components — the others
+staying as grey segments. Raise `max_arrows` to see more of them.
+
+```{r}
+#| label: loadings
+#| fig-height: 5
+max_arrows <- 12
+arrows <- as.data.frame(pca_climate$rotation[, 1:2])
+names(arrows) <- c("PC1", "PC2")
+arrows$variable <- rownames(arrows)
+reach <- max(abs(climates$PC1), abs(climates$PC2))
+scale_arrows <- 0.9 * reach / max(abs(as.matrix(arrows[, c("PC1", "PC2")])))
+arrows[, c("PC1", "PC2")] <- arrows[, c("PC1", "PC2")] * scale_arrows
+longest <- head(arrows[order(-sqrt(arrows$PC1^2 + arrows$PC2^2)), ], max_arrows)
+cat(nrow(arrows), "variables,", nrow(longest), "arrows drawn\n")
+
+ggplot() +
+    geom_segment(data = arrows, aes(x = 0, y = 0, xend = PC1, yend = PC2),
+                 colour = "gray85", linewidth = 0.3) +
+    geom_point(data = climates[climates$climate == "reference", ], aes(x = PC1, y = PC2),
+               colour = "gray55", size = 2) +
+    geom_segment(data = longest, aes(x = 0, y = 0, xend = PC1, yend = PC2),
+                 arrow = arrow(length = unit(2.5, "mm")), colour = "#1f4e79") +
+    geom_text(data = longest, aes(x = PC1, y = PC2, label = variable,
+                                  hjust = ifelse(PC1 >= 0, -0.05, 1.05),
+                                  vjust = ifelse(PC2 >= 0, -0.3, 1.3)),
+              colour = "#1f4e79", size = 3) +
+    scale_x_continuous(expand = expansion(mult = 0.25)) +
+    labs(title = paste("what the climatic space is made of -", model),
+         x = sprintf("PC1 (%.1f %% variance)", variance[1]),
+         y = sprintf("PC2 (%.1f %% variance)", variance[2])) +
+    theme_minimal()
+```
+
+## Computing the offset again, with your own settings
+
+`genetic.offset` is what costs time here, so the run computed it once, with the $K$ and the
+variables of the configuration. To change them, call the script of the rule again: it writes a
+whole directory of results, which the cells above read if you point `offset_dir` at it.
+
+```{r}
+#| label: recompute
+#| eval: false
+new_k <- offset_k + 1
+new_dir <- file.path(work_dir, paste0("genome_offset_K", new_k, "_", model))
+status <- system2("Rscript", c(file.path(scripts, "genome_offset.R"),
+                               "--outliers", outliers_file,
+                               "--bed-dir", bed_dir,
+                               "--reference", climate_files[[model]]$reference,
+                               "--past", climate_files[[model]]$past,
+                               "--future", climate_files[[model]]$future,
+                               "--model", model,
+                               "--k", new_k,
+                               "--pca-variance", pca_variance,
+                               # add a variable here to drop it from the climatic space
+                               "--exclude-vars", shQuote(exclude_vars),
+                               "--outdir", new_dir))
+if (status != 0) stop("genome_offset.R failed, see the message above")
+
+with_new_k <- read.csv(file.path(new_dir, "genome_offset.tsv"), sep = "\t")
+compared <- merge(offset, with_new_k, by = "accession", suffixes = c("_run", "_new"))
+ggplot(compared, aes(x = offset_run, y = offset_new)) +
+    geom_point(size = 2.2) +
+    geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "gray50") +
+    labs(x = paste("offset, K =", offset_k), y = paste("offset, K =", new_k)) +
+    theme_minimal()
+```
+
+::: {.callout-note}
+The offset is computed on the k-mers LFMM found associated with the phenotype
+(`merged_LFMM_outliers.csv`), read from the bed files of `3.TABLE2BED`. A sample with no genotype
+or no climate is left out, and `accessions_kept.tsv` / `accessions_removed.tsv` of each scenario
+say which ones. `Rscript genome_offset.R --help` lists every option.
+:::

@@ -118,8 +118,7 @@ already filled in, to compute all of this again **without running the workflow**
 presence/absence of every kmer is in the bed files and reading them takes a second. It groups the
 samples another way, keeps the kmers the group does not carry (which is what the index of a matrix
 given to ``pairwise_distances`` would do), restricts the index to the outliers of PCADAPT or LFMM,
-and compares the samples two by two with a heatmap and a tree. An example filled with the datatest
-is in ``ikiss/notebooks/examples/datatest/``.
+and compares the samples two by two with a heatmap and a tree.
 
 .. note::
 

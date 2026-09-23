@@ -65,7 +65,7 @@ def output_final(wildcards):
         "kmers_jaccard_pairs" : rules.kmers_stats.output.jaccard_pairs,
         # template filled with the paths of the run: the jaccard again, another way, without
         # running iKISS a second time
-        "jaccard_template" : f"{ikiss_obj.snakemake_scripts}/report_template/jaccard_manipulation.qmd",
+        "jaccard_template" : f"{ikiss_obj.snakemake_scripts}/report_template/jaccard_template.qmd",
         })
         if not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated:
             if 'MAPPING_KMERS' in ikiss_obj.tools_activated:
@@ -94,13 +94,16 @@ def output_final(wildcards):
         dico_final.update({
             "genome_offset": rules.genome_offset_models.output.offsets,
             "genome_offset_by_model": expand(rules.genome_offset.output.offset, model=list(ikiss_obj.climate_models)),
+            # template filled with the paths of the run: the plots of the offset drawn again from
+            # the tables, and another K without editing the configuration
+            "genomeoffset_template": f"{ikiss_obj.snakemake_scripts}/report_template/genomeoffset_template.qmd",
         })
     if 'SNMF' in ikiss_obj.diversity_method:
         dico_final.update({
             "method_diversity": expand(rules.merge_diversity_method.output.ok, diversity_method = ikiss_obj.diversity_method),
             # read by report.py through params: declared here so that editing the template
             # rebuilds the filled copy of REPORT/QMD
-            "snmf_template": f"{ikiss_obj.snakemake_scripts}/report_template/snmf_manipulation.qmd",
+            "snmf_template": f"{ikiss_obj.snakemake_scripts}/report_template/snmf_template.qmd",
         })
     if 'PCADAPT' in ikiss_obj.method or 'LFMM' in ikiss_obj.method:
         dico_final.update({
@@ -112,7 +115,7 @@ def output_final(wildcards):
                 "stats" : expand(rules.outliers_position.output.stats, method=ikiss_obj.method),
                 "bam" : expand(rules.mapping_kmers_outliers.output.sortedbam, method=ikiss_obj.method),
                 "by_chrom" : expand(rules.outliers_position.output.by_chrom, method=ikiss_obj.method),
-                "manhattan_template": f"{ikiss_obj.snakemake_scripts}/report_template/manhattan.qmd",
+                "manhattan_template": f"{ikiss_obj.snakemake_scripts}/report_template/manhattan_template.qmd",
             })
             if 'INTERSECT' in ikiss_obj.tools_activated:
                 dico_final.update({
@@ -2178,7 +2181,7 @@ rule report_ikiss:
         phenotype_pca_html = rules.get_pca_from_phenotype.params.html if config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else "",
         # manhattan plots of the outliers: a template filled with the paths of the run, written in
         # REPORT/QMD so the user can change the chromosomes or the plot settings and render it again
-        manhattan_template = f"{ikiss_obj.snakemake_scripts}/report_template/manhattan.qmd",
+        manhattan_template = f"{ikiss_obj.snakemake_scripts}/report_template/manhattan_template.qmd",
         positions_by_method = expand(rules.outliers_position.output.csv, method=ikiss_obj.method) if 'MAPPING_KMERS' in ikiss_obj.tools_activated else [],
         by_chrom_by_method = expand(rules.outliers_position.output.by_chrom, method=ikiss_obj.method) if 'MAPPING_KMERS' in ikiss_obj.tools_activated else [],
         contigs_by_method = expand(rules.contigs_position.output.csv, method=ikiss_obj.method) if config['PARAMS']['ASSEMBLY_KMERS']['MANHATTAN_CONTIGS'] and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else [],
@@ -2191,7 +2194,7 @@ rule report_ikiss:
         mac = config['PARAMS']['KMERS_MODULE']['MAC'],
         soft_core = config['PARAMS']['KMERS_MODULE']['SOFT_CORE'],
         jaccard_pairs = JACCARD_PAIRS,
-        jaccard_template = f"{ikiss_obj.snakemake_scripts}/report_template/jaccard_manipulation.qmd",
+        jaccard_template = f"{ikiss_obj.snakemake_scripts}/report_template/jaccard_template.qmd",
         jaccard_pattern_limit = JACCARD_PATTERN_LIMIT,
         jaccard_seed = RANDOM_SEED,
         bed_dir = f"{output_dir}3.TABLE2BED/",
@@ -2205,13 +2208,19 @@ rule report_ikiss:
         genome_offset_dir = f"{output_dir}18.GENOME_OFFSET" if 'GENOME_OFFSET' in ikiss_obj.tools_activated else "",
         genome_offset_models = list(ikiss_obj.climate_models),
         genome_offset_k = config['PARAMS']['GENOME_OFFSET']['K'],
+        # template to draw the offset plots again, and to run genome_offset.R with other settings
+        genomeoffset_template = f"{ikiss_obj.snakemake_scripts}/report_template/genomeoffset_template.qmd",
+        genome_offset_climate = ikiss_obj.climate_models,
+        genome_offset_outliers = f"{output_dir}7.MERGED_LFMM/merged_LFMM_outliers.csv",
+        genome_offset_pca_variance = config['PARAMS']['GENOME_OFFSET']['PCA_VARIANCE'],
+        genome_offset_exclude = ",".join(config['PARAMS']['GENOME_OFFSET']['EXCLUDE_VARS'] or []),
         sex_column = config['PARAMS']['SEX_DETECTION']['COLUMN'],
         sex_male = config['PARAMS']['SEX_DETECTION']['MALE'],
         sex_female = config['PARAMS']['SEX_DETECTION']['FEMALE'],
         sex_min_freq = config['PARAMS']['SEX_DETECTION']['MIN_FREQ'],
         sex_max_freq = config['PARAMS']['SEX_DETECTION']['MAX_FREQ'],
         # template to go further than the snmf plots of the report
-        snmf_template = f"{ikiss_obj.snakemake_scripts}/report_template/snmf_manipulation.qmd",
+        snmf_template = f"{ikiss_obj.snakemake_scripts}/report_template/snmf_template.qmd",
         samples_file = samples_file,
         k_min = config['PARAMS']['SNMF']['K_MIN'],
         k_max = config['PARAMS']['SNMF']['K_MAX'],

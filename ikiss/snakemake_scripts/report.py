@@ -150,8 +150,9 @@ def embed_plots_by_segment(plots_dir, method, level="###"):
 
 
 def fill_template(template, parameters, destination):
-    """Write a user template (manhattan, snmf) next to the qmd files, with the paths of the run
-    in place of the IKISS_PARAMETERS line, and return its name for the links of the report."""
+    """Write a user template of report_template/ (the `*_template.qmd` files) next to the qmd of
+    the report, with the paths of the run in place of the IKISS_PARAMETERS line, and return its
+    name for the links of the report."""
     with open(template) as handle:
         txt = handle.read()
     destination = Path(snakemake.params.book_dir_qmd) / destination
@@ -1214,6 +1215,28 @@ associated with.
 {len(models)} climate scenario(s): {', '.join(f'`{model}`' for model in models)}.
 """
 
+    # a template filled with the paths of the run: this page shows the figures the rule wrote, the
+    # template draws them again from the tables, so they can be changed without running iKISS
+    offset_parameters = f"""# the results of the run, one directory per climate scenario
+offset_dirs <- list({', '.join(f'`{model}` = "{genome_offset_dir / model}"' for model in models)})
+all_models_file <- "{all_models_file}"
+# the climate files of every scenario (PARAMS/GENOME_OFFSET/CLIMATE_FILE)
+climate_files <- list({', '.join(
+        f'`{model}` = list(reference = "{files["reference"]}", past = "{files["past"]}", '
+        f'future = "{files["future"]}")'
+        for model, files in snakemake.params.genome_offset_climate.items())})
+# the kmers the offset is computed on, and where their presence/absence is read
+outliers_file <- "{snakemake.params.genome_offset_outliers}"
+bed_dir <- "{snakemake.params.bed_dir}"
+scripts <- "{Path(snakemake.params.genomeoffset_template).parent.parent}"
+# PARAMS/GENOME_OFFSET, to compute the offset again with other settings
+offset_k <- {snakemake.params.genome_offset_k}
+pca_variance <- {snakemake.params.genome_offset_pca_variance}
+exclude_vars <- "{snakemake.params.genome_offset_exclude}"
+work_dir <- "{snakemake.params.book_dir_qmd}\""""
+    offset_template = fill_template(snakemake.params.genomeoffset_template, offset_parameters,
+                                    "genomeoffset_manipulation.qmd")
+
     code_offset_table = f"""\
 import pandas as pd
 
@@ -1260,6 +1283,10 @@ offset of every sample and its map (the extent comes from the coordinates of the
 {plots_by_model}
 The files are in `{genome_offset_dir}`, with the climatic variables kept for the PCA and the
 samples left out of the offset.
+
+The rule wrote these figures; iKISS also wrote [`{offset_template}`]({offset_template}), which
+draws them again from the tables: the colours, the samples and the scenario are yours to change,
+and another K is one call to `genome_offset.R` away.
 """
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_offset))

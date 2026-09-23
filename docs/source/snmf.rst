@@ -38,7 +38,11 @@ proportions in ``6.SNMF``.
     To go further than the plots of the report, iKISS writes a quarto template in
     ``REPORT/QMD/snmf_manipulation.qmd``, with the paths of your run already filled in. It reloads
     the snmf project with ``LEA::load.snmfProject``, so you can choose K and redraw the ancestry
-    proportions without computing anything again. It also computes the Jaccard similarity of the
+    proportions without computing anything again. It draws every K one under the other, in the
+    same sample order and with **the same colour for the same ancestry**: sNMF numbers the
+    ancestries of every K in its own order, so the template matches them with the ones of the K
+    before (the correlation of their proportions over the samples) and only a new ancestry takes
+    a colour nothing uses yet. It also computes the Jaccard similarity of the
     kmers **inside each cluster sNMF finds**, at the K of your choice and at every K of the run:
     a cluster that stays diverse whatever K is a group of its own, one that breaks into
     homogeneous pieces was a mixture. See :doc:`kmer_gwas`.
