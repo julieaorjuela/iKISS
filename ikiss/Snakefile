@@ -2298,7 +2298,15 @@ rule rule_graph:
         """
     shell:
         """
-        {params.cmd} --configfile {input.config} 1>{output.dag} 2>{log.error}
+        # the command writes the graph on its stdout, but a warning of snakemake or of an executor
+        # plugin lands there too on some clusters. It would stay in the middle of the dot file and
+        # quarto stops the whole report on `syntax error in file dag.dot`: only what follows the
+        # `digraph` line is kept, and an output holding no graph at all fails here, with its log
+        ({params.cmd} --configfile {input.config} | sed -n '/^digraph/,$p' 1>{output.dag}) 2>{log.error}
+        if [ ! -s {output.dag} ]; then
+            echo "no digraph in the output of: {params.cmd} --configfile {input.config}" >>{log.error}
+            exit 1
+        fi
         """
 
 rule run_report_snakemake:
