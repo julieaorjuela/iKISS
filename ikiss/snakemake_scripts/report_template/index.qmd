@@ -17,4 +17,6 @@ Licenced under GNU GPL v3.
 Intellectual property belongs to authors and IRD.
 
 
-![](ird_small.png){height=60} &nbsp;&nbsp; ![](Logo-DIADE-green1.svg){height=45}
+::: {.text-center}
+![](ird_small.png){height=80} &nbsp;&nbsp;&nbsp; ![](Logo-DIADE-green1.svg){height=60}
+:::
