@@ -6,14 +6,14 @@
     "contIntegration": "https://forge.ird.fr/diade/iKISS/-/pipelines",
     "dateCreated": "2021-10-25",
     "datePublished": "2022-02-25",
-    "dateModified": "2023-02-25",
+    "dateModified": "2026-09-25",
     "downloadUrl": "https://forge.ird.fr/diade/iKISS/-/releases",
     "issueTracker": "https://forge.ird.fr/diade/iKISS/-/issues",
     "name": "ikiss",
-    "version": "1.3.0",
+    "version": "3.0.0",
     "description": "iKISS (Kmer Inference sSelection) is a snakemake pipeline able to decompose reads into kmers and extract significant kmers under selection.",
     "applicationCategory": "Genomics",
-    "releaseNotes": "Package name was changed to ikiss 💏  in order to push it in the PyPi 🐍 package repository\ncode was refactored without adding new features.\nsnakecdysis python package is now used by iKISS to manage install in cluster and local mode.",
+    "releaseNotes": "GenomeOffset and Sex-detection module is now available !",
     "developmentStatus": "active",
     "funder": {
         "@type": "Organization",
@@ -33,7 +33,7 @@
         "Linux"
     ],
     "softwareRequirements": [
-        "Python >= 3.7"
+        "Python >= 3.10"
     ],
     "author": [
         {
