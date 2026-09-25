@@ -2424,6 +2424,9 @@ rule build_book:
         ref_qmd=f"{ikiss_obj.snakemake_scripts}/report_template/references.qmd",
         csl=f"{ikiss_obj.snakemake_scripts}/report_template/cellalina.csl",
         logo=f"{ikiss_obj.install_path}/logo_ikiss.png",
+        # the logos of the institutes, shown at the bottom of the home page
+        logos=[f"{ikiss_obj.install_path}/img/ird_small.png",
+               f"{ikiss_obj.install_path}/img/Logo-DIADE-green1.svg"],
     output:
         html = f"{output_dir}REPORT/BOOK/ikiss_report/index.html"
     params:
@@ -2453,7 +2456,7 @@ rule build_book:
             cp {input.index_qmd} {params.book_dir};
             cp {input.ref_bib} {params.book_dir};
             cp {input.csl} {params.book_dir};
-            cp {input.logo} {params.book_dir};
+            cp {input.logo} {input.logos} {params.book_dir};
             cp {input.ref_qmd} {params.book_dir};
             cd {params.book_dir};
             #quarto add --no-prompt --profile quarto quarto-ext/lightbox;

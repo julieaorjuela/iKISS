@@ -28,7 +28,7 @@ book:
   favicon:  logo_ikiss.png
   image:  logo_ikiss.png
   twitter-card: true
-  site-url: https://forge.ird.fr/diade/iKISS
+  site-url: https://ikiss.readthedocs.io/en/latest/
   repo-url: https://forge.ird.fr/diade/iKISS
   downloads: [pdf, epub]
  
