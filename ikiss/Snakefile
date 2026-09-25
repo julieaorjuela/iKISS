@@ -2458,7 +2458,9 @@ rule build_book:
             cd {params.book_dir};
             #quarto add --no-prompt --profile quarto quarto-ext/lightbox;
             quarto render --to html
-            ln -s -f {output.html} {params.link_html}
+            # the target is written relative to REPORT/, so the link survives a move of the
+            # output directory (an absolute one points at the machine it was built on)
+            ln -s -f BOOK/ikiss_report/index.html {params.link_html}
             ) 1>{log.output} 2>{log.error}
         """
 
