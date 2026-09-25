@@ -14,8 +14,7 @@ It's available on [gitlab](https://forge.ird.fr/DIADE/iKISS)
 
 iKISS is a [snakemake](references.qmd#ref-snakemake) workflow running its tools in an
 [apptainer](references.qmd#ref-singularity) container, and this report is built with
-[quarto](references.qmd#ref-quarto). Its structure follows the one of
-[CulebrONT](references.qmd#ref-culebront).
+[quarto](references.qmd#ref-quarto).
 
 Licenced under GNU GPL v3.
 
