@@ -24,6 +24,11 @@ MAX_CONTIGS_REPORT = 100
 # MAX_GENES_REPORT genes carrying the most kmers (or contigs) of a set
 MAX_GENES_REPORT = 20
 
+# the manhattan sections of the PCADAPT and LFMM pages draw the first MAX_MANHATTAN_DIMENSIONS
+# p-value columns (the phenotypes of LFMM, the components of PCADAPT). The others are in
+# REPORT/MANIPULATION/manhattan_manipulation.qmd, which draws every one of them
+MAX_MANHATTAN_DIMENSIONS = 2
+
 # most rules drawn in the resources page of the report: the bars show the MAX_RULES_REPORT
 # rules that took the most time, and the MAX_RULES_REPORT that needed the most memory
 MAX_RULES_REPORT = 25

@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 from ikiss import IKISS, dico_tool
-from ikiss.global_variables import RANDOM_SEED, MAX_CONTIGS_REPORT, MAX_GENES_REPORT, MAX_RULES_REPORT, JACCARD_PATTERN_LIMIT, JACCARD_PAIRS, MAX_PAIRPLOT_VARIABLES, MAX_BIPLOT_LABELS
+from ikiss.global_variables import RANDOM_SEED, MAX_CONTIGS_REPORT, MAX_GENES_REPORT, MAX_RULES_REPORT, JACCARD_PATTERN_LIMIT, JACCARD_PAIRS, MAX_PAIRPLOT_VARIABLES, MAX_BIPLOT_LABELS, MAX_MANHATTAN_DIMENSIONS
 import click
 
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
@@ -61,6 +61,9 @@ def manipulation_pages():
         pages.append("snmf_manipulation")
     if 'GENOME_OFFSET' in ikiss_obj.tools_activated:
         pages.append("genomeoffset_manipulation")
+    # the pages of the methods draw the first two dimensions, this one draws them all
+    if 'MAPPING_KMERS' in ikiss_obj.tools_activated and ikiss_obj.method:
+        pages.append("manhattan_manipulation")
     return pages
 
 
@@ -2199,7 +2202,7 @@ rule report_ikiss:
         ref = reference_file if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else "",
         phenotype_pca_html = rules.get_pca_from_phenotype.params.html if config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else "",
         # manhattan plots of the outliers: a template filled with the paths of the run, written in
-        # REPORT/BOOK so the user can change the chromosomes or the plot settings and render it again
+        # REPORT/MANIPULATION so the user can draw every dimension and choose the chromosomes
         manhattan_template = f"{ikiss_obj.snakemake_scripts}/report_template/manhattan_template.qmd",
         positions_by_method = expand(rules.outliers_position.output.csv, method=ikiss_obj.method) if 'MAPPING_KMERS' in ikiss_obj.tools_activated else [],
         by_chrom_by_method = expand(rules.outliers_position.output.by_chrom, method=ikiss_obj.method) if 'MAPPING_KMERS' in ikiss_obj.tools_activated else [],
@@ -2207,6 +2210,8 @@ rule report_ikiss:
         contigs_by_chrom_by_method = expand(rules.contigs_position.output.by_chrom, method=ikiss_obj.method) if config['PARAMS']['ASSEMBLY_KMERS']['MANHATTAN_CONTIGS'] and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated else [],
         plot_chromosomes = config['PARAMS']['MAPPING_KMERS'].get('PLOT_CHROMOSOMES', []),
         max_contigs = MAX_CONTIGS_REPORT,
+        # how many p-value columns the manhattan sections of the method pages draw
+        max_manhattan = MAX_MANHATTAN_DIMENSIONS,
         # annotation plots: how many genes are drawn, and the filters stats_intersect.py used
         max_genes = MAX_GENES_REPORT,
         # kmers page: how the sharing classes are named, and how the jaccard was computed

@@ -50,6 +50,9 @@ The manhattan page also shows the contigs assembled from the outliers when
 
 .. note::
 
-    The manhattan page of the report is a template: it stays in ``REPORT/BOOK/manhattan.qmd`` next
-    to the data it reads, with the paths of your run already filled in, so you can change the
-    chromosomes or the plot settings and render it again with ``quarto render manhattan.qmd``.
+    The manhattan plots are in the pages of PCADAPT and LFMM, after the annotation of the
+    outliers and after the annotation of the contigs. Only the first two p-value columns are drawn
+    there (the first two phenotypes of LFMM, the global p-value and the first component of
+    PCADAPT); ``REPORT/MANIPULATION/manhattan_manipulation.qmd`` draws every one of them, with the
+    paths of your run already filled in, and lets you change the chromosomes and the plot settings
+    before rendering it again.

@@ -273,12 +273,12 @@ running the workflow again:
     The rules that build the report itself (``report_ikiss``, ``ipynb_convert_qmd``,
     ``build_book``) are the only ones missing from the page: they are still running while it is
     written. A run made before iKISS wrote the benchmark files in a directory named after their
-    rule has them all directly in ``BENCHMARK/``; they are not counted, and the page says so.
-    Delete them or run iKISS again.
+    rule has them all directly in ``BENCHMARK/``; they are not counted. Delete them or run iKISS
+    again, and ``benchmark_stats.py`` says how many were left out when you run it yourself.
 
 .. note::
 
-    The three pages of ``REPORT/MANIPULATION`` and ``BOOK/manhattan.qmd`` come from the templates
+    The four pages of ``REPORT/MANIPULATION`` come from the templates
     of ``ikiss/snakemake_scripts/report_template/`` (the ``*_template.qmd`` files): iKISS replaces
     their single ``IKISS_PARAMETERS`` line with the paths of *your* run, the rest is yours to
     edit. ``quarto preview <page>.qmd`` renders one as you type, and
@@ -288,5 +288,4 @@ running the workflow again:
        ikiss run -c <your config> --cores 4 render_manipulation
 
     renders them all, cells executed, next to their qmd. Nothing of the report depends on that
-    rule, so it is only run when you ask for it by name. ``manhattan.qmd`` is the exception: it is
-    a page of the report as well, so it stays in ``BOOK/``.
+    rule, so it is only run when you ask for it by name.

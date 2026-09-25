@@ -98,49 +98,38 @@ def soft_core_threshold(samples, fraction):
     return max(2, min(samples - 1, -(-int(round(fraction * 100)) * samples // 100)))
 
 
-def composition(table, samples, fraction=0.95):
-    """core / soft-core / shell / cloud, in the words of a pangenome"""
+def composition(table, samples, fraction=0.95, mac=2, analysed=None):
+    """how many kmers the study holds, how many the methods work on, and how they are shared
+
+    The table is read from the top down: every kmer of the study, then the ones that reached the
+    bed files (`analysed`: what PCADAPT, LFMM and sNMF see), then the two classes a MAC leaves
+    room for. The soft-core holds the core here: a kmer carried by every sample and one carried by
+    all but one say the same thing about the samples.
+    """
     soft = soft_core_threshold(samples, fraction)
     carrying, kmers = table["samples_carrying"], table["kmers"]
     # where the shell starts is where the table starts: with a MAC over 2 the classes under it
     # hold no number at all, and saying "2 to ..." would name kmers that were never counted
-    shared = carrying[(carrying >= 2) & kmers.notna()]
-    first = int(shared.min()) if len(shared) else 2
-    classes = [
-        ("core (every sample)", carrying == samples),
-        (f"soft-core ({soft} samples or more)", (carrying >= soft) & (carrying < samples)),
-        (f"shell, dispensable ({first} to {soft - 1} samples)", (carrying >= 2) & (carrying < soft)),
-        ("cloud, specific (a single sample)", carrying == 1),
-    ]
-    rows = []
+    shared = carrying[(carrying >= mac) & kmers.notna()]
+    first = int(shared.min()) if len(shared) else mac
     known = kmers.sum()
-    for name, chosen in classes:
-        number = kmers[chosen].sum() if kmers[chosen].notna().any() else pd.NA
-        rows.append({"kmers of the study": name, "kmers": number,
-                     "percentage": round(float(number) / known * 100, 2)
-                     if known and number is not pd.NA else pd.NA})
-    # the four classes share the whole study out: the total says what the percentages are shares
-    # of, and it is left out when a class is missing, because then it is not the whole study
-    complete = all(row["kmers"] is not pd.NA for row in rows)
-    rows.append({"kmers of the study": "all of them",
-                 "kmers": known if complete else pd.NA,
-                 "percentage": 100.0 if complete else pd.NA})
-    return pd.DataFrame(rows)
 
+    def share(number):
+        return round(float(number) / known * 100, 2) if known and number is not pd.NA else pd.NA
 
-def in_the_table(table, mac):
-    """the kmers that reached the kmers table, and their share of the study
-
-    A kmer carried by fewer than MAC samples is dropped by
-    `list_kmers_found_in_multiple_samples`: the table, and so every method of iKISS, only ever
-    sees the rest.
-    """
-    carrying, kmers = table["samples_carrying"], table["kmers"]
-    number = kmers[carrying >= mac].sum()
-    known = kmers.sum()
     complete = kmers.notna().all()
-    return {"kmers": number,
-            "percentage": round(float(number) / known * 100, 2) if complete and known else pd.NA}
+    rows = [{"kmers of the study": "all of them",
+             "kmers": known if complete else pd.NA,
+             "percentage": 100.0 if complete else pd.NA}]
+    if analysed is not None:
+        rows.append({"kmers of the study": "used after the filters (MAC, P, MAF)",
+                     "kmers": analysed, "percentage": share(analysed)})
+    for name, chosen in ((f"soft-core ({soft} samples or more)", carrying >= soft),
+                         (f"shell ({first} to {soft - 1} samples)",
+                          (carrying >= mac) & (carrying < soft))):
+        number = kmers[chosen].sum() if kmers[chosen].notna().any() else pd.NA
+        rows.append({"kmers of the study": name, "kmers": number, "percentage": share(number)})
+    return pd.DataFrame(rows)
 
 
 def comb_ratio(top, bottom, drawn):
@@ -185,6 +174,10 @@ def main():
                         help="PARAMS/KMERS_MODULE/SOFT_CORE, the share of the samples a kmer is "
                              "carried by to be soft-core (default 0.95); the core itself is left "
                              "out of it, so with few samples the threshold falls back to N-1")
+    parser.add_argument('--analysed', type=int, default=None,
+                        help="how many kmers reached the bed files of 3.TABLE2BED, the ones the "
+                             "methods work on (the kmers_in_the_beds column of "
+                             "kmers_jaccard.tsv); the row is left out without it")
     parser.add_argument('-o', '--output', required=True,
                         help="where kmers_by_sample.tsv, kmers_sharing.tsv and "
                              "kmers_pangenome.tsv are written")
@@ -206,11 +199,9 @@ def main():
     sharing.to_csv(output_dir / "kmers_sharing.tsv", index=False, sep='\t')
     curves.to_csv(output_dir / "kmers_pangenome.tsv", index=False, sep='\t')
 
-    print(composition(sharing, samples, args.soft_core).to_string(index=False))
-    reached = in_the_table(sharing, args.mac)
-    share = "" if pd.isna(reached["percentage"]) else f" ({reached['percentage']} %)"
-    print(f"\n{reached['kmers']}{share} of them are carried by {args.mac} samples or more: "
-          "those are the kmers of the table, the ones the methods of iKISS work on")
+    # --analysed is the number of kmers in the bed files, which kmers_jaccard.py counts: this
+    # script never reads them, so without it the table simply has one row less
+    print(composition(sharing, samples, args.soft_core, args.mac, args.analysed).to_string(index=False))
     missing = sample_counts[sample_counts.isna().any(axis=1)]
     if len(missing):
         print(f"\ncounts missing in the log of: {', '.join(missing.index)}")

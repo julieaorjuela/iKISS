@@ -72,6 +72,13 @@ LFMM is used by iKISS for testing correlations between kmers and environmental d
     per variable, is just above it.
 
 
+.. note::
+
+    The QQ plot and the manhattan plot of every drawn segment hold **one panel per phenotype**:
+    the p-values of a phenotype are sorted among themselves before they are put in front of the
+    quantiles of the uniform distribution. Before 3.0.0 the columns were flattened together and
+    the p-values were not sorted, which made the QQ plot of the report unreadable.
+
 Here, a example of a phenotype file with climate variables
 
 .. code-block:: bash

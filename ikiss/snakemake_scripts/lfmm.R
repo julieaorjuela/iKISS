@@ -182,27 +182,39 @@ write.table(df_all,
 
 #### GENERATE DIAGNOSTIC PLOTS (IF REQUESTED) ####
 if (plot) {
-  # QQ Plot
-  observed <- -log10(as.vector(pvalues))
-  expected <- -log10(ppoints(length(observed)))
-  df_qq <- data.frame(observed, expected)
+  # one line per kmer AND per phenotype: `pvalues` has one column per phenotype, and flattening
+  # it with as.vector() used to pile every phenotype into the same cloud
+  df_plots <- data.frame(
+    kmer = rep(rownames(pvalues), times = ncol(pvalues)),
+    index = rep(seq_len(nrow(pvalues)), times = ncol(pvalues)),
+    phenotype = rep(colnames(pvalues), each = nrow(pvalues)),
+    pvalue = as.vector(pvalues)
+  )
+  df_plots <- df_plots[!is.na(df_plots$pvalue), ]
+
+  # QQ Plot: the observed pvalues have to be sorted inside each phenotype before they are put in
+  # front of the quantiles of the uniform distribution, which ppoints() gives sorted. Without the
+  # sort the two are paired in the order of the kmers and the plot means nothing.
+  df_qq <- df_plots %>%
+    group_by(phenotype) %>%
+    arrange(pvalue, .by_group = TRUE) %>%
+    mutate(observed = -log10(pvalue), expected = -log10(ppoints(n()))) %>%
+    ungroup()
   p_qq <- ggplot(df_qq, aes(expected, observed)) +
     geom_point(alpha = 0.5, color = "blue") +
     geom_abline(slope = 1, intercept = 0, color = "red", linewidth = 1) +
+    facet_wrap(~ phenotype) +
     labs(title = "QQ Plot of P-values", x = "Expected -log10(p)", y = "Observed -log10(p)") +
     theme_minimal()
 
-  # Manhattan Plot
-  df_manhattan <- data.frame(
-    kmer = rownames(pvalues),
-    pvalue = as.vector(pvalues),
-    index = 1:nrow(pvalues)
-  )
+  # Manhattan Plot, one panel per phenotype as well: the kmer index only makes sense inside one
+  df_manhattan <- df_plots
   df_manhattan$significant <- ifelse(df_manhattan$pvalue < alpha, "Significant", "Not significant")
   df_manhattan$significant <- factor(df_manhattan$significant, levels = c("Not significant", "Significant"))
   p_manhattan <- ggplot(df_manhattan, aes(index, -log10(pvalue), color = significant)) +
     geom_point(alpha = 0.7, size = 2) +
     geom_hline(yintercept = -log10(alpha), color = "red", linetype = "dashed", linewidth = 1) +
+    facet_wrap(~ phenotype) +
     labs(title = "Manhattan Plot of P-values", x = "Kmer Index", y = "-log10(p-value)", color = "Significance") +
     scale_color_manual(values = c("Not significant" = "grey", "Significant" = "red")) +
     theme_minimal() +

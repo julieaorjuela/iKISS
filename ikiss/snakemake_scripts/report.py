@@ -172,6 +172,28 @@ def fill_template(template, parameters, destination, into=None):
     return destination if into else manipulation_link(destination)
 
 
+# a bar chart with one group of bars per sample does not fit in a fixed figure: with 264 samples
+# the 11 inches of a two-panel figure leave 20 pixels per sample. The code below is written in the
+# pages that draw one, so the figure follows the number of samples instead of the other way round
+SIZED_BARS = """
+def sized_bars(panels, samples):
+    \"\"\"a figure of `panels` bar charts: side by side while they fit, one under the other when
+    the samples are many, and as wide as the samples need\"\"\"
+    many = samples > 40
+    width = min(18, max(11, 0.18 * samples)) if many else 11
+    rows, columns = (panels, 1) if many else (1, panels)
+    figure, axes = plt.subplots(rows, columns, figsize=(width, 3.4 * rows), squeeze=False)
+    return figure, axes.ravel()
+
+
+def thin_labels(axis, samples):
+    \"\"\"one label in two, or in five, when they no longer fit under the bars\"\"\"
+    step = 1 if samples <= 60 else (2 if samples <= 150 else 5)
+    axis.tick_params(labelsize=7 if samples <= 60 else 5)
+    for position, label in enumerate(axis.get_xticklabels()):
+        label.set_visible(position % step == 0)
+"""
+
 def spaced(number):
     """a big number with a space between the thousands, an empty cell when it is not known"""
     return "" if pd.isna(number) else f"{number:,}".replace(",", " ")
@@ -272,6 +294,66 @@ def files_by_method(paths):
     return {method: str(path) for method in ("PCADAPT", "LFMM") for path in paths if method in str(path)}
 
 
+def manhattan_cells(method, positions_file, by_chrom_file, contigs=False, level="###"):
+    """Markdown and code of a section drawing the outliers of a method (or the contigs assembled
+    from them) along the sequences of the reference.
+
+    The drawing itself is `manhattan_plots.py`, which the manipulation page imports too, so the
+    report and the page the user renders again show the same plots. Only the first
+    MAX_MANHATTAN_DIMENSIONS p-value columns are drawn here; the page has them all.
+    """
+    scripts = Path(snakemake.params.jaccard_template).parent.parent
+    what = "contigs" if contigs else "outlier kmers"
+    texte = f"""\
+
+{level} {"Contigs" if contigs else "Outliers"} on Manhattan
+
+Where the {what} of {method} are on `{snakemake.params.ref}`, at the leftmost position of their
+alignment and only when they pass the `FILTER_FLAG` / `FILTER_QUAL` filters of
+`PARAMS/MAPPING_KMERS`. {"The height of a point is the number of outlier kmers mergeTags merged into that contig."
+if contigs else "The p-values are the raw ones: every kmer here was already selected as an outlier by the genome-wide correction of `merge_method`, so there is no threshold to show."}
+"""
+    code = f"""
+import sys
+import pandas as pd
+
+sys.path.insert(0, "{scripts}")
+from manhattan_plots import chromosomes_to_plot, pvalue_columns, manhattan
+
+points = pd.read_csv("{positions_file}", sep="\t")
+selected, lengths, notes = chromosomes_to_plot("{by_chrom_file}",
+                                               {list(snakemake.params.plot_chromosomes)},
+                                               {snakemake.params.max_contigs})
+drawn = points[points["pass_filters"] & points["chrom"].astype(str).isin(selected)]
+print(f"{{len(drawn):,}} of the {{len(points):,}} {what} are drawn, on {{len(selected)}} sequence(s)")
+for note in notes:
+    print(note)
+"""
+    if contigs:
+        code += f"""
+manhattan(drawn, "nb_merged_kmers", selected, lengths, "{method} — contigs",
+          ylabel="outlier kmers in the contig", log_scale=False)
+"""
+    else:
+        code += f"""
+columns = pvalue_columns(points)
+drawn_columns = columns[:{snakemake.params.max_manhattan}]
+if len(columns) > len(drawn_columns):
+    print(f"{{len(columns) - len(drawn_columns)}} other column(s) are not drawn here: "
+          "manhattan_manipulation.qmd, next to the report, draws them all")
+for column in drawn_columns:
+    manhattan(drawn, column, selected, lengths, f"{method} — {{column}}")
+"""
+    return texte, code
+
+
+# the positions of the outliers and of the contigs, by method: the manhattan sections of the
+# PCADAPT and LFMM chapters read them, the manipulation page gets the same dictionaries
+positions_by_method = files_by_method(snakemake.params.positions_by_method)
+by_chrom_by_method = files_by_method(snakemake.params.by_chrom_by_method)
+contigs_by_method = files_by_method(snakemake.params.contigs_by_method)
+contigs_by_chrom_by_method = files_by_method(snakemake.params.contigs_by_chrom_by_method)
+
 # variables from params
 kmer_module_file_list = list(snakemake.params.list_log_kmer_per_sample)
 rep_table2bed = snakemake.params.kmer_table_rep
@@ -312,23 +394,23 @@ texte_plot = f"""\
 
 code_plot = f"""\
 import matplotlib.pyplot as plt
-
+{SIZED_BARS}
 reads = data.copy()
 # seqkit gives one line per fastq file: {{sample}}_R1 and {{sample}}_R2 for paired reads
 reads["sample"] = reads["file"].str.replace(r"_R[12]$", "", regex=True)
 reads["read"] = reads["file"].str.extract(r"_(R[12])$").fillna("R1")
 
-figure, axes = plt.subplots(1, 2, figsize=(11, 3.4))
-for column, axis, title in ((                "num_seqs", axes[0], "reads"),
-                            ("sum_len", axes[1], "bases (Mb)")):
+samples = reads["sample"].nunique()
+figure, axes = sized_bars(2, samples)
+for (column, title), axis in zip((("num_seqs", "reads"), ("sum_len", "bases (Mb)")), axes):
     counts = reads.pivot_table(index="sample", columns="read", values=column, aggfunc="sum")
     if column == "sum_len":
         counts = counts / 1e6
     counts.plot.bar(ax=axis, width=0.8, legend=(column == "num_seqs"))
     axis.set_title(title, fontsize=10)
     axis.set_xlabel("")
-    axis.tick_params(labelsize=7)
     axis.spines[["top", "right"]].set_visible(False)
+    thin_labels(axis, samples)
 plt.tight_layout()
 plt.show()
 """
@@ -351,15 +433,15 @@ quality_columns = [column for column in ("Q30(%)", "GC(%)") if column in reads.c
 if not quality_columns:
     print("no quality column in the statistics of the fastq files")
 else:
-    figure, axes = plt.subplots(1, len(quality_columns), figsize=(11, 3.4), squeeze=False)
-    for column, axis in zip(quality_columns, axes[0]):
+    figure, axes = sized_bars(len(quality_columns), samples)
+    for column, axis in zip(quality_columns, axes):
         values = reads.pivot_table(index="sample", columns="read", values=column, aggfunc="mean")
         values.plot.bar(ax=axis, width=0.8, legend=(column == quality_columns[0]))
         axis.set_title(column, fontsize=10)
         axis.set_xlabel("")
-        axis.tick_params(labelsize=7)
         axis.spines[["top", "right"]].set_visible(False)
-    axes[0][0].axhline(80, color="grey", linestyle="--", linewidth=0.8)
+        thin_labels(axis, samples)
+    axes[0].axhline(80, color="grey", linestyle="--", linewidth=0.8)
     plt.tight_layout()
     plt.show()
 """
@@ -410,33 +492,39 @@ df_kmer_module.style.format(thousands=" ", precision=2)
 
 code_plot = f"""\
 import matplotlib.pyplot as plt
-
+{SIZED_BARS}
 if df_kmer_module.dropna(how="all").empty:
     print("no count in the logs of the kmers of the samples")
 else:
-    axes = (df_kmer_module / 1e6).plot.bar(figsize=(11, 3.4), width=0.8)
-    axes.set_ylabel("millions of kmers")
-    axes.set_xlabel("")
-    axes.tick_params(labelsize=7)
-    axes.legend(fontsize=7)
-    axes.spines[["top", "right"]].set_visible(False)
+    samples = len(df_kmer_module)
+    figure, axes = sized_bars(1, samples)
+    (df_kmer_module / 1e6).plot.bar(ax=axes[0], width=0.8)
+    axes[0].set_ylabel("millions of kmers")
+    axes[0].set_xlabel("")
+    axes[0].legend(fontsize=7)
+    axes[0].spines[["top", "right"]].set_visible(False)
+    thin_labels(axes[0], samples)
     plt.tight_layout()
     plt.show()
 """
 
-######### how the kmers are shared: core, shell, cloud, and the growth of the pangenome
-from kmers_sharing import composition, in_the_table
+######### how the kmers are shared: what the study holds, what the methods work on
+from kmers_sharing import composition
 
 sharing = pd.read_csv(snakemake.input["kmers_sharing"], sep='\t')
 pangenome = pd.read_csv(snakemake.input["kmers_pangenome"], sep='\t')
+jaccard = pd.read_csv(snakemake.input["kmers_jaccard"], sep='\t')
 carried_by = int(sharing["samples_carrying"].max())
 
-classes = composition(sharing, carried_by, snakemake.params.soft_core)
+# the kmers of the bed files, the ones every method reads: kmers_jaccard.py counted them, the
+# same number for every group since the beds are the same
+analysed = int(jaccard["kmers_in_the_beds"].max()) if len(jaccard) else None
+
+classes = composition(sharing, carried_by, snakemake.params.soft_core,
+                      snakemake.params.mac, analysed)
 classes["kmers"] = classes["kmers"].map(spaced)
 classes["percentage"] = classes["percentage"].map(lambda part: "" if pd.isna(part) else f"{part} %")
 
-reached = in_the_table(sharing, snakemake.params.mac)
-share = "" if pd.isna(reached["percentage"]) else f" ({reached['percentage']} %)"
 unknown = "" if len(pangenome) else f"""
 The kmers seen in a single sample are not counted: with `MAC` at {snakemake.params.mac} and not 2
 their number cannot be recovered, and the percentages are shares of the kmers of the table.
@@ -453,10 +541,11 @@ number of reads of each sample on the reads page.
 {unknown}
 {markdown_table(classes)}
 
-{spaced(reached["kmers"])}{share} of them are carried by `{snakemake.params.mac}` samples or more
-(`PARAMS/KMERS_MODULE/MAC`) and reached the table, which is what every method of iKISS works on.
 The soft-core starts at `{snakemake.params.soft_core}` of the samples
-(`PARAMS/KMERS_MODULE/SOFT_CORE`).
+(`PARAMS/KMERS_MODULE/SOFT_CORE`), and those kmers are **not** among the ones the methods work on:
+`kmers_table_to_bed` asks `MAC` = `{snakemake.params.mac}` of *both* alleles, so a kmer carried by
+almost every sample separates them no better than one carried by almost none. The whole histogram,
+core and cloud included, is in `kmers_sharing.tsv`.
 """
 
 code_sharing_plot = f"""\
@@ -580,8 +669,11 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 nb['cells'].append(nbf.v4.new_code_cell(code_plot))
 nb['cells'].append(nbf.v4.new_markdown_cell(texte_sharing))
 nb['cells'].append(nbf.v4.new_code_cell(code_sharing_plot))
-nb['cells'].append(nbf.v4.new_markdown_cell(texte_jaccard))
-nb['cells'].append(nbf.v4.new_code_cell(code_jaccard_plot))
+# a single group has nothing to be compared with: the index would describe the whole study and
+# say nothing about its structure, so the section is left out
+if len(jaccard) > 1:
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_jaccard))
+    nb['cells'].append(nbf.v4.new_code_cell(code_jaccard_plot))
 
 if "KMERS_MODULE" in snakemake.params.workflow_steps:
     texte_kmers_table = f"""\
@@ -760,7 +852,9 @@ The plots are also in `{plots_pcadapt}`.
 
     texte_pcadapt_position = f"""\
 
-## Outliers and mapping
+## Outliers
+
+### Outliers and Mapping
 
 Mapping of the outlier kmers on `{snakemake.params["ref"]}`. The percentage of a kmer line is a
 percentage of all the kmers, the one of an outlier line a percentage of all the outliers (except
@@ -778,13 +872,15 @@ stats_df.style.format(thousands=" ", precision=3)
 
     texte_pcadapt_intersect_outliers, code_pcadapt_intersect_outliers = intersect_cells(
         stats_outliers_pcadapt, "kmers", snakemake.params.intersect_min_kmers,
-        "Outliers and annotation")
+        "Outliers and Annotation")
 
     ##################################### ASSEMBLY PCADAPT  ######################################
 
     texte_pcadapt_assembly = f"""\
 
-## Assembly kmers under selection 
+## Assembly
+
+### Contigs and Mapping
 
 Outlier kmers are assembled into contigs with [mergeTags](references.qmd#ref-mergetags), from the [DE-kupl](references.qmd#ref-dekupl) suite.
 
@@ -829,7 +925,7 @@ plt.show()
 
     texte_pcadapt_intersect, code_texte_pcadapt_intersect = intersect_cells(
         stats_contigs_pcadapt, "contigs", snakemake.params.intersect_min_contigs,
-        "Contigs and annotation")
+        "Contigs and Annotation")
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt))
     nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt))
@@ -841,6 +937,12 @@ plt.show()
         #if "stats_outliers" in snakemake.input.keys():
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_intersect_outliers))
             nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt_intersect_outliers))
+        # where the outliers are on the reference, after what they hit
+        if "PCADAPT" in positions_by_method:
+            texte_manhattan, code_manhattan = manhattan_cells(
+                "PCADAPT", positions_by_method["PCADAPT"], by_chrom_by_method["PCADAPT"])
+            nb['cells'].append(nbf.v4.new_markdown_cell(texte_manhattan))
+            nb['cells'].append(nbf.v4.new_code_cell(code_manhattan))
     if "ASSEMBLY_KMERS" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_assembly))
         nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt_assembly))
@@ -848,6 +950,13 @@ plt.show()
         #if "stats_contigs" in snakemake.input.keys():
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_intersect))
             nb['cells'].append(nbf.v4.new_code_cell(code_texte_pcadapt_intersect))
+        # the same for the contigs, when MANHATTAN_CONTIGS mapped them
+        if "PCADAPT" in contigs_by_method:
+            texte_manhattan, code_manhattan = manhattan_cells(
+                "PCADAPT", contigs_by_method["PCADAPT"], contigs_by_chrom_by_method["PCADAPT"],
+                contigs=True)
+            nb['cells'].append(nbf.v4.new_markdown_cell(texte_manhattan))
+            nb['cells'].append(nbf.v4.new_code_cell(code_manhattan))
 
     # writing pcadapt results into an ipynb
     pcadapt_ipynb = f"{dir_jupyter}/pcadapt.ipynb"
@@ -922,7 +1031,9 @@ Steps are described in the [html phenotype report]({phenotype_pca_html_path}).
 
     texte_lfmm_position = f"""\
 
-## Outliers and mapping
+## Outliers
+
+### Outliers and Mapping
 
 Mapping of the outlier kmers on `{snakemake.params.ref}`. The percentage of a kmer line is a
 percentage of all the kmers, the one of an outlier line a percentage of all the outliers (except
@@ -940,12 +1051,14 @@ stats_df.style.format(thousands=" ", precision=3)
 
     texte_lfmm_intersect_outliers, code_lfmm_intersect_outliers = intersect_cells(
         stats_outliers_lfmm, "kmers", snakemake.params.intersect_min_kmers,
-        "Outliers and annotation")
+        "Outliers and Annotation")
 
     ################################# ASSEMBLY LFMM ########################################
     texte_lfmm_assembly = f"""\
 
-## Assembly kmers lfmm 
+## Assembly
+
+### Contigs and Mapping
 
 Distribution of contigs assembled using significant kmers detected by LFMM, in
 `{contigs_lfmm_csv}`.
@@ -988,7 +1101,7 @@ plt.show() """
 
     texte_lfmm_intersect, code_texte_lfmm_intersect = intersect_cells(
         stats_contigs_lfmm, "contigs", snakemake.params.intersect_min_contigs,
-        "Contigs and annotation")
+        "Contigs and Annotation")
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm))
     nb['cells'].append(nbf.v4.new_code_cell(code_lfmm))
@@ -1001,12 +1114,25 @@ plt.show() """
         if "INTERSECT" in snakemake.params.workflow_steps:
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_intersect_outliers))
             nb['cells'].append(nbf.v4.new_code_cell(code_lfmm_intersect_outliers))
+        # where the outliers are on the reference, after what they hit
+        if "LFMM" in positions_by_method:
+            texte_manhattan, code_manhattan = manhattan_cells(
+                "LFMM", positions_by_method["LFMM"], by_chrom_by_method["LFMM"])
+            nb['cells'].append(nbf.v4.new_markdown_cell(texte_manhattan))
+            nb['cells'].append(nbf.v4.new_code_cell(code_manhattan))
     if "ASSEMBLY_KMERS" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_assembly))
         nb['cells'].append(nbf.v4.new_code_cell(code_lfmm_assembly))
         if "INTERSECT" in snakemake.params.workflow_steps:
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_intersect))
             nb['cells'].append(nbf.v4.new_code_cell(code_texte_lfmm_intersect))
+        # the same for the contigs, when MANHATTAN_CONTIGS mapped them
+        if "LFMM" in contigs_by_method:
+            texte_manhattan, code_manhattan = manhattan_cells(
+                "LFMM", contigs_by_method["LFMM"], contigs_by_chrom_by_method["LFMM"],
+                contigs=True)
+            nb['cells'].append(nbf.v4.new_markdown_cell(texte_manhattan))
+            nb['cells'].append(nbf.v4.new_code_cell(code_manhattan))
 
 
     # writing lfmm results into an ipynb
@@ -1021,19 +1147,22 @@ plt.show() """
 ##                          MANHATTAN PLOTS                            ##
 #########################################################################
 
+# the chapters of PCADAPT and LFMM draw the first columns themselves: this page is there for the
+# ones they leave out, and for choosing the sequences of the reference
 if (snakemake.params.positions_by_method or snakemake.params.contigs_by_method) and snakemake.params.methods_steps:
-    manhattan_parameters = f"""positions_files = {files_by_method(snakemake.params.positions_by_method)}
-by_chrom_files = {files_by_method(snakemake.params.by_chrom_by_method)}
+    manhattan_parameters = f"""# the run this page was written for
+scripts = "{Path(snakemake.params.manhattan_template).parent.parent}"
+positions_files = {positions_by_method}
+by_chrom_files = {by_chrom_by_method}
 # the contigs assembled from the outliers, empty when MANHATTAN_CONTIGS is false
-contigs_files = {files_by_method(snakemake.params.contigs_by_method)}
-contigs_by_chrom_files = {files_by_method(snakemake.params.contigs_by_chrom_by_method)}
+contigs_files = {contigs_by_method}
+contigs_by_chrom_files = {contigs_by_chrom_by_method}
 # sequences of the reference to draw (PARAMS/MAPPING_KMERS/PLOT_CHROMOSOMES); empty: iKISS chooses
 plot_chromosomes = {list(snakemake.params.plot_chromosomes)}
 # how many sequences iKISS draws at most when plot_chromosomes is empty
 max_contigs = {snakemake.params.max_contigs}"""
-    fill_template(snakemake.params.manhattan_template, manhattan_parameters, "manhattan.qmd",
-                  into=book_dir)
-    options.append("    - manhattan.qmd")
+    fill_template(snakemake.params.manhattan_template, manhattan_parameters,
+                  "manhattan_manipulation.qmd")
 
 #########################################################################
 ##                         SEX DETECTION                               ##
@@ -1336,10 +1465,6 @@ else:
     cpu_time = "0 s"
     peak = "not measured"
 
-ignored = benchmark_jobs.attrs.get("ignored", 0)
-older_run = (f"\n{ignored} benchmark files of an older run are left out: they are directly in "
-             f"`{benchmark_dir}`, not in a directory named after their rule.\n") if ignored else ""
-
 # the tables of this page are written out, not computed by a cell: a duration in seconds and a
 # memory in MB are exactly what the tsv next to the results is for
 longest_jobs = benchmark_jobs.sort_values("s", ascending=False).head(20)
@@ -1364,7 +1489,7 @@ cluster, reserve the **peak** of a rule, not its mean.
 * peak memory : {peak}
 
 Seconds and MB in `benchmark_summary.tsv` and `benchmark_jobs.tsv`, next to the benchmark files.
-{older_run}
+
 ## Time and memory of every rule
 
 {markdown_table(readable(benchmark_summary))}
@@ -1435,6 +1560,8 @@ WHAT_THE_PAGES_DO = {
                              "and the jaccard similarity of the clusters at every K",
     "genomeoffset_manipulation.qmd": "the genomic offset drawn from the tables, the climate PCA "
                                      "and its loadings, and the offset recomputed with another K",
+    "manhattan_manipulation.qmd": "the outlier kmers along the reference, every phenotype and "
+                                  "every component this time, on the sequences you choose",
 }
 written = [page for page in WHAT_THE_PAGES_DO if (manipulation_dir / page).exists()]
 if written:
@@ -1456,6 +1583,5 @@ ikiss run -c <your config> --cores 4 render_manipulation   # all of them at once
 ```
 
 What a page writes (a figure, a tsv, an html) lands in this directory, never among the sources of
-the report, which are in `../BOOK/`. `manhattan.qmd` is the exception: it is a page of the report
-as well, so it lives in `../BOOK/` and `quarto render` there rebuilds the whole book.
+the report, which are in `../BOOK/`.
 """)

@@ -34,8 +34,17 @@ execute:
 
 nb['cells'].append(nbf.v4.new_markdown_cell(header))
 
-text = """
-# About Workflow 
+text = f"""
+# About Workflow
+
+## Config file Parameters
+
+The configuration iKISS ran with, after its own checks (`config_corrected.yaml` of the output
+directory).
+
+```yaml
+{snakemake.params.config_yaml}
+```
 
 ## Version of tools used
 
@@ -88,12 +97,6 @@ text = f"""
 //| fig-width: 12
 //| fig-height: 9
 //| file: {Path(snakemake.input.dag).name}
-```
-
-## Config file Parameters
-
-```yaml
-{snakemake.params.config_yaml}
 ```
 """
 

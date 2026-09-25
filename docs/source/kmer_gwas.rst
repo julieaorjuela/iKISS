@@ -55,14 +55,20 @@ How the kmers are shared
 into the **How the kmers are shared** section of the report and into three files of
 ``2.KMERS_TABLE``: ``kmers_by_sample.tsv``, ``kmers_sharing.tsv`` and ``kmers_pangenome.tsv``.
 
-The words are the ones of a pangenome:
+The table of the report is read from the top down:
 
-* **core**, the kmers every sample carries;
-* **soft-core**, those carried by **SOFT_CORE** of the samples or more (0.95 by default), the core
-  left aside. With a handful of samples a percentage says nothing, so the threshold never goes
-  over N-1: one sample missing is usually a matter of coverage;
-* **shell**, or dispensable, carried by some of the samples;
-* **cloud**, or specific, seen in a single sample.
+* **all of them**, every distinct kmer of the study;
+* **used after the filters (MAC, P, MAF)**, the ones that reached the bed files of
+  ``3.TABLE2BED``, which is what PCADAPT, LFMM and sNMF analyse;
+* **soft-core**, carried by **SOFT_CORE** of the samples or more (0.95 by default), the core
+  included. With a handful of samples a percentage says nothing, so the threshold never goes over
+  N-1: one sample missing is usually a matter of coverage. Those kmers are **not** in the analysed
+  set: ``kmers_table_to_bed`` asks the MAC of *both* alleles, so a kmer carried by almost every
+  sample separates them no better than one carried by almost none;
+* **shell**, carried by more samples than **MAC** and fewer than the soft-core.
+
+The whole histogram, the core and the cloud (the kmers of a single sample) included, is in
+``kmers_sharing.tsv``.
 
 ``kmers_pangenome.tsv`` says how many kmers *m* samples would hold, and how many all of them would
 share, for *m* from 1 to N. Both are exact expectations over every subset of *m* samples, computed
@@ -104,8 +110,9 @@ Two things decide what the index means:
   the group does carry, so keeping them would make the index measure what the group lacks rather
   than how alike its samples are.
 
-A group with a single sample is skipped: there is no pair of samples to compare, and a study whose
-samples are all in the same group gets a single number, which describes the whole set.
+A group with a single sample is skipped: there is no pair of samples to compare. A study whose
+samples are all in the same group has nothing to compare either, so the section is left out of the
+report; ``kmers_jaccard.tsv`` still holds the index of that single group.
 
 The groups of **SAMPLES_FILE** are the ones *you* declared. When **SNMF** is activated, the
 clusters sNMF finds are the ones the kmers support: ``REPORT/MANIPULATION/snmf_manipulation.qmd`` assigns
