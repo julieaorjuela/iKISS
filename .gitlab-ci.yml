@@ -16,10 +16,18 @@ cache:
 before_script:
   - echo ${CI_PROJECT_DIR}
   - apt-get -y install squashfs-tools
-  - python3 -m venv /opt/venv/ikiss-ci/
-  - source /opt/venv/ikiss-ci/bin/activate
+  # the venv lives under the project directory, never under /opt: snakemake runs every
+  # containerised job with `apptainer exec --home $(pwd)`, so what is under CI_PROJECT_DIR is
+  # visible inside the container. From /opt, the scripts of snakemake_scripts/ would not be, and
+  # every rule calling one of them would fail on a path that does exist on the runner
+  - python3 -m venv ${CI_PROJECT_DIR}/venv-ci/
+  - source ${CI_PROJECT_DIR}/venv-ci/bin/activate
   - python3 -m pip install -U setuptools pip
   - python3 -m pip install --cache-dir .cache/pip "ikiss@git+https://forge.ird.fr/diade/iKISS.git@$CI_COMMIT_REF_NAME"
+  # quarto starts a jupyter kernel to render the report and wants a writable runtime directory,
+  # otherwise it stops on `mkdir '/run/user/<uid>/jt'` and the report is never built
+  - export XDG_RUNTIME_DIR=${CI_PROJECT_DIR}/.xdg
+  - mkdir -p $XDG_RUNTIME_DIR
   - ikiss install -m local
   - ikiss -e
   - ikiss edit_profile &
@@ -40,16 +48,19 @@ ikiss:test:
   stage: test
   artifacts:
     name: ikiss-logs
+    # a failed run is exactly when its logs are wanted
+    when: always
     paths:
-      - /builds/diade/iKISS/TEST/ikiss_OUTPUT/LOGS/
+      - TEST/ikiss_OUTPUT/LOGS/
+      - TEST/ikiss_OUTPUT/REPORT/LOGS/
     expire_in: 1 week
   script:
-    - export PATH="/opt/venv/bin:$PATH"
-    - export PATH=$PATH:/opt/venv/ikiss-ci/lib/python3.12/site-packages/ikiss
-    - export PATH=$PATH:/opt/venv/ikiss-ci/lib/python3.12/site-packages/ikiss/snakemake_scripts
-    - chmod +x /opt/venv/ikiss-ci/lib/python3.12/site-packages/ikiss/snakemake_scripts/*
+    # where iKISS was installed, asked to python itself: no version of python in the path
+    - IKISS_DIR=$(python3 -c "import ikiss, pathlib; print(pathlib.Path(ikiss.__file__).parent)")
+    - export PATH=$PATH:$IKISS_DIR:$IKISS_DIR/snakemake_scripts
+    - chmod +x $IKISS_DIR/snakemake_scripts/*
     - ikiss test_install -d TEST
-    - ikiss run --local-cores 8 --configfile /builds/diade/iKISS/TEST/data_test_config.yaml --rerun-incomplete --nolock --apptainer-args "--bind $HOME"
+    - ikiss run --local-cores 8 --configfile ${CI_PROJECT_DIR}/TEST/data_test_config.yaml --rerun-incomplete --nolock --apptainer-args "--bind $HOME,${CI_PROJECT_DIR}"
 
   rules:
     - if: $CI_COMMIT_MESSAGE =~ "/^RUN_TEST:.*/i"
