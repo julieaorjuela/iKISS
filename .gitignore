@@ -52,3 +52,6 @@ ikiss/__pycache__/run.cpython-39.pyc
 .tox
 ikiss/_version.py
 *sif
+
+cahier_charges.md
+CLAUDE.md
