@@ -22,6 +22,9 @@ Here you can quickly find iKISS snakemake rules list :
    rule merge_method
    rule merge_diversity_method
 
+   # a plain PCA of one segment, independent of the methods
+   rule kmers_pca
+
    # mapping
    rule index_ref
    rule index_ref_to_assembly
@@ -59,6 +62,10 @@ Here you can quickly find iKISS snakemake rules list :
    # genome offset
    rule genome_offset *
    rule genome_offset_models
+
+   # a function on the contigs
+   rule diamond_contigs *
+   rule contigs_annotation *
 
    # report
    rule fastq_stats

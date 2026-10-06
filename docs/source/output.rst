@@ -72,7 +72,11 @@ This is a overwiew of iKISS output directory:
       ├── PCA_from_phenotype.csv
       ├── PCA_from_phenotype.html
       └── PCA_from_phenotype.ipynb
-      6.ACP
+      6.ACP                                 # if ACP
+      ├── kmers_pca_scores.tsv
+      ├── kmers_pca_variance.tsv
+      ├── kmers_pca_contributions.tsv
+      └── kmers_pca_patterns.tsv
       6.PCADAPT
       ├── output_file.0_10_PCADAPT_outliers.csv
       ├── output_file.0_10_PCADAPT_pvalues.csv
@@ -164,8 +168,7 @@ This is a overwiew of iKISS output directory:
       ├── male_kmers_vs_contigs.coverage.txt
       ├── male_kmers_vs_contigs.sorted.bam
       └── sex_kmers.tsv
-      18.GENOME_OFFSET
-      19.CONTIGS_DIAMOND                  # if GENOME_OFFSET
+      18.GENOME_OFFSET                      # if GENOME_OFFSET
       ├── genome_offset_all_models.tsv
       └── CanESM5_ssp585
           ├── accessions_kept.tsv
@@ -178,6 +181,11 @@ This is a overwiew of iKISS output directory:
           ├── pca_reference_vs_future.png
           ├── pca_reference_vs_past.png
           └── pca_variance.png
+      19.CONTIGS_DIAMOND                    # if DIAMOND
+      └── LFMM                              # one directory per method
+          ├── contigs_diamond_LFMM.tsv
+          ├── contigs_annotation_LFMM.tsv
+          └── contigs_annotation_LFMM_summary.tsv
       REF
       ├── reference2.fasta
       ├── reference2.fasta.0123
