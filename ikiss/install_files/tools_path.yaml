@@ -1,6 +1,9 @@
 
 APPTAINER:
     TOOLS : 'INSTALL_PATH/containers/apptainer.ikiss_tools.sif'
+    # the DIAMOND module only: left empty, iKISS pulls a diamond image on first use. Put the path of
+    # your own sif here to use it instead
+    DIAMOND : ''
 
 ENV-MODULES:
     KMERS_GWAS : "bioinfo/kmersGWAS/0.2-beta"
@@ -10,3 +13,4 @@ ENV-MODULES:
     BWA: "bioinfo/bwa/0.7.17"
     SAMTOOLS: "bioinfo/samtools/1.9"
     R : "bioinfo/R/4.0.1"
+    DIAMOND : "bioinfo/diamond/2.1.8"

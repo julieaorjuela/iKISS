@@ -57,7 +57,7 @@ class IKISS(SnakEcdysis):
 
     def __check_config_dic(self):
         """Configuration file checking"""
-        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "ACP", "SNMF", "PCADAPT", "LFMM", "MAPPING_KMERS", "ASSEMBLY_KMERS", 'INTERSECT', 'SEX_DETECTION', 'GENOME_OFFSET'), True)
+        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "ACP", "SNMF", "PCADAPT", "LFMM", "MAPPING_KMERS", "ASSEMBLY_KMERS", 'INTERSECT', 'DIAMOND', 'SEX_DETECTION', 'GENOME_OFFSET'), True)
 
         # check mandatory directory
         self.check_dir_or_string(level1="DATA", level2="OUTPUT")
@@ -365,6 +365,37 @@ class IKISS(SnakEcdysis):
                     raise TypeError(
                         f"CONFIG FILE CHECKING ERROR : PARAMS/ACP/{level3} must be a positive "
                         f"integer, not {value} !!\n")
+
+        # diamond blastx of the assembled contigs: the parameters always have a value, the
+        # Snakefile reads them when it is parsed
+        diamond_defaults = {'DB': '', 'EVALUE': 0.00001, 'MAX_HITS': 5}
+        diamond_params = self.config['PARAMS'].get('DIAMOND') or {}
+        self.config['PARAMS']['DIAMOND'] = {**diamond_defaults, **diamond_params}
+        if not self.config['WORKFLOW'].get('DIAMOND', False):
+            self.config['WORKFLOW']['DIAMOND'] = False
+        else:
+            if not self.config['WORKFLOW'].get('ASSEMBLY_KMERS', False):
+                raise ValueError(
+                    "CONFIG FILE CHECKING ERROR : DIAMOND needs ASSEMBLY_KMERS, it annotates the "
+                    "contigs assembled from the outliers !!\n")
+            self.check_file_or_string(level1="PARAMS", level2="DIAMOND", level3="DB",
+                                      mandatory=['DIAMOND'])
+            database = self.config['PARAMS']['DIAMOND']['DB']
+            if not str(database).endswith('.dmnd'):
+                raise ValueError(
+                    f"CONFIG FILE CHECKING ERROR : PARAMS/DIAMOND/DB must be a database formatted "
+                    f"for diamond (diamond makedb, a .dmnd file), not {database}. A blast "
+                    f"database, and nt which is nucleotide, cannot be read by diamond blastx !!\n")
+            # the contigs searched are the ones the assembly kept: one threshold, not two, but
+            # a short contig translates into too few amino acids for its hits to mean anything
+            kept = self.config['PARAMS']['ASSEMBLY_KMERS']['FILTER_CONTIG_SIZE']
+            if kept < BLASTX_USEFUL_SIZE:
+                print(f"WARNING : DIAMOND searches the contigs of the assembly, kept from "
+                      f"{kept} bases (PARAMS/ASSEMBLY_KMERS/FILTER_CONTIG_SIZE). Under "
+                      f"{BLASTX_USEFUL_SIZE} bases a contig is fewer than "
+                      f"{BLASTX_USEFUL_SIZE // 3} amino acids and diamond will mostly return "
+                      f"noise for it: raise FILTER_CONTIG_SIZE if the short contigs are of no "
+                      f"use to you, or read the hits of the short ones with caution")
 
         # genome offset: one climate scenario per line of the manifest
         offset_defaults = {'CLIMATE_FILE': '', 'K': 4, 'PCA_VARIANCE': 95, 'EXCLUDE_VARS': []}

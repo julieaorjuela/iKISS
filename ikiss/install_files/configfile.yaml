@@ -19,6 +19,8 @@ WORKFLOW:
     ASSEMBLY_KMERS : true
     # intersect outliers position (directly kmers or contigs) and features in a gff
     INTERSECT : true
+    # annotate the assembled contigs with diamond blastx (needs ASSEMBLY_KMERS and a diamond database)
+    DIAMOND : false
     # sex linked kmers, from a sex column of the phenotype file (needs LFMM and ASSEMBLY_KMERS)
     SEX_DETECTION : true
     # genomic offset of the samples between a reference and a future climate (needs LFMM)
@@ -97,6 +99,17 @@ PARAMS:
         # add a manhattan plot of the contigs (position of the assembled kmers on the reference)
         # to the report. Needs MAPPING_CONTIGS
         MANHATTAN_CONTIGS : true
+
+    DIAMOND:
+        # a protein database already formatted for diamond (diamond makedb), nr or Swiss-Prot:
+        # diamond cannot read a blast database, and nt is nucleotide, it would not work
+        DB : ''
+        # the contigs searched are the ones the assembly kept, PARAMS/ASSEMBLY_KMERS/
+        # FILTER_CONTIG_SIZE: there is no second threshold here, but under 150 bases a contig
+        # translates into fewer than 50 amino acids and its hits mean little
+        EVALUE : 0.00001
+        # hits kept per contig in the raw output; the merged table keeps the best one
+        MAX_HITS : 5
 
     SEX_DETECTION:
         # column of PHENOTYPE_FILE holding the sex of the samples (DATATEST: the group column)

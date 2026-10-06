@@ -18,6 +18,7 @@ Go away with outliers
 
    mapping.rst
    kmer_assembly.rst
+   diamond.rst
    intersect.rst
    sex_detection.rst
    genome_offset.rst

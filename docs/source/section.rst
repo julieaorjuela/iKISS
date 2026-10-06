@@ -54,6 +54,8 @@ In WORKFLOW section, several modes can be launched:
 +----------------------+-----------------------------------------------------------------------------------------------------------------------------+
 | **ASSEMBLY_KMERS**   | Optionally assembles significant kmers obtained by pcadapt or lfmm.                                                         |
 +----------------------+-----------------------------------------------------------------------------------------------------------------------------+
+| **DIAMOND**          | Optionally annotates the assembled contigs with diamond blastx, against a protein database.                                 |
++----------------------+-----------------------------------------------------------------------------------------------------------------------------+
 | **INTERSECT**        | Optionally calculates how many kmers (if MAPPING_KMERS is activated) or contigs (if ASSEMBLY_KMERS is activated) are found  |
 |                      | in FEATURES (gene by default).                                                                                              |
 +----------------------+-----------------------------------------------------------------------------------------------------------------------------+

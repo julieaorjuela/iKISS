@@ -294,6 +294,52 @@ def files_by_method(paths):
     return {method: str(path) for method in ("PCADAPT", "LFMM") for path in paths if method in str(path)}
 
 
+
+def diamond_cells(method, table_file, summary_file, level="###"):
+    """Markdown of the section putting a function on the contigs of a method.
+
+    It reads the table contigs_annotation.py merged: what the workflow knows about a contig, and
+    what diamond blastx recognised. The number worth reading is the last of the summary, the
+    contigs diamond names and the annotation does not.
+    """
+    counts = pd.read_csv(summary_file, sep='\t')
+    table = pd.read_csv(table_file, sep='\t').fillna("")
+    named = table[table["hit"].astype(bool)] if "hit" in table.columns else table.iloc[0:0]
+    best = named.sort_values("bitscore", ascending=False).head(snakemake.params.max_genes)
+    columns = [column for column in ("contig", "length", "nb_merged_kmers", "genes", "hit",
+                                     "identity_percent", "evalue", "hit_description")
+               if column in best.columns]
+    shown = best[columns].rename(columns={"nb_merged_kmers": "outlier kmers",
+                                          "identity_percent": "identity (%)",
+                                          "hit_description": "what it looks like"})
+    for column in ("length", "outlier kmers"):
+        if column in shown.columns:
+            shown[column] = shown[column].map(spaced)
+
+    nothing = f"""
+No contig of {method} was recognised: either the database holds nothing like them, or they are too
+short to translate into something a protein database can match.
+""" if not len(named) else f"""
+{markdown_table(shown)}
+"""
+    return f"""\
+
+{level} Contigs and Function
+
+The contigs assembled from the outliers of {method} were translated in six frames and searched
+with [diamond](references.qmd#ref-diamond) blastx against `{snakemake.params.diamond_db}`
+(`PARAMS/DIAMOND/DB`), keeping the hits under an e-value of
+`{snakemake.params.diamond_evalue}`. A contig that falls in a gene of the annotation already has a
+name; the line that matters below is the last one, the contigs **diamond recognises and the
+annotation does not**.
+
+{markdown_table(counts.astype(str))}
+{nothing}
+The whole table, one line per contig with its position, its genes and its hit, is in
+`{Path(table_file).name}`.
+"""
+
+
 def manhattan_cells(method, positions_file, by_chrom_file, contigs=False, level="###"):
     """Markdown and code of a section drawing the outliers of a method (or the contigs assembled
     from them) along the sequences of the reference.
@@ -349,6 +395,8 @@ for column in drawn_columns:
 
 # the positions of the outliers and of the contigs, by method: the manhattan sections of the
 # PCADAPT and LFMM chapters read them, the manipulation page gets the same dictionaries
+annotation_by_method = files_by_method(snakemake.input["contigs_annotation"]) if "contigs_annotation" in snakemake.input.keys() else {}
+annotation_summary_by_method = files_by_method(snakemake.input["contigs_annotation_summary"]) if "contigs_annotation_summary" in snakemake.input.keys() else {}
 positions_by_method = files_by_method(snakemake.params.positions_by_method)
 by_chrom_by_method = files_by_method(snakemake.params.by_chrom_by_method)
 contigs_by_method = files_by_method(snakemake.params.contigs_by_method)
@@ -1052,6 +1100,10 @@ plt.show()
                 contigs=True)
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_manhattan))
             nb['cells'].append(nbf.v4.new_code_cell(code_manhattan))
+        # what diamond makes of them, when the DIAMOND module ran
+        if "PCADAPT" in annotation_by_method:
+            nb['cells'].append(nbf.v4.new_markdown_cell(diamond_cells(
+                "PCADAPT", annotation_by_method["PCADAPT"], annotation_summary_by_method["PCADAPT"])))
 
     # writing pcadapt results into an ipynb
     pcadapt_ipynb = f"{dir_jupyter}/pcadapt.ipynb"
@@ -1228,6 +1280,10 @@ plt.show() """
                 contigs=True)
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_manhattan))
             nb['cells'].append(nbf.v4.new_code_cell(code_manhattan))
+        # what diamond makes of them, when the DIAMOND module ran
+        if "LFMM" in annotation_by_method:
+            nb['cells'].append(nbf.v4.new_markdown_cell(diamond_cells(
+                "LFMM", annotation_by_method["LFMM"], annotation_summary_by_method["LFMM"])))
 
 
     # writing lfmm results into an ipynb

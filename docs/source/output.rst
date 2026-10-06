@@ -164,7 +164,8 @@ This is a overwiew of iKISS output directory:
       ├── male_kmers_vs_contigs.coverage.txt
       ├── male_kmers_vs_contigs.sorted.bam
       └── sex_kmers.tsv
-      18.GENOME_OFFSET                  # if GENOME_OFFSET
+      18.GENOME_OFFSET
+      19.CONTIGS_DIAMOND                  # if GENOME_OFFSET
       ├── genome_offset_all_models.tsv
       └── CanESM5_ssp585
           ├── accessions_kept.tsv

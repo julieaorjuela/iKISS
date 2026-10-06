@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 from ikiss import IKISS, dico_tool
-from ikiss.global_variables import RANDOM_SEED, MAX_CONTIGS_REPORT, MAX_GENES_REPORT, MAX_RULES_REPORT, JACCARD_PATTERN_LIMIT, JACCARD_PAIRS, MAX_PAIRPLOT_VARIABLES, MAX_BIPLOT_LABELS, MAX_MANHATTAN_DIMENSIONS
+from ikiss.global_variables import DIAMOND_CONTAINER, RANDOM_SEED, MAX_CONTIGS_REPORT, MAX_GENES_REPORT, MAX_RULES_REPORT, JACCARD_PATTERN_LIMIT, JACCARD_PAIRS, MAX_PAIRPLOT_VARIABLES, MAX_BIPLOT_LABELS, MAX_MANHATTAN_DIMENSIONS
 import click
 
 ikiss_obj = IKISS(dico_tool, workflow=workflow, config=config)
@@ -103,6 +103,11 @@ def output_final(wildcards):
             "acp_variance": rules.kmers_pca.output.variance,
             "acp_contributions": rules.kmers_pca.output.contributions,
             "acp_patterns": rules.kmers_pca.output.patterns,
+        })
+    if 'DIAMOND' in ikiss_obj.tools_activated:
+        dico_final.update({
+            "contigs_annotation": expand(rules.contigs_annotation.output.table, method=ikiss_obj.method),
+            "contigs_annotation_summary": expand(rules.contigs_annotation.output.summary, method=ikiss_obj.method),
         })
     if 'SEX_DETECTION' in ikiss_obj.tools_activated:
         dico_final.update({
@@ -1653,6 +1658,93 @@ def get_ref(wildcards):
     else :
             return (rules.index_ref_to_assembly.output.new_ref)
 
+# the DIAMOND module runs in its own image: an empty APPTAINER/DIAMOND means the one iKISS pins,
+# which snakemake pulls on first use. An old tools_path.yaml has no such key at all
+diamond_container = tools_config['APPTAINER'].get('DIAMOND') or DIAMOND_CONTAINER
+
+rule diamond_contigs:
+    """
+    diamond blastx of the assembled contigs against a protein database, to put a function on them
+    """
+    threads: 4
+    input:
+        contigs = rules.mergetags.output.assembled_outliers,
+    params:
+        database = config['PARAMS']['DIAMOND']['DB'],
+        evalue = config['PARAMS']['DIAMOND']['EVALUE'],
+        max_hits = config['PARAMS']['DIAMOND']['MAX_HITS'],
+    output:
+        hits = f"{output_dir}19.CONTIGS_DIAMOND/{{method}}/contigs_diamond_{{method}}.tsv",
+    log:
+        output = f"{output_dir}LOGS/19.CONTIGS_DIAMOND/{{method}}_DIAMOND.o",
+        error = f"{output_dir}LOGS/19.CONTIGS_DIAMOND/{{method}}_DIAMOND.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/diamond_contigs/{{method}}_DIAMOND.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            contigs : {input.contigs}
+        params:
+            database : {params.database}
+        output:
+            hits : {output.hits}
+        """
+    container:
+        diamond_container
+    envmodules:
+        # an install made before the DIAMOND module has no such key in its tools_path.yaml
+        tools_config["ENV-MODULES"].get("DIAMOND", "diamond")
+    shell:
+        """
+        # the contigs are the ones mergetags kept, filtered there at FILTER_CONTIG_SIZE:
+        # iKISS does not filter them a second time, module.py warns when it is low
+        (diamond blastx --db {params.database} --query {input.contigs} --out {output.hits} \
+            --outfmt 6 qseqid sseqid pident length evalue bitscore stitle \
+            --evalue {params.evalue} --max-target-seqs {params.max_hits} --threads {threads}
+        ) 1>{log.output} 2>{log.error}
+        """
+
+rule contigs_annotation:
+    """
+    one table per contig: its kmers, where it maps, the genes it falls in and what diamond says
+    """
+    threads: 1
+    input:
+        contigs = rules.mergetags.output.assembled_csv,
+        searched = rules.mergetags.output.assembled_outliers,
+        hits = rules.diamond_contigs.output.hits,
+    params:
+        positions = f"{output_dir}11.ASSEMBLY_OUTLIERS_{{method}}/contigs_with_position.tsv" if config['PARAMS']['ASSEMBLY_KMERS']['MANHATTAN_CONTIGS'] else "",
+        intersect = f"{output_dir}13.CONTIGS_INTERSECT_{{method}}/{{method}}_contigs_intersect_annotation.bed" if 'INTERSECT' in ikiss_obj.tools_activated and config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS'] else "",
+    output:
+        table = f"{output_dir}19.CONTIGS_DIAMOND/{{method}}/contigs_annotation_{{method}}.tsv",
+        summary = f"{output_dir}19.CONTIGS_DIAMOND/{{method}}/contigs_annotation_{{method}}_summary.tsv",
+    log:
+        output = f"{output_dir}LOGS/19.CONTIGS_DIAMOND/{{method}}_ANNOTATION.o",
+        error = f"{output_dir}LOGS/19.CONTIGS_DIAMOND/{{method}}_ANNOTATION.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/contigs_annotation/{{method}}_ANNOTATION.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            hits : {input.hits}
+        output:
+            table : {output.table}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    shell:
+        """
+        searched=$(grep -c "^>" {input.searched} || true)
+        python3 {ikiss_obj.snakemake_scripts}/contigs_annotation.py -c {input.contigs} -d {input.hits} -s $searched -o {output.table} --summary {output.summary} \
+            $([ -n "{params.positions}" ] && echo "-p {params.positions}") \
+            $([ -n "{params.intersect}" ] && echo "-i {params.intersect}") 1>{log.output} 2>{log.error}
+        """
+
 rule mapping_contigs:
     """
     mapping contigs vs ref
@@ -2282,6 +2374,9 @@ rule report_ikiss:
         max_manhattan = MAX_MANHATTAN_DIMENSIONS,
         # annotation plots: how many genes are drawn, and the filters stats_intersect.py used
         max_genes = MAX_GENES_REPORT,
+        # the diamond module: what the report names in its section
+        diamond_db = config['PARAMS']['DIAMOND']['DB'],
+        diamond_evalue = config['PARAMS']['DIAMOND']['EVALUE'],
         # the plain PCA of one segment: how many kmers of each dimension the page shows
         acp_top = config['PARAMS']['ACP']['TOP_KMERS'],
         # kmers page: how the sharing classes are named, and how the jaccard was computed

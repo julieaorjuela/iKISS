@@ -24,6 +24,16 @@ MAX_CONTIGS_REPORT = 100
 # MAX_GENES_REPORT genes carrying the most kmers (or contigs) of a set
 MAX_GENES_REPORT = 20
 
+# the BLAST module runs in its own image, pulled on first use: adding diamond to the tools image
+# would mean rebuilding and uploading it for an optional step. A path in APPTAINER/DIAMOND of
+# tools_path.yaml takes precedence. Pinned, and recent: diamond reads a database built by an older
+# diamond, never one built by a newer one
+# 150 bases are 50 amino acids: under that, a blastx hit is noise. iKISS does not filter the
+# contigs a second time, it warns when FILTER_CONTIG_SIZE lets shorter ones through
+BLASTX_USEFUL_SIZE = 150
+
+DIAMOND_CONTAINER = "docker://quay.io/biocontainers/diamond:2.2.8--he361c42_0"
+
 # the manhattan sections of the PCADAPT and LFMM pages draw the first MAX_MANHATTAN_DIMENSIONS
 # p-value columns (the phenotypes of LFMM, the components of PCADAPT). The others are in
 # REPORT/MANIPULATION/manhattan_manipulation.qmd, which draws every one of them
