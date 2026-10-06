@@ -57,7 +57,7 @@ class IKISS(SnakEcdysis):
 
     def __check_config_dic(self):
         """Configuration file checking"""
-        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "SNMF", "PCADAPT", "LFMM", "MAPPING_KMERS", "ASSEMBLY_KMERS", 'INTERSECT', 'SEX_DETECTION', 'GENOME_OFFSET'), True)
+        self.tools_activated = self.__build_tools_activated("WORKFLOW", ("KMERS_MODULE", "ACP", "SNMF", "PCADAPT", "LFMM", "MAPPING_KMERS", "ASSEMBLY_KMERS", 'INTERSECT', 'SEX_DETECTION', 'GENOME_OFFSET'), True)
 
         # check mandatory directory
         self.check_dir_or_string(level1="DATA", level2="OUTPUT")
@@ -346,6 +346,25 @@ class IKISS(SnakEcdysis):
             if len(variables) == 1:
                 print(f"WARNING : PHENOTYPE_FILE has a single variable to reduce ({variables[0]}), "
                       f"the PCA gives one component; PHENOTYPE_PCA_ANALYSIS can be set to false")
+
+        # the plain PCA of one segment: its parameters always have a value, the Snakefile reads
+        # them when it is parsed, and a configuration file written before ACP existed keeps working
+        acp_defaults = {'K': 4, 'TOP_KMERS': 50}
+        acp_params = self.config['PARAMS'].get('ACP') or {}
+        self.config['PARAMS']['ACP'] = {**acp_defaults, **acp_params}
+        if not self.config['WORKFLOW'].get('ACP', False):
+            self.config['WORKFLOW']['ACP'] = False
+        else:
+            if not self.config['WORKFLOW'].get('KMERS_MODULE', False):
+                raise ValueError(
+                    "CONFIG FILE CHECKING ERROR : ACP needs KMERS_MODULE, the PCA is computed on a "
+                    "segment of the kmers table !!\n")
+            for level3 in acp_defaults:
+                value = self.config['PARAMS']['ACP'][level3]
+                if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+                    raise TypeError(
+                        f"CONFIG FILE CHECKING ERROR : PARAMS/ACP/{level3} must be a positive "
+                        f"integer, not {value} !!\n")
 
         # genome offset: one climate scenario per line of the manifest
         offset_defaults = {'CLIMATE_FILE': '', 'K': 4, 'PCA_VARIANCE': 95, 'EXCLUDE_VARS': []}

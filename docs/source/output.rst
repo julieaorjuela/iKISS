@@ -72,6 +72,7 @@ This is a overwiew of iKISS output directory:
       ├── PCA_from_phenotype.csv
       ├── PCA_from_phenotype.html
       └── PCA_from_phenotype.ipynb
+      6.ACP
       6.PCADAPT
       ├── output_file.0_10_PCADAPT_outliers.csv
       ├── output_file.0_10_PCADAPT_pvalues.csv

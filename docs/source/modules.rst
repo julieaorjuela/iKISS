@@ -5,6 +5,7 @@ iKISS modules
    :maxdepth: 2
 
    kmer_gwas.rst
+   acp.rst
    pcadapt.rst
    lfmm.rst
    snmf.rst

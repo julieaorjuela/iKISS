@@ -41,6 +41,8 @@ In WORKFLOW section, several modes can be launched:
 +======================+=============================================================================================================================+
 | **KMERS_MODULE**     | Convert reads in kmers, filter them and create a format ready to use in population genomics                                 |
 +----------------------+-----------------------------------------------------------------------------------------------------------------------------+
+| **ACP**              | A plain PCA of the samples on one segment of kmers, and the kmers that build its dimensions.                                |
++----------------------+-----------------------------------------------------------------------------------------------------------------------------+
 | **PCADAPT**          | Detects genetic markers (kmers) involved in biological adaptation and provides outlier detection based on Principal         |
 |                      | Component Analysis (PCA).                                                                                                   |
 +----------------------+-----------------------------------------------------------------------------------------------------------------------------+

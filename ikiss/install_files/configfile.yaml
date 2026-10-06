@@ -5,6 +5,8 @@ DATA:
 WORKFLOW:
     # convert reads in kmers and computes a binary matrix
     KMERS_MODULE : true
+    # plain PCA of the samples on one segment of kmers, and the kmers that build its dimensions
+    ACP : true
     # structure genotype based in ancestry
     SNMF: true
     # structure genotype based in pca
@@ -34,6 +36,12 @@ PARAMS:
         SPLIT_LIST_SIZE : 100000
         MIN_LIST_SIZE : 50000
         SAMPLES_FILE: "DATA_DIR/DATATEST/samples.txt"
+
+    ACP:
+        # dimensions kept (at most the number of samples minus one)
+        K : 4
+        # kmers, and presence patterns, written per dimension in 6.ACP
+        TOP_KMERS : 50
 
     SNMF:
         K_MIN : 2

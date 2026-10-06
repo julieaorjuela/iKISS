@@ -1,0 +1,60 @@
+ACP module
+==========
+
+**ACP** is the plain look at the data: a principal component analysis of the samples on **one**
+segment of kmers, with no test and no selection. It answers "what do these kmers say about my
+samples?" before PCADAPT asks "which kmers are outliers?", and it runs on its own — PCADAPT does
+not have to be activated.
+
+.. code-block:: yaml
+
+   WORKFLOW:
+      ACP : true
+
+   PARAMS:
+      ACP:
+         K : 4
+         TOP_KMERS : 50
+
++---------------------+------------------------------------------------+----------------+
+| Type                | Description                                    | Default Value  |
++=====================+================================================+================+
+| K                   | Dimensions kept, at most the number of samples |        4       |
+|                     | minus one                                      |                |
++---------------------+------------------------------------------------+----------------+
+| TOP_KMERS           | Kmers, and presence patterns, written per      |       50       |
+|                     | dimension                                      |                |
++---------------------+------------------------------------------------+----------------+
+
+The segment is the **first of the permutation drawn with the seed of the workflow**, the one
+PCADAPT and sNMF also plot: two runs on the same data analyse the same kmers, and the three views
+are comparable. The matrix is centred but not scaled — a presence is a presence, whatever the
+kmer — and a kmer missing for a sample takes the mean of that kmer.
+
+Results are in ``6.ACP``:
+
++---------------------------------+------------------------------------------------------------------+
+| File                            | Description                                                      |
++=================================+==================================================================+
+| kmers_pca_scores.tsv            | the samples on the dimensions, with their group                  |
++---------------------------------+------------------------------------------------------------------+
+| kmers_pca_variance.tsv          | the variance of every dimension, and its cumulated share         |
++---------------------------------+------------------------------------------------------------------+
+| kmers_pca_contributions.tsv     | the **TOP_KMERS** kmers of each dimension: sequence, loading,    |
+|                                 | contribution, and the presence pattern they carry                |
++---------------------------------+------------------------------------------------------------------+
+| kmers_pca_patterns.tsv          | the same read by class: one line per presence pattern, with how  |
+|                                 | many kmers share it and which samples carry it                   |
++---------------------------------+------------------------------------------------------------------+
+
+.. note::
+
+    With *n* samples a kmer has at most 2\ :sup:`n` ways of being present, so the kmers of a
+    segment fall into classes that share one pattern, and **two kmers of the same class weigh
+    exactly the same** in the analysis. On the data test, the fifty best kmers of the first
+    dimension all carry the same pattern, shared by 11 422 kmers of the segment: a list of kmers
+    alone would be an arbitrary draw inside one class. That is why the report reads the dimensions
+    by pattern, and why ``kmers_pca_patterns.tsv`` sits next to the list of kmers.
+
+The sequence of a contributing kmer is what a mapping, or a blast, starts from: the kmers of
+``kmers_pca_contributions.tsv`` can be followed up by hand, outside the workflow.

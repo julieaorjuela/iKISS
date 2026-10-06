@@ -749,6 +749,101 @@ with open(kmers_info_ipynb, 'w') as f:
 nb = nbf.v4.new_notebook()
 
 #########################################################################
+##                      ACP: the raw structure                         ##
+#########################################################################
+# a PCA of the samples on one segment, with no test and no selection: what the kmers say about
+# the samples before any method looks for outliers
+if "ACP" in snakemake.params.workflow_steps:
+    scores = pd.read_csv(snakemake.input["acp_scores"], sep='\t')
+    variance = pd.read_csv(snakemake.input["acp_variance"], sep='\t')
+    # the pattern is a string of 0 and 1, never a number: read as an integer it loses the zeros
+    # of its left, and no longer says which sample carries the kmers
+    patterns = pd.read_csv(snakemake.input["acp_patterns"], sep='\t', dtype={"pattern": str})
+    kept = len(scores.columns) - 2
+    segment = f"{patterns['bedname'][0] if 'bedname' in patterns.columns else ''}"
+
+    texte_acp = f"""\
+# ACP
+
+A plain principal component analysis of the samples on **one** segment of kmers: nothing is
+selected and no test is run, this is the structure the kmers carry before any method looks for
+outliers. The segment is the first of the permutation drawn with `RANDOM_SEED`, the one PCADAPT
+and sNMF also show, and the matrix is centred but not scaled: a presence is a presence, whatever
+the kmer.
+
+The {kept} dimensions kept hold
+{round(variance["variance_percent"][:kept].sum(), 1)} % of the variance
+(`PARAMS/ACP/K`).
+"""
+
+    code_acp_plot = f"""\
+import pandas as pd
+import matplotlib.pyplot as plt
+
+scores = pd.read_csv("{snakemake.input["acp_scores"]}", sep='\t', dtype={{"group": str}})
+variance = pd.read_csv("{snakemake.input["acp_variance"]}", sep='\t')
+
+figure, axes = plt.subplots(1, 2, figsize=(11, 4))
+for group, part in scores.groupby("group", dropna=False):
+    axes[0].scatter(part["Dim1"], part["Dim2"], s=40, label=f"group {{group}}")
+# the names are readable up to a few dozen samples, beyond that the cloud speaks for itself
+if len(scores) <= 40:
+    for row in scores.itertuples():
+        axes[0].annotate(row.accession_id, (row.Dim1, row.Dim2), fontsize=6,
+                         xytext=(3, 3), textcoords="offset points")
+axes[0].set_xlabel(f"Dim1 ({{variance['variance_percent'][0]:.1f}} %)", fontsize=9)
+axes[0].set_ylabel(f"Dim2 ({{variance['variance_percent'][1]:.1f}} %)", fontsize=9)
+axes[0].set_title("the samples on the first two dimensions", fontsize=10)
+axes[0].legend(fontsize=8)
+
+shown = variance.head(10)
+axes[1].bar(shown["dimension"], shown["variance_percent"], color="#4C72B0")
+axes[1].set_ylabel("variance (%)", fontsize=9)
+axes[1].set_title("what each dimension holds", fontsize=10)
+axes[1].tick_params(axis="x", rotation=90, labelsize=7)
+for axis in axes:
+    axis.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show()
+"""
+
+    # the kmers of a dimension come in classes sharing a presence pattern, and two kmers of the
+    # same class have the same loading: the table is read by class, not kmer by kmer
+    shown = patterns[patterns["dimension"].isin(["Dim1", "Dim2"])].groupby("dimension").head(5)
+    shown = shown[["dimension", "pattern", "kmers", "contribution_percent", "samples_carrying"]]
+    shown = shown.rename(columns={"kmers": "kmers sharing it",
+                                  "contribution_percent": "contribution (%)",
+                                  "samples_carrying": "samples carrying it"})
+    shown["kmers sharing it"] = shown["kmers sharing it"].map(spaced)
+
+    texte_acp_kmers = f"""\
+
+## The kmers that build the dimensions
+
+With *n* samples a kmer has at most 2^*n* ways of being present, so the kmers of the segment fall
+into classes that share one pattern — and two kmers of the same class weigh **exactly** the same
+in the analysis. A list of the best kmers alone would be a draw inside one class, so the table
+reads by class: the five patterns that build the first two dimensions, and how many kmers carry
+each of them.
+
+{markdown_table(shown)}
+
+The {snakemake.params.acp_top} most contributing kmers of every dimension, with their sequence,
+are in `kmers_pca_contributions.tsv`, next to `kmers_pca_patterns.tsv` and the scores. Their
+sequence is what a mapping, or a blast, starts from.
+"""
+
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_acp))
+    nb['cells'].append(nbf.v4.new_code_cell(code_acp_plot))
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_acp_kmers))
+
+    acp_ipynb = f"{dir_jupyter}/acp.ipynb"
+    with open(acp_ipynb, 'w') as f:
+        nbf.write(nb, f)
+    nb = nbf.v4.new_notebook()
+    options.append("    - acp.qmd")
+
+#########################################################################
 ##                             SNMF                                 ##
 #########################################################################
 if "SNMF" in snakemake.params.workflow_steps:

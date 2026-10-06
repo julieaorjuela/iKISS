@@ -97,6 +97,13 @@ def output_final(wildcards):
                     "global_matrix_with_annotation": rules.merging_annotations_and_binary_matrix.output.annotations_and_binary_matrix_info
                     })
 
+    if 'ACP' in ikiss_obj.tools_activated:
+        dico_final.update({
+            "acp_scores": rules.kmers_pca.output.scores,
+            "acp_variance": rules.kmers_pca.output.variance,
+            "acp_contributions": rules.kmers_pca.output.contributions,
+            "acp_patterns": rules.kmers_pca.output.patterns,
+        })
     if 'SEX_DETECTION' in ikiss_obj.tools_activated:
         dico_final.update({
             "sex_kmers": rules.sex_kmers.output.sex_kmers,
@@ -781,6 +788,67 @@ def plot_flag(nb_plots):
     def flag(wildcards):
         return ' --plot T ' if (wildcards.bed, wildcards.segment) in drawn_segments()[:nb_plots] else ' --plot F '
     return flag
+
+def first_drawn_segment(wildcards):
+    """the kmer list of the segment the ACP works on: the first of the seeded permutation, the
+    one PCADAPT and sNMF already plot, so the three look at the same kmers"""
+    bed, segment = drawn_segments()[0]
+    return f"{output_dir}5.RANGES/{bed}/{segment}.txt"
+
+
+def drawn_segment_name(position):
+    """the bed or the segment of that same pair, for the outputs and the report"""
+    def name(wildcards):
+        return drawn_segments()[0][position]
+    return name
+
+
+rule kmers_pca:
+    """
+    a plain PCA of the samples on one segment of kmers, and the kmers that build its dimensions
+    """
+    threads: 1
+    input:
+        kmer_list_file = first_drawn_segment,
+        segments = checkpoint_outputs,
+    params:
+        bed = lambda wildcards: f"{output_dir}3.TABLE2BED/{drawn_segments()[0][0]}.bed",
+        fam = lambda wildcards: f"{output_dir}3.TABLE2BED/{drawn_segments()[0][0]}.fam",
+        bedname = drawn_segment_name(0),
+        segment = drawn_segment_name(1),
+        samples_file = samples_file,
+        k = config['PARAMS']['ACP']['K'],
+        top = config['PARAMS']['ACP']['TOP_KMERS'],
+        dir = f"{output_dir}6.ACP/",
+    output:
+        scores = f"{output_dir}6.ACP/kmers_pca_scores.tsv",
+        variance = f"{output_dir}6.ACP/kmers_pca_variance.tsv",
+        contributions = f"{output_dir}6.ACP/kmers_pca_contributions.tsv",
+        patterns = f"{output_dir}6.ACP/kmers_pca_patterns.tsv",
+    log:
+        output = f"{output_dir}LOGS/6.ACP/ACP.o",
+        error = f"{output_dir}LOGS/6.ACP/ACP.e",
+    benchmark:
+        f"{output_dir}BENCHMARK/kmers_pca/ACP.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            kmer_list_file : {input.kmer_list_file}
+        params:
+            k : {params.k}
+        output:
+            contributions : {output.contributions}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    envmodules:
+        tools_config["ENV-MODULES"]["R"]
+    shell:
+        """
+        Rscript {ikiss_obj.snakemake_scripts}/kmers_pca.R -e {params.bed} -a {params.fam} -k {input.kmer_list_file} -s {params.samples_file} -x {params.k} -n {params.top} --bedname {params.bedname} --segment {params.segment} -o {params.dir} 1>{log.output} 2>{log.error}
+        """
 
 rule pcadapt:
     """
@@ -2214,6 +2282,8 @@ rule report_ikiss:
         max_manhattan = MAX_MANHATTAN_DIMENSIONS,
         # annotation plots: how many genes are drawn, and the filters stats_intersect.py used
         max_genes = MAX_GENES_REPORT,
+        # the plain PCA of one segment: how many kmers of each dimension the page shows
+        acp_top = config['PARAMS']['ACP']['TOP_KMERS'],
         # kmers page: how the sharing classes are named, and how the jaccard was computed
         mac = config['PARAMS']['KMERS_MODULE']['MAC'],
         soft_core = config['PARAMS']['KMERS_MODULE']['SOFT_CORE'],
