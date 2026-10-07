@@ -123,14 +123,24 @@ def summarise(table, assembled):
         {"contigs": "assembled from the outliers", "number": int(assembled)},
         {"contigs": "searched with diamond", "number": len(table)},
     ]
-    # without MAPPING_CONTIGS nothing was mapped: the line is left out rather than written as a
-    # zero, which reads as a result instead of as an absence of measure
+    # without MAPPING_CONTIGS nothing was mapped: the lines are left out rather than written as
+    # zeros, which read as a result instead of as an absence of measure
     if "mapped" in table.columns:
         rows.append({"contigs": "mapped on the reference", "number": int(table["mapped"].sum())})
+    # `mapped` only means "not unmapped": a contig of a repeated region is placed with a mapq of 0,
+    # that is to say anywhere. `pass_filters` is the alignment that holds, and `bedtools intersect`
+    # reads the bam without filtering it, so a gene found under a mapq 0 is no evidence either
+    reliable = table["pass_filters"] if "pass_filters" in table.columns else None
+    if reliable is not None:
+        rows.append({"contigs": "placed over the mapping filters", "number": int(reliable.sum())})
+    rows.append({"contigs": "in a gene of the annotation", "number": int(has_gene.sum())})
+    if reliable is not None:
+        rows.append({"contigs": "in a gene, placed over the mapping filters",
+                     "number": int((has_gene & reliable).sum())})
     rows += [
-        {"contigs": "in a gene of the annotation", "number": int(has_gene.sum())},
         {"contigs": "recognised by diamond", "number": int(has_hit.sum())},
-        # the ones the module is there for: no gene to name them, and diamond still knows them
+        # the ones the module is there for: no gene to name them, and diamond still knows them.
+        # These two need no alignment at all, which is what makes them the solid lines
         {"contigs": "recognised by diamond only", "number": int((has_hit & ~has_gene).sum())},
     ]
     return pd.DataFrame(rows)

@@ -89,4 +89,15 @@ were never submitted.
     The number to read first is **contigs recognised by diamond only**: those that fall in no gene
     of the annotation, and that diamond still names. A contig inside an annotated gene already has
     a function; diamond earns its place on the others — which, in a reference-free analysis, are
-    the ones worth looking at.
+    the ones worth looking at. That line, and **recognised by diamond**, need no alignment on the
+    reference at all, which is what makes them the solid ones.
+
+.. warning::
+
+    **mapped on the reference** only means "not unmapped". A contig of a repeated region is placed
+    with a mapping quality of 0, that is to say anywhere, and ``bedtools intersect`` reads the bam
+    without filtering it: a gene found under a mapq 0 is not evidence. That is why the summary also
+    counts the contigs **placed over the mapping filters**
+    (``PARAMS/MAPPING_KMERS/FILTER_FLAG`` and ``FILTER_QUAL``, the ``pass_filters`` column of the
+    table) and, among the ones in a gene, how many hold such an alignment. When the two
+    differ a lot, read the gene counts with caution and lean on the diamond lines.
