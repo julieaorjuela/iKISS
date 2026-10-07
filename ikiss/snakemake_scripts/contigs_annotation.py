@@ -29,12 +29,35 @@ def read_contigs(mergetags_csv, positions_file=None):
     if positions_file and Path(positions_file).exists():
         return pd.read_csv(positions_file, sep='\t')
     contigs = pd.read_csv(mergetags_csv, sep='\t')
-    # mergeTags names a contig after its length and its first kmer, as in the fasta it writes
+    for column in ("nb_merged_kmers", "contig", "sequence"):
+        if column not in contigs.columns:
+            raise ValueError(f"'{column}' is not a column of {mergetags_csv}, found: "
+                             f"{list(contigs.columns)}")
+    # mergeTags writes a line per contig and per dimension, so a contig appears several times
+    contigs = contigs.drop_duplicates(subset="sequence")
+    # the fasta header is >mergeTags_{length}_{sequence}: the length of the assembled contig and
+    # the kmer of the `sequence` column, which is not the beginning of the contig
+    lengths = contigs["contig"].str.len()
     return pd.DataFrame({
-        "contig": [f"mergeTags_{len(sequence)}_{sequence[:31]}" for sequence in contigs["contig"]],
-        "length": contigs["contig"].str.len(),
+        "contig": "mergeTags_" + lengths.astype(str) + "_" + contigs["sequence"],
+        "length": lengths,
         "nb_merged_kmers": contigs["nb_merged_kmers"],
     })
+
+
+def read_searched(fasta):
+    """the names of the contigs diamond searched, read from the fasta it was given
+
+    That fasta is the one `mergetags` filtered at FILTER_CONTIG_SIZE, while the csv next to it
+    holds every contig the assembly wrote: on real data the two differ by an order of magnitude,
+    so the table is restricted to these names and every count is measured on one population.
+    """
+    names = []
+    with open(fasta) as handle:
+        for line in handle:
+            if line.startswith('>'):
+                names.append(line[1:].split()[0])
+    return names
 
 
 def read_genes(intersect_bed):
@@ -88,20 +111,29 @@ def merge(contigs, genes, hits):
     return table.sort_values("nb_merged_kmers", ascending=False)
 
 
-def summarise(table, searched):
-    """what the table says, in the numbers the report shows"""
+def summarise(table, assembled):
+    """what the table says, in the numbers the report shows
+
+    Every line but the first counts the contigs **of the table**, that is the ones diamond
+    searched. `assembled` is only there to say how many the assembly wrote before the filter.
+    """
     has_gene = table["genes"].astype(bool) if "genes" in table.columns else pd.Series(False, index=table.index)
     has_hit = table["hit"].astype(bool) if "hit" in table.columns else pd.Series(False, index=table.index)
-    mapped = table["mapped"] if "mapped" in table.columns else pd.Series(False, index=table.index)
-    return pd.DataFrame([
-        {"contigs": "assembled from the outliers", "number": len(table)},
-        {"contigs": "searched with diamond", "number": int(searched)},
-        {"contigs": "mapped on the reference", "number": int(mapped.sum())},
+    rows = [
+        {"contigs": "assembled from the outliers", "number": int(assembled)},
+        {"contigs": "searched with diamond", "number": len(table)},
+    ]
+    # without MAPPING_CONTIGS nothing was mapped: the line is left out rather than written as a
+    # zero, which reads as a result instead of as an absence of measure
+    if "mapped" in table.columns:
+        rows.append({"contigs": "mapped on the reference", "number": int(table["mapped"].sum())})
+    rows += [
         {"contigs": "in a gene of the annotation", "number": int(has_gene.sum())},
         {"contigs": "recognised by diamond", "number": int(has_hit.sum())},
         # the ones the module is there for: no gene to name them, and diamond still knows them
         {"contigs": "recognised by diamond only", "number": int((has_hit & ~has_gene).sum())},
-    ])
+    ]
+    return pd.DataFrame(rows)
 
 
 def main():
@@ -115,19 +147,34 @@ def main():
                         help="the bed of bedtools intersect, when INTERSECT ran")
     parser.add_argument('-d', '--diamond', default=None,
                         help="the hits of diamond blastx (outfmt 6)")
-    parser.add_argument('-s', '--searched', type=int, default=0,
-                        help="how many contigs were long enough to be searched")
+    parser.add_argument('-s', '--searched', required=True,
+                        help="the fasta given to diamond, outliers_{method}_mergetags.fasta of "
+                             "the assembly: the table is restricted to the contigs it holds")
     parser.add_argument('-o', '--output', required=True, help="the merged table (tsv)")
     parser.add_argument('--summary', default=None, help="where the counts are written (tsv)")
     args = parser.parse_args()
 
-    table = merge(read_contigs(args.contigs, args.positions),
-                  read_genes(args.intersect),
-                  read_hits(args.diamond))
+    contigs = read_contigs(args.contigs, args.positions)
+    # always from the csv: with the positions file `contigs` already holds the filtered set, and
+    # the first line of the summary is how many contigs the assembly wrote before the filter
+    assembled = pd.read_csv(args.contigs, sep='\t', usecols=["sequence"]).nunique().iloc[0]
+    searched = set(read_searched(args.searched))
+    kept = contigs[contigs["contig"].isin(searched)]
+    if searched and contigs.shape[0] and kept.empty:
+        # the names of the fasta and the ones of the table are built the same way, so an empty
+        # intersection is a naming change somewhere, not a result: say so instead of writing an
+        # empty table
+        raise ValueError(f"none of the {len(searched)} contigs of {args.searched} is named like "
+                         f"the contigs of the table (for instance "
+                         f"{contigs['contig'].iloc[0]!r} against "
+                         f"{next(iter(searched))!r}): the merge would be empty")
+    contigs = kept
+
+    table = merge(contigs, read_genes(args.intersect), read_hits(args.diamond))
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(args.output, sep='\t', index=False)
 
-    counts = summarise(table, args.searched)
+    counts = summarise(table, assembled)
     if args.summary:
         counts.to_csv(args.summary, sep='\t', index=False)
     print(counts.to_string(index=False))

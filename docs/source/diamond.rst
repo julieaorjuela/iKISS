@@ -75,7 +75,14 @@ Results are in ``19.CONTIGS_DIAMOND/{method}``:
 
 The merged table is the point of the module. It gathers what was scattered: the assembly gives the
 length and the number of outlier kmers, **MAPPING_CONTIGS** the position on the reference,
-**INTERSECT** the genes the contig falls in, and diamond what it looks like.
+**INTERSECT** the genes the contig falls in, and diamond what it looks like. The position is read
+whenever **MAPPING_CONTIGS** is on, whether or not the contig Manhattan plot is drawn
+(**MANHATTAN_CONTIGS**): asking for it is what makes ``contigs_position`` run.
+
+It holds **one line per contig searched**, that is per contig of the filtered fasta, and so does
+every line of the summary but the first. The assembly can write an order of magnitude more contigs
+than it keeps, and counting a diamond hit against all of them would measure it on contigs that
+were never submitted.
 
 .. note::
 
