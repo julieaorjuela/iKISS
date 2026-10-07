@@ -322,6 +322,14 @@ short to translate into something a protein database can match.
 """ if not len(named) else f"""
 {markdown_table(shown)}
 """
+    # `mapped` is only "not unmapped", and the intersect reads the bam unfiltered: without this
+    # the gene counts of a repeated genome read as more solid than they are
+    placed = "placed over the mapping filters" in set(counts["contigs"]) and f"""
+A contig of a repeated region is placed with a mapping quality of 0, that is to say anywhere, and
+the intersect with the annotation reads every alignment: compare the two lines of the contigs
+*placed over the mapping filters* before trusting the genes. The two diamond lines need no
+alignment at all.
+""" or ""
     return f"""\
 
 {level} Contigs and Function
@@ -334,6 +342,7 @@ name; the line that matters below is the last one, the contigs **diamond recogni
 annotation does not**.
 
 {markdown_table(counts.astype(str))}
+{placed}
 {nothing}
 The whole table, one line per contig with its position, its genes and its hit, is in
 `{Path(table_file).name}`.
