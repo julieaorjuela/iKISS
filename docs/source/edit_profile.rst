@@ -19,7 +19,7 @@ In this file you can parameter cluster or local resources (RAM, cpu ...)
     # Snakemake params
     executor: dryrun        # slurm,slurm-jobstep,local,dryrun,touch
     software-deployment-method: apptainer
-    latency-wait: 1296000
+    latency-wait: 300
     printshellcmds: true
     cores: 8
     keep-going: True
@@ -100,9 +100,11 @@ In this file you can parameter cluster or local resources (RAM, cpu ...)
 .. warning::
 
     `latency-wait` is the time snakemake waits for an output file to appear on a shared file
-    system before giving up. The default of the profile is very long (15 days): if a rule ends
-    without writing one of its outputs, the workflow seems to hang instead of failing. Lower it
-    (for example `latency-wait: 60`) when you run on a local disk.
+    system before giving up, 300 seconds in the profile iKISS installs. A rule that ends without
+    writing one of its outputs makes the workflow wait that long before it fails, so a very large
+    value turns a failure into what looks like a hang: a profile written before this default may
+    still carry 1296000, that is fifteen days. Raise it only if your scratch is slower than five
+    minutes, and lower it (for example `60`) on a local disk.
 
 .. note::
 

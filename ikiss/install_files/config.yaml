@@ -6,7 +6,10 @@ jobs: 200
 # Snakemake params
 executor: EXECUTOR                            # slurm,slurm-jobstep,local,dryrun,touch
 software-deployment-method: DEPLOYMENT
-latency-wait: 1296000
+# seconds snakemake waits for an output to appear on a shared filesystem before giving up: long
+# enough for the latency of a scratch, short enough that a rule which ends without writing its
+# output fails instead of seeming to hang. Raise it if your filesystem is slower than that
+latency-wait: 300
 printshellcmds: true
 cores: 8
 keep-going: True
@@ -18,7 +21,7 @@ keep-incomplete: False
 
 # Default resources for all rules
 default-resources:
-    slurm_account: orjuela
+    slurm_account: ""
     #slurm_extra: ""
     slurm_partition: PARTITION
     mem_per_cpu: 4G
