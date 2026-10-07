@@ -64,6 +64,6 @@ set-threads:
 # column max_rss, in MB: read them there before changing anything here.
 set-resources:
   kmers_pca:
-    # prcomp holds the whole segment of kmers in memory and is single-threaded: 11.4 GB measured
-    # on 264 samples, where mem_per_cpu x 1 thread would have asked for 4 GB
+    # prcomp holds the whole segment of kmers in memory and is single-threaded: it passed 11 GB on
+    # a study of a few hundred samples, where mem_per_cpu x 1 thread would have asked for 4 GB
     mem_per_cpu: 16G
