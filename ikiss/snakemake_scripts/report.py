@@ -325,10 +325,10 @@ short to translate into something a protein database can match.
     # `mapped` is only "not unmapped", and the intersect reads the bam unfiltered: without this
     # the gene counts of a repeated genome read as more solid than they are
     placed = "placed over the mapping filters" in set(counts["contigs"]) and f"""
-A contig of a repeated region is placed with a mapping quality of 0, that is to say anywhere, and
-the intersect with the annotation reads every alignment: compare the two lines of the contigs
-*placed over the mapping filters* before trusting the genes. The two diamond lines need no
-alignment at all.
+*Mapped on the reference* only means "not unmapped": a contig of a repeated region is placed with
+a mapping quality of 0, that is to say anywhere, which is why the line below it counts those whose
+alignment holds. The genes are read over `FILTER_MAPQ_STATS`, as the annotation statistics read
+them, and the two diamond lines need no alignment at all.
 """ or ""
     return f"""\
 

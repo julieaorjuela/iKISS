@@ -60,11 +60,18 @@ def read_searched(fasta):
     return names
 
 
-def read_genes(intersect_bed):
+def read_genes(intersect_bed, mapq=None):
     """the genes every contig falls in, from the bed bedtools wrote
 
-    The contig is the 4th column, the attributes of the GFF are the last one: `ID=` names the
-    gene and `Note=`, when the annotation has one, already describes what it does.
+    The contig is the 4th column, its mapping quality the 5th, the attributes of the GFF the last
+    one: `ID=` names the gene and `Note=`, when the annotation has one, already describes what it
+    does.
+
+    `bedtools intersect` is given the bam unfiltered, so a contig of a repeated region is placed
+    with a mapping quality of 0, that is to say anywhere, and the gene it then falls in is no
+    evidence. The alignments are kept over `mapq` exactly as `stats_intersect.py` does it, with
+    the same `PARAMS/INTERSECT/FILTER_MAPQ_STATS` and the same strict comparison, so this table
+    and the stats of `14.STATS_INTERSECT` count the same genes.
     """
     if not intersect_bed or not Path(intersect_bed).exists():
         return pd.DataFrame(columns=["contig", "genes", "gene_notes"])
@@ -74,6 +81,13 @@ def read_genes(intersect_bed):
             fields = line.rstrip("\n").split("\t")
             if len(fields) < 5:
                 continue
+            if mapq is not None:
+                try:
+                    if float(fields[4]) <= mapq:
+                        continue
+                except ValueError:
+                    # the header bedtools writes with -header, and anything else without a number
+                    continue
             attributes = fields[-1]
             gene = re.search(r"ID=([^;]+)", attributes)
             note = re.search(r"Note=([^;]+)", attributes)
@@ -133,10 +147,8 @@ def summarise(table, assembled):
     reliable = table["pass_filters"] if "pass_filters" in table.columns else None
     if reliable is not None:
         rows.append({"contigs": "placed over the mapping filters", "number": int(reliable.sum())})
+    # the genes are already read over FILTER_MAPQ_STATS, so this line needs no second reading
     rows.append({"contigs": "in a gene of the annotation", "number": int(has_gene.sum())})
-    if reliable is not None:
-        rows.append({"contigs": "in a gene, placed over the mapping filters",
-                     "number": int((has_gene & reliable).sum())})
     rows += [
         {"contigs": "recognised by diamond", "number": int(has_hit.sum())},
         # the ones the module is there for: no gene to name them, and diamond still knows them.
@@ -155,6 +167,9 @@ def main():
                         help="contigs_with_position.tsv, when the contigs were mapped")
     parser.add_argument('-i', '--intersect', default=None,
                         help="the bed of bedtools intersect, when INTERSECT ran")
+    parser.add_argument('-m', '--mapq', type=int, default=None,
+                        help="keep the alignments of that bed over this mapping quality, as "
+                             "stats_intersect.py does (PARAMS/INTERSECT/FILTER_MAPQ_STATS)")
     parser.add_argument('-d', '--diamond', default=None,
                         help="the hits of diamond blastx (outfmt 6)")
     parser.add_argument('-s', '--searched', required=True,
@@ -180,7 +195,7 @@ def main():
                          f"{next(iter(searched))!r}): the merge would be empty")
     contigs = kept
 
-    table = merge(contigs, read_genes(args.intersect), read_hits(args.diamond))
+    table = merge(contigs, read_genes(args.intersect, args.mapq), read_hits(args.diamond))
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(args.output, sep='\t', index=False)
 

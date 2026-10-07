@@ -95,9 +95,12 @@ were never submitted.
 .. warning::
 
     **mapped on the reference** only means "not unmapped". A contig of a repeated region is placed
-    with a mapping quality of 0, that is to say anywhere, and ``bedtools intersect`` reads the bam
-    without filtering it: a gene found under a mapq 0 is not evidence. That is why the summary also
-    counts the contigs **placed over the mapping filters**
-    (``PARAMS/MAPPING_KMERS/FILTER_FLAG`` and ``FILTER_QUAL``, the ``pass_filters`` column of the
-    table) and, among the ones in a gene, how many hold such an alignment. When the two
-    differ a lot, read the gene counts with caution and lean on the diamond lines.
+    with a mapping quality of 0, that is to say anywhere, so the summary also counts the contigs
+    **placed over the mapping filters** (``PARAMS/MAPPING_KMERS/FILTER_FLAG`` and ``FILTER_QUAL``,
+    the ``pass_filters`` column of the table). When the two differ a lot, the reference tells you
+    less than its first line suggests.
+
+    The **genes** are not concerned: ``bedtools intersect`` is given the bam unfiltered, but the
+    bed is read over ``PARAMS/INTERSECT/FILTER_MAPQ_STATS``, with the same strict comparison as
+    ``stats_intersect.py``, so this table and the statistics of ``14.STATS_INTERSECT`` count the
+    same genes.

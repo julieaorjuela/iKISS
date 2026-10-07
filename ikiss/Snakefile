@@ -1721,6 +1721,10 @@ rule contigs_annotation:
         # contigs_position and contigs_bedtools_intersect being parsed after this rule
         positions = [f"{output_dir}11.ASSEMBLY_OUTLIERS_{{method}}/contigs_with_position.tsv"] if config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS'] else [],
         intersect = [f"{output_dir}13.CONTIGS_INTERSECT_{{method}}/{{method}}_contigs_intersect_annotation.bed"] if 'INTERSECT' in ikiss_obj.tools_activated and config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS'] else [],
+    params:
+        # the genes of that bed are read over the same mapping quality as the stats of
+        # 14.STATS_INTERSECT, so the two count the same ones
+        mapq = config['PARAMS']['INTERSECT']['FILTER_MAPQ_STATS'] if 'INTERSECT' in ikiss_obj.tools_activated else "",
     output:
         table = f"{output_dir}19.CONTIGS_DIAMOND/{{method}}/contigs_annotation_{{method}}.tsv",
         summary = f"{output_dir}19.CONTIGS_DIAMOND/{{method}}/contigs_annotation_{{method}}_summary.tsv",
@@ -1745,7 +1749,7 @@ rule contigs_annotation:
         python3 {ikiss_obj.snakemake_scripts}/contigs_annotation.py -c {input.contigs} -d {input.hits} \
             -s {input.searched} -o {output.table} --summary {output.summary} \
             $([ -n "{input.positions}" ] && echo "-p {input.positions}") \
-            $([ -n "{input.intersect}" ] && echo "-i {input.intersect}") 1>{log.output} 2>{log.error}
+            $([ -n "{input.intersect}" ] && echo "-i {input.intersect} -m {params.mapq}") 1>{log.output} 2>{log.error}
         """
 
 rule mapping_contigs:
