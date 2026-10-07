@@ -36,9 +36,8 @@ In this file you can parameter cluster or local resources (RAM, cpu ...)
         slurm_partition: PARTITION
         mem_per_cpu: 4G
         runtime: 130h
-        threads: 1
 
-    #(in local)
+    # the only place that changes how many cores a rule gets
     set-threads:
       kmers_gwas_per_sample: 8
       kmers_to_use: 4
@@ -56,12 +55,34 @@ In this file you can parameter cluster or local resources (RAM, cpu ...)
       index_ref_to_assembly: 8
       get_pca_from_phenotype: 4
 
-        # Specific resources for some rules
-    set-resources:
-      kmers_gwas_per_sample:
-        threads: 4
-        mem-per-cpu: 25G
+      kmers_pca: 1
+      diamond_contigs: 8
 
+    # Specific resources for some rules
+    set-resources:
+      kmers_pca:
+        mem_per_cpu: 16G
+
+
+.. warning::
+
+    **Only** ``set-threads`` changes how many cores a rule gets. Writing ``threads:`` under
+    ``set-resources`` creates a resource that nothing reads: the rule silently keeps the number
+    declared in the Snakefile, and nothing warns you. The same goes for ``threads: 1`` under
+    ``default-resources``.
+
+    ``ikiss run -c <config> --set-threads <rule>=<N>`` overrides the profile for one run, which is
+    the quickest way to check what a rule really received: every rule prints its ``threads:`` in
+    the message snakemake writes when the job starts.
+
+    Mind the spelling of the resources as well: it is ``mem_per_cpu``, with underscores, as in
+    ``default-resources``. A misspelled resource is accepted and ignored.
+
+.. note::
+
+    Do not ask for the memory in two ways at once. iKISS sets ``mem_per_cpu`` in
+    ``default-resources``, so a rule that needs more overrides **that same key** in
+    ``set-resources``; mixing it with ``mem_mb`` is refused by the slurm executor.
 
 .. note::
 

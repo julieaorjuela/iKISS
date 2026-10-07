@@ -268,7 +268,9 @@ compute every rule takes, so the rules a run really waits for can be read at a g
 keeps the seconds and the MB, for a plot or a spreadsheet. The columns to look at are the total
 time of a rule (all its jobs added, so a rule with many small jobs shows its real cost) and
 ``max_rss_mb``, the memory of the **greediest** job of the rule: that is the number to reserve on
-a cluster, never the mean. ``ikiss edit_profile`` is where you write it, in ``set-resources``.
+a cluster, never the mean. ``ikiss edit_profile`` is where you write it, as ``mem_per_cpu`` under
+``set-resources``; the cores of a rule go under ``set-threads``, and nowhere else (see
+:doc:`edit_profile`).
 
 The summary can be recomputed at any moment, on a run that is still going or that failed, without
 running the workflow again:
