@@ -368,7 +368,7 @@ class IKISS(SnakEcdysis):
 
         # diamond blastx of the assembled contigs: the parameters always have a value, the
         # Snakefile reads them when it is parsed
-        diamond_defaults = {'DB': '', 'EVALUE': 0.00001, 'MAX_HITS': 5}
+        diamond_defaults = {'DB': '', 'EVALUE': 0.00001, 'MAX_HITS': 5, 'OPTIONS': ''}
         diamond_params = self.config['PARAMS'].get('DIAMOND') or {}
         self.config['PARAMS']['DIAMOND'] = {**diamond_defaults, **diamond_params}
         if not self.config['WORKFLOW'].get('DIAMOND', False):

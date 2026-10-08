@@ -1673,6 +1673,9 @@ rule diamond_contigs:
         database = config['PARAMS']['DIAMOND']['DB'],
         evalue = config['PARAMS']['DIAMOND']['EVALUE'],
         max_hits = config['PARAMS']['DIAMOND']['MAX_HITS'],
+        # --block-size, the sensitivity, anything else: diamond's own flags, which no profile can
+        # pass since they are arguments of the tool and not resources of the job
+        options = config['PARAMS']['DIAMOND']['OPTIONS'],
     output:
         hits = f"{output_dir}19.CONTIGS_DIAMOND/{{method}}/contigs_diamond_{{method}}.tsv",
     log:
@@ -1702,7 +1705,8 @@ rule diamond_contigs:
         # iKISS does not filter them a second time, module.py warns when it is low
         (diamond blastx --db {params.database} --query {input.contigs} --out {output.hits} \
             --outfmt 6 qseqid sseqid pident length evalue bitscore stitle \
-            --evalue {params.evalue} --max-target-seqs {params.max_hits} --threads {threads}
+            --evalue {params.evalue} --max-target-seqs {params.max_hits} --threads {threads} \
+            {params.options}
         ) 1>{log.output} 2>{log.error}
         """
 

@@ -15,6 +15,7 @@ frames and searched against a **protein** database with
          DB : '/path/to/nr.dmnd'
          EVALUE : 0.00001
          MAX_HITS : 5
+         OPTIONS : ''
 
 +---------------------+------------------------------------------------+----------------+
 | Type                | Description                                    | Default Value  |
@@ -26,6 +27,9 @@ frames and searched against a **protein** database with
 +---------------------+------------------------------------------------+----------------+
 | MAX_HITS            | Hits kept per contig in the raw output; the    |       5        |
 |                     | merged table keeps the best one                |                |
++---------------------+------------------------------------------------+----------------+
+| OPTIONS             | Passed to ``diamond blastx`` as it is written  |       ''       |
+|                     | (see **Memory and speed** below)               |                |
 +---------------------+------------------------------------------------+----------------+
 
 The database
@@ -48,6 +52,37 @@ The database
 iKISS does not add diamond to its own container: the module runs in an image of its own, which
 snakemake pulls on first use. To use your own, put its path in ``APPTAINER/DIAMOND`` of the
 ``tools_path.yaml`` of your profile; with env-modules, ``ENV-MODULES/DIAMOND`` names the module.
+
+Memory and speed
+----------------
+
+Two things decide how long the search takes, and neither belongs to the profile. The profile
+reserves the **job**: its cores through ``set-threads``, its memory through ``set-resources``
+(see :doc:`edit_profile`); ``-p`` is already passed from the threads of the rule. **OPTIONS**
+carries diamond's own flags, which are arguments of the tool and not resources of the job, so no
+profile can pass them.
+
+``--block-size`` (``-b``) is the slice of the database diamond loads at a time, and the main lever
+on real data: the default of ``2.0`` peaks at roughly 12 GB, and the cost is about **six times its
+value in GB**. ``--sensitive`` and ``--very-sensitive`` trade time for remote hits, the default
+being ``--fast``.
+
+.. warning::
+
+    Raise ``-b`` and the memory of the rule **together**. Asked for more memory than its slurm
+    allocation, the job is killed; and since the memory of a node varies from one partition — and
+    one node — to the next, memory must be *requested* rather than hoped for. A request no node
+    can satisfy does not fail either: the job waits in the queue, which ``squeue`` shows at once.
+
+    ``BENCHMARK/benchmark_summary.tsv`` of your own run gives the ``max_rss`` the rule really
+    reached, which is the only figure worth sizing on.
+
+.. note::
+
+    Do not split the contigs across jobs to go faster. diamond streams the database through
+    memory in blocks, so N chunks of query would read the whole database N times; the query side
+    of a run on assembled contigs is tiny next to a protein database. Give one job more cores and
+    a bigger block instead.
 
 Which contigs are searched
 --------------------------

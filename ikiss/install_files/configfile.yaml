@@ -110,6 +110,12 @@ PARAMS:
         EVALUE : 0.00001
         # hits kept per contig in the raw output; the merged table keeps the best one
         MAX_HITS : 5
+        # anything else passed to diamond blastx as it is written here. The two that matter:
+        # --block-size (-b), the slice of the database loaded at a time, which costs about six
+        # times its value in GB of RAM and must be raised together with the memory of the rule
+        # in your profile; and the sensitivity (--fast, --sensitive, --very-sensitive)
+        #OPTIONS : "-b 6 -c 1 --sensitive"
+        OPTIONS : ""
 
     SEX_DETECTION:
         # column of PHENOTYPE_FILE holding the sex of the samples (DATATEST: the group column)
