@@ -97,41 +97,22 @@ The raw hits are in ``19.CONTIGS_DIAMOND/{method}/contigs_diamond_{method}.tsv``
 contig.
 
 Diamond is one source among others, so what it found is **not** read there but in the merged table
-of the annotation, ``14.ANNOTATION/CONTIGS_{method}/``, one line per contig, next to the genes of
-the intersect and the position on the reference. That table exists whether or not diamond ran, and
-the module only adds its columns to it. It gathers what was scattered: the assembly gives the
-length and the number of outlier kmers, **MAPPING_CONTIGS** the position on the reference,
-**INTERSECT** the genes the contig falls in, and diamond what it looks like. The position is read
-whenever **MAPPING_CONTIGS** is on, whether or not the contig Manhattan plot is drawn
-(**MANHATTAN_CONTIGS**): asking for it is what makes ``contigs_position`` run.
+of the annotation, ``14.ANNOTATION/CONTIGS_{method}/``: one line per contig, next to the genes of
+the intersect, the position on the reference and the sex of the contig. That table exists whether
+or not diamond ran, and this module only adds its columns to it — the hit, its identity, its
+e-value, its bitscore and the description of the subject. See :doc:`annotation` for the table, its
+summary and how to read them.
 
-It holds **one line per contig searched**, that is per contig of the filtered fasta, and so does
-every line of the summary but the first. The assembly can write an order of magnitude more contigs
-than it keeps, and counting a diamond hit against all of them would measure it on contigs that
-were never submitted. A line of the summary whose source did not run is left out rather than
-written as a zero: without **DIAMOND** the two lines that count the hits do not appear at all.
+The contigs it covers are the ones of the filtered fasta, so a hit is counted against the contigs
+that were actually submitted: the assembly can write an order of magnitude more than it keeps.
 
 .. note::
 
     In the report, what diamond found is not a section of its own: it closes **Contigs and
-    Annotation** on the page of the method, next to the genes of the intersect and the sex of the
-    contig, so the three can be read against each other.
+    Annotation** on the page of the method, next to the genes and the sex, so the three can be
+    read against each other.
 
-    The number to read first is **contigs recognised by diamond only**: those that fall in no gene
-    of the annotation, and that diamond still names. A contig inside an annotated gene already has
-    a function; diamond earns its place on the others — which, in a reference-free analysis, are
-    the ones worth looking at. That line, and **recognised by diamond**, need no alignment on the
-    reference at all, which is what makes them the solid ones.
-
-.. warning::
-
-    **mapped on the reference** only means "not unmapped". A contig of a repeated region is placed
-    with a mapping quality of 0, that is to say anywhere, so the summary also counts the contigs
-    **placed over the mapping filters** (``PARAMS/MAPPING_KMERS/FILTER_FLAG`` and ``FILTER_QUAL``,
-    the ``pass_filters`` column of the table). When the two differ a lot, the reference tells you
-    less than its first line suggests.
-
-    The **genes** are not concerned: ``bedtools intersect`` is given the bam unfiltered, but the
-    bed is read over ``PARAMS/INTERSECT/FILTER_MAPQ_STATS``, with the same strict comparison as
-    ``stats_intersect.py``, so this table and the statistics of ``14.ANNOTATION`` count the
-    same genes.
+    The number to read first is **recognised by diamond only**: the contigs that fall in no gene
+    of the annotation, and that diamond still names. One inside an annotated gene already has a
+    function; diamond earns its place on the others — which, in a reference-free analysis, are the
+    ones worth looking at.

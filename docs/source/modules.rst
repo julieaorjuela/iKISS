@@ -21,6 +21,7 @@ Go away with outliers
    diamond.rst
    intersect.rst
    sex_detection.rst
+   annotation.rst
    genome_offset.rst
 
 Go away on global mode

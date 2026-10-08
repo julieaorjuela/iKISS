@@ -97,6 +97,14 @@ In WORKFLOW section, several modes can be launched:
         GENOME_OFFSET : true
 
 
+.. note::
+
+    There is **no flag for the annotation**. The merged tables of :doc:`annotation`, one line per
+    outlier kmer and one per assembled contig, are written as soon as a method is on and at least
+    one of **INTERSECT**, **DIAMOND** or **SEX_DETECTION** has something to add. A flag you would
+    have to set to true for the three others to be of any use would only be a trap.
+
+
 Params section
 --------------------
 
