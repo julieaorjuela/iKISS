@@ -144,8 +144,11 @@ This is a overwiew of iKISS output directory:
       │       ├── nb_feature_by_chr.csv
       │       ├── nb_feature_by_gene.csv
       │       └── nb_feature_by_gene_filter.csv
-      ├── OUTLIERS_LFMM
       ├── OUTLIERS_PCADAPT
+      ├── OUTLIERS_LFMM                     # one line per outlier kmer, plus the stats
+      │   ├── outliers_annotation_LFMM.tsv
+      │   ├── outliers_annotation_LFMM_summary.tsv
+      │   └── intersect_stats
       ├── CONTIGS_PCADAPT
       └── CONTIGS_LFMM                      # one line per contig, plus the stats
           ├── contigs_annotation_LFMM.tsv

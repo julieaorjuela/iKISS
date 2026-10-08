@@ -23,7 +23,8 @@ The counts are written in ``14.ANNOTATION``, one directory per mapping (all the 
 outliers of each method, the contigs of each method).
 
 
-Each of those directories holds three files written by ``stats_intersect.py``:
+Each of those directories holds three files written by ``stats_intersect.py``, which read that bed
+**one line per gene**:
 
 +-------------------------------------+-------------------------------------------------------------+
 | File                                | Content                                                     |
@@ -37,6 +38,14 @@ Each of those directories holds three files written by ``stats_intersect.py``:
 | nb_feature_by_chr.csv               | per sequence of the reference: the kmers or contigs of the  |
 |                                     | kept genes, then the number of those genes                  |
 +-------------------------------------+-------------------------------------------------------------+
+
+Next to them, the directories of the outliers and of the contigs hold the **merged table**, which
+reads the same bed the other way round, one line per kmer or per contig, with everything else the
+workflow knows about it: ``outliers_annotation_{method}.tsv`` and
+``contigs_annotation_{method}.tsv``, each with its summary of counts. The genes there are read over
+the same **FILTER_MAPQ_STATS**, so the two readings of a bed never disagree. A kmer falling in two
+overlapping genes is one line of the merged table and two of the statistics, which is why the two
+numbers differ slightly.
 
 In the report
 ^^^^^^^^^^^^^^

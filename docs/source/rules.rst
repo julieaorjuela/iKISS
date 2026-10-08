@@ -45,7 +45,7 @@ Here you can quickly find iKISS snakemake rules list :
    rule kmers_bedtools_intersect_method
    rule contigs_bedtools_intersect
    rule merge_annotations_from_contigs
-   rule stats_intersect_and_outliers
+   rule merge_annotations_from_outlier_kmers
    rule stats_intersect_allkmers
 
    # global mode (KMERS_MODULE without PCADAPT nor LFMM)

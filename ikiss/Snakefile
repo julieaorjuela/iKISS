@@ -155,8 +155,11 @@ def output_final(wildcards):
             })
             if 'INTERSECT' in ikiss_obj.tools_activated:
                 dico_final.update({
-                    "stats_by_method" : expand(rules.stats_intersect_and_outliers.output.stats_all, method=ikiss_obj.method),
+                    "stats_by_method" : expand(rules.merge_annotations_from_outlier_kmers.output.stats_all, method=ikiss_obj.method),
                     "stats_all_kmers": expand(rules.stats_intersect_allkmers.output.stats_all),
+                    # one line per outlier kmer, the twin of the contigs table
+                    "outliers_annotation": expand(rules.merge_annotations_from_outlier_kmers.output.table, method=ikiss_obj.method),
+                    "outliers_annotation_summary": expand(rules.merge_annotations_from_outlier_kmers.output.summary, method=ikiss_obj.method),
                 })
         if 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated:
             dico_final.update({
@@ -1919,45 +1922,54 @@ rule contigs_bedtools_intersect:
 
 ##################### INTERSECT KMERS
 
-rule stats_intersect_and_outliers:
+rule merge_annotations_from_outlier_kmers:
     """
-    stats after intersection (bam vs gff) and outliers {using kmers detected by method}
+    one line per outlier kmer, gathering what every activated module knows about it: its p-values,
+    where it maps and the genes it falls in. It also writes the per-gene statistics of the same
+    bed, which answer another question about it.
     """
     threads: 1
     input:
+        positions = rules.outliers_position.output.csv,
         bed = rules.kmers_bedtools_intersect_method.output.bed
     params:
         dir = f"{output_dir}14.ANNOTATION/OUTLIERS_{{method}}",
+        # the genes of that bed are read over the same mapping quality as the statistics written
+        # next to them, so the two count the same ones
         mapq= config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"],
         nbinfeature = config["PARAMS"]["INTERSECT"]["FILTER_NB_KMERS_BY_FEATURE"]
     output:
+        table = f"{output_dir}14.ANNOTATION/OUTLIERS_{{method}}/outliers_annotation_{{method}}.tsv",
+        summary = f"{output_dir}14.ANNOTATION/OUTLIERS_{{method}}/outliers_annotation_{{method}}_summary.tsv",
+        # one line per gene instead of one per kmer: the other reading of the same bed
         stats_all = f"{output_dir}14.ANNOTATION/OUTLIERS_{{method}}/intersect_stats/nb_feature_by_gene_filter.csv",
     log:
-        output = f"{output_dir}LOGS/14.ANNOTATION/OUTLIERS_{{method}}_INTERSECT.o",
-        error = f"{output_dir}LOGS/14.ANNOTATION/OUTLIERS_{{method}}_INTERSECT.e"
+        output = f"{output_dir}LOGS/14.ANNOTATION/OUTLIERS_{{method}}_ANNOTATION.o",
+        error = f"{output_dir}LOGS/14.ANNOTATION/OUTLIERS_{{method}}_ANNOTATION.e"
     benchmark:
-        f"{output_dir}BENCHMARK/stats_intersect_and_outliers/STATS_OUTLIERS_{{method}}_INTERSECT.txt"
+        f"{output_dir}BENCHMARK/merge_annotations_from_outlier_kmers/{{method}}_ANNOTATION.txt"
     message:
         """
         Launching {rule}
         threads: {threads}
         input:
+            positions : {input.positions}
             bed : {input.bed}
-        params:
-            nbinfeature : {params.nbinfeature}
         output:
+            table : {output.table}
             stats_all : {output.stats_all}
-        log:
-            output: {log.output}
-            error: {log.error}
         """
     container:
         tools_config['APPTAINER']['TOOLS']
     shell:
         """
-        (cd {params.dir}
-        mkdir -p intersect_stats
-        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq {params.mapq} --nbinfeature {params.nbinfeature} --outdir {params.dir}/intersect_stats ) 1> {log.error} 2> {log.output}
+        (mkdir -p {params.dir}/intersect_stats
+        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} \
+            --mapq {params.mapq} --nbinfeature {params.nbinfeature} \
+            --outdir {params.dir}/intersect_stats
+        python3 {ikiss_obj.snakemake_scripts}/outliers_annotation.py -p {input.positions} \
+            -i {input.bed} -m {params.mapq} -o {output.table} --summary {output.summary}
+        ) 1>{log.output} 2>{log.error}
         """
 
 
