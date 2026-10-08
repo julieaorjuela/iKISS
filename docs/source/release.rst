@@ -3,8 +3,9 @@ Releasing a new version
 
 This page is for the maintainers of iKISS. The version of the package is **the git tag**:
 ``setuptools_scm`` reads it when the package is built, no file of the code declares it. A build
-made outside a tag gives a development version (``2.2.0.dev39``), which PyPI does not accept as a
-release.
+made outside a tag gives a development version (``3.2.0.dev6``), and PyPI **accepts** it: it files
+it as a pre-release, where it goes unnoticed until somebody wonders why ``pip install ikiss`` does
+not give the version that was just announced. Always read the names in ``dist/`` before uploading.
 
 Before the tag
 --------------
@@ -116,15 +117,29 @@ Then change ``version`` in ``codemeta.json`` yourself, and write ``CHANGELOG.md`
 Build and publish on PyPI
 -------------------------
 
-``semantic-release version`` already built ``dist/`` on the tag, and PyPI is not part of what it
-publishes: send it with twine.
+PyPI is not part of what ``semantic-release`` publishes: send it with twine.
+
+.. warning::
+
+    **Rebuild before uploading.** The ``dist/`` that ``semantic-release version`` leaves behind
+    carries a development version — it was built before the tag existed, so ``setuptools_scm``
+    counted the commits since the previous one. This happened on 3.1.0 and again on 3.2.0. Once
+    the tag is in place, ``git describe --tags --exact-match HEAD`` answers with it and a rebuild
+    writes the right number.
 
 .. code-block:: bash
 
    python3 -m pip install -U twine
-   ls dist/                       # ikiss-2.2.0.tar.gz and ikiss-2.2.0-py3-none-any.whl
+   git describe --tags --exact-match HEAD   # must answer with the version, and the tree be clean
+   rm -rf dist build *.egg-info
+   python3 -m build .
+   ls dist/                       # ikiss-3.2.0.tar.gz, and no .dev in sight
    python3 -m twine check dist/*
    python3 -m twine upload dist/*
+
+A development version uploaded by mistake cannot be replaced: the number is taken for good. Upload
+the real one, which is a different version, then **yank** the stray one on PyPI — reversible, and
+it hides it from the resolvers — rather than deleting it, which is final and frees nothing.
 
 When you tagged by hand, build from a clean checkout of the tag, so that ``setuptools_scm`` writes
 the version of the release and not a development version:
