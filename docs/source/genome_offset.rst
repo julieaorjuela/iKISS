@@ -1,8 +1,8 @@
 GENOME_OFFSET
 =================
 
-iKISS includes GENOME_OFFSET measures, which for every sample, how far it is from the genotype/climate association it
-has today once the climate has changed. It is computed with ``genetic.offset`` of
+iKISS includes GENOME_OFFSET, which measures, for every sample, how far it is from the
+genotype/climate association it has today once the climate has changed. It is computed with ``genetic.offset`` of
 `LEA <https://bioconductor.org/packages/LEA/>`_ on the kmers LFMM associated with the phenotype.
 
 .. code-block:: yaml
