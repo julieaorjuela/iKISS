@@ -2,6 +2,33 @@
 
 <!-- version list -->
 
+## v3.2.0 (2026-10-08)
+
+### Documentation
+
+- **annotation**: A page for the module, and diamond back to searching
+  ([`b12941e`](https://forge.ird.fr/diade/iKISS/-/commit/b12941ec892148353757ba6c23d42e72b9e06847))
+
+### Features
+
+- **annotation**: A merged table for the outlier kmers too
+  ([`00781c9`](https://forge.ird.fr/diade/iKISS/-/commit/00781c9e1a9fe7803f49dfd32ee383ac4df8d05a))
+
+- **annotation**: The sex of a contig and of a kmer become columns
+  ([`abd2f01`](https://forge.ird.fr/diade/iKISS/-/commit/abd2f015e21a50837f253e3fd464119e32e5a3da))
+
+- **diamond**: An OPTIONS key, since a profile cannot pass diamond's own flags
+  ([`be36377`](https://forge.ird.fr/diade/iKISS/-/commit/be36377c41428318f47b8b73cb648b1916db2664))
+
+### Refactoring
+
+- **annotation**: The merged table leaves the DIAMOND module
+  ([`7d1d7fe`](https://forge.ird.fr/diade/iKISS/-/commit/7d1d7fe51d656c03b0ec1cc09ad27ef640376039))
+
+- **report**: One Annotation section per element, no section per module
+  ([`a3a9234`](https://forge.ird.fr/diade/iKISS/-/commit/a3a9234f3bf84953481fd84e50c4d82b6737a6e5))
+
+
 ## v3.1.0 (2026-10-08)
 
 ### Bug Fixes
