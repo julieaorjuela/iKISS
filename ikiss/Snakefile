@@ -73,8 +73,24 @@ def manipulation_pages():
 # contigs_with_position.tsv, and a file that copies another one diverges from it one day.
 # SEX_DETECTION joins this list when the merge reads its columns.
 def contigs_can_be_annotated():
-    sources = [tool for tool in ('INTERSECT', 'DIAMOND') if tool in ikiss_obj.tools_activated]
+    sources = [tool for tool in ('INTERSECT', 'DIAMOND', 'SEX_DETECTION')
+               if tool in ikiss_obj.tools_activated]
     return bool(sources) and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated
+
+
+# SEX_DETECTION hangs off LFMM and tags the contigs of its assembly, so these columns exist for
+# one value of the wildcard only: an input function, the condition not being known at parse time.
+# The files are given by path, sex_contigs and sex_kmers being parsed after the merge rules.
+def sex_of_contigs(wildcards):
+    if 'SEX_DETECTION' in ikiss_obj.tools_activated and wildcards.method == 'LFMM':
+        return [f"{output_dir}17.SEX_DETECTION/contigs_sex_kmers.tsv"]
+    return []
+
+
+def sex_of_kmers(wildcards):
+    if 'SEX_DETECTION' in ikiss_obj.tools_activated and wildcards.method == 'LFMM':
+        return [f"{output_dir}17.SEX_DETECTION/sex_kmers.tsv"]
+    return []
 
 
 def output_final(wildcards):
@@ -1744,6 +1760,7 @@ rule merge_annotations_from_contigs:
         # contigs_position and contigs_bedtools_intersect being parsed after this rule
         positions = [f"{output_dir}11.ASSEMBLY_OUTLIERS_{{method}}/contigs_with_position.tsv"] if config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS'] else [],
         intersect = [f"{output_dir}13.CONTIGS_INTERSECT_{{method}}/{{method}}_contigs_intersect_annotation.bed"] if 'INTERSECT' in ikiss_obj.tools_activated and config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS'] else [],
+        sex = sex_of_contigs,
     params:
         dir = f"{output_dir}14.ANNOTATION/CONTIGS_{{method}}",
         # the genes of that bed are read over the same mapping quality as the statistics written
@@ -1788,6 +1805,7 @@ rule merge_annotations_from_contigs:
             -s {input.searched} -o {output.table} --summary {output.summary} \
             $([ -n "{input.hits}" ] && echo "-d {input.hits}") \
             $([ -n "{input.positions}" ] && echo "-p {input.positions}") \
+            $([ -n "{input.sex}" ] && echo "--sex {input.sex}") \
             $([ -n "{input.intersect}" ] && echo "-i {input.intersect} -m {params.mapq}")
         ) 1>{log.output} 2>{log.error}
         """
@@ -1931,7 +1949,8 @@ rule merge_annotations_from_outlier_kmers:
     threads: 1
     input:
         positions = rules.outliers_position.output.csv,
-        bed = rules.kmers_bedtools_intersect_method.output.bed
+        bed = rules.kmers_bedtools_intersect_method.output.bed,
+        sex = sex_of_kmers
     params:
         dir = f"{output_dir}14.ANNOTATION/OUTLIERS_{{method}}",
         # the genes of that bed are read over the same mapping quality as the statistics written
@@ -1968,7 +1987,8 @@ rule merge_annotations_from_outlier_kmers:
             --mapq {params.mapq} --nbinfeature {params.nbinfeature} \
             --outdir {params.dir}/intersect_stats
         python3 {ikiss_obj.snakemake_scripts}/outliers_annotation.py -p {input.positions} \
-            -i {input.bed} -m {params.mapq} -o {output.table} --summary {output.summary}
+            -i {input.bed} -m {params.mapq} -o {output.table} --summary {output.summary} \
+            $([ -n "{input.sex}" ] && echo "--sex {input.sex}")
         ) 1>{log.output} 2>{log.error}
         """
 

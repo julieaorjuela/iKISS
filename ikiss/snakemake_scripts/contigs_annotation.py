@@ -104,6 +104,21 @@ def read_genes(intersect_bed, mapq=None):
     return grouped.reset_index()
 
 
+def read_sex(sex_file):
+    """what the sex detection says of every contig: its male and female kmers, and its tag
+
+    `length` is left out, the merged table holding it already. A run where LFMM finds no kmer for
+    the sex column writes a file with its header only, which merges into empty columns.
+    """
+    if not sex_file or not Path(sex_file).exists():
+        return pd.DataFrame(columns=["contig"])
+    sex = pd.read_csv(sex_file, sep='\t')
+    wanted = [column for column in ("contig", "n_male_kmers", "coverage_male", "n_female_kmers",
+                                    "coverage_female", "z_male", "z_female", "tag")
+              if column in sex.columns]
+    return sex[wanted].rename(columns={"tag": "sex_tag"})
+
+
 def read_hits(diamond_file):
     """the best diamond hit of every contig: the one with the highest bitscore"""
     if not diamond_file or not Path(diamond_file).exists():
@@ -116,10 +131,12 @@ def read_hits(diamond_file):
     return best
 
 
-def merge(contigs, genes, hits):
+def merge(contigs, genes, hits, sex=None):
     """everything known about a contig, one line each"""
     table = contigs.merge(genes, on="contig", how="left").merge(hits, on="contig", how="left")
-    for column in ("genes", "gene_notes", "hit", "hit_description"):
+    if sex is not None and len(sex.columns) > 1:
+        table = table.merge(sex, on="contig", how="left")
+    for column in ("genes", "gene_notes", "hit", "hit_description", "sex_tag"):
         if column in table.columns:
             table[column] = table[column].fillna("")
     return table.sort_values("nb_merged_kmers", ascending=False)
@@ -156,6 +173,9 @@ def summarise(table, assembled, with_genes=True, with_diamond=True):
     # the genes are already read over FILTER_MAPQ_STATS, so this line needs no second reading
     if with_genes:
         rows.append({"contigs": "in a gene of the annotation", "number": int(has_gene.sum())})
+    if "sex_tag" in table.columns:
+        tagged = table["sex_tag"].isin(("MALE", "FEMALE"))
+        rows.append({"contigs": "tagged MALE or FEMALE", "number": int(tagged.sum())})
     if with_diamond:
         rows.append({"contigs": "recognised by diamond", "number": int(has_hit.sum())})
         if with_genes:
@@ -176,6 +196,9 @@ def main():
                         help="contigs_with_position.tsv, when the contigs were mapped")
     parser.add_argument('-i', '--intersect', default=None,
                         help="the bed of bedtools intersect, when INTERSECT ran")
+    parser.add_argument('--sex', default=None,
+                        help="contigs_sex_kmers.tsv of 17.SEX_DETECTION, when SEX_DETECTION ran "
+                             "(LFMM only)")
     parser.add_argument('-m', '--mapq', type=int, default=None,
                         help="keep the alignments of that bed over this mapping quality, as "
                              "stats_intersect.py does (PARAMS/INTERSECT/FILTER_MAPQ_STATS)")
@@ -204,7 +227,8 @@ def main():
                          f"{next(iter(searched))!r}): the merge would be empty")
     contigs = kept
 
-    table = merge(contigs, read_genes(args.intersect, args.mapq), read_hits(args.diamond))
+    table = merge(contigs, read_genes(args.intersect, args.mapq), read_hits(args.diamond),
+                  read_sex(args.sex))
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(args.output, sep='\t', index=False)
 

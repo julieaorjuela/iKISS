@@ -31,10 +31,27 @@ def read_outliers(positions_file):
     return table
 
 
-def merge(outliers, genes):
+def read_sex_kmers(sex_file):
+    """what the sex detection says of every kmer: the share of each sex carrying it, and its class
+
+    `M1` and `F1` of `sex_kmers.tsv` are those shares; the raw counts stay in that file, being
+    derivable from them. A run where LFMM finds no kmer for the sex column writes a file with its
+    header only, which merges into empty columns.
+    """
+    if not sex_file or not Path(sex_file).exists():
+        return pd.DataFrame(columns=["sequence"])
+    sex = pd.read_csv(sex_file, sep='\t')
+    wanted = [column for column in ("sequence", "M1", "F1", "class") if column in sex.columns]
+    return sex[wanted].rename(columns={"M1": "males_carrying", "F1": "females_carrying",
+                                       "class": "sex_class"})
+
+
+def merge(outliers, genes, sex=None):
     """everything known about an outlier kmer, one line each"""
     table = outliers.merge(genes.rename(columns={"contig": "kmer"}), on="kmer", how="left")
-    for column in ("genes", "gene_notes"):
+    if sex is not None and len(sex.columns) > 1:
+        table = table.merge(sex, on="sequence", how="left")
+    for column in ("genes", "gene_notes", "sex_class"):
         if column in table.columns:
             table[column] = table[column].fillna("")
     return table
@@ -60,6 +77,10 @@ def summarise(table, with_genes=True):
             False, index=table.index)
         rows.append({"outlier kmers": "in a gene of the annotation",
                      "number": int(has_gene.sum())})
+    if "sex_class" in table.columns:
+        for sex in ("MALE", "FEMALE"):
+            rows.append({"outlier kmers": f"classified {sex}",
+                         "number": int((table["sex_class"] == sex).sum())})
     return pd.DataFrame(rows)
 
 
@@ -70,6 +91,9 @@ def main():
                         help="outliers_with_position.csv of 10.OUTLIERS_{method}_POSITION")
     parser.add_argument('-i', '--intersect', default=None,
                         help="the bed of bedtools intersect, when INTERSECT ran")
+    parser.add_argument('--sex', default=None,
+                        help="sex_kmers.tsv of 17.SEX_DETECTION, when SEX_DETECTION ran "
+                             "(LFMM only)")
     parser.add_argument('-m', '--mapq', type=int, default=None,
                         help="keep the alignments of that bed over this mapping quality, as "
                              "stats_intersect.py does (PARAMS/INTERSECT/FILTER_MAPQ_STATS)")
@@ -86,7 +110,7 @@ def main():
                          f"{args.positions} (for instance {genes['contig'].iloc[0]!r} against "
                          f"{outliers['kmer'].iloc[0]!r}): the merge would be empty")
 
-    table = merge(outliers, genes)
+    table = merge(outliers, genes, read_sex_kmers(args.sex))
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(args.output, sep='\t', index=False)
 

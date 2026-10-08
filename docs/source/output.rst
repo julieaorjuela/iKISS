@@ -146,6 +146,7 @@ This is a overwiew of iKISS output directory:
       │       └── nb_feature_by_gene_filter.csv
       ├── OUTLIERS_PCADAPT
       ├── OUTLIERS_LFMM                     # one line per outlier kmer, plus the stats
+      │                                     # and the sex columns, for LFMM
       │   ├── outliers_annotation_LFMM.tsv
       │   ├── outliers_annotation_LFMM_summary.tsv
       │   └── intersect_stats

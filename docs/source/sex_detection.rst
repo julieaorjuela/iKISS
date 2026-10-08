@@ -91,6 +91,19 @@ Results are written in ``17.SEX_DETECTION``:
 |                                 | percentage, the genes they hit and the features those genes were found through      |
 +---------------------------------+-------------------------------------------------------------------------------------+
 
+.. note::
+
+    Those two per-element tables are also **joined into the merged tables of the annotation**, in
+    ``14.ANNOTATION/CONTIGS_LFMM/`` and ``14.ANNOTATION/OUTLIERS_LFMM/``: the contigs gain
+    ``n_male_kmers``, ``coverage_male``, ``n_female_kmers``, ``coverage_female``, ``z_male``,
+    ``z_female`` and ``sex_tag``, the kmers gain ``males_carrying``, ``females_carrying`` and
+    ``sex_class``. For **LFMM only**, the sex detection hanging off it.
+
+    This is what lets a question be asked in one line that neither table answers alone: which
+    contigs are tagged MALE, carry a diamond hit, and fall in no gene of the annotation. The
+    per-gene table ``sex_contigs_by_feature.tsv`` does not join, being indexed by gene and not by
+    contig, and stays on its own.
+
 Annotation of the tagged contigs
 ---------------------------------
 
