@@ -119,23 +119,29 @@ Build and publish on PyPI
 
 PyPI is not part of what ``semantic-release`` publishes: send it with twine.
 
-.. warning::
-
-    **Rebuild before uploading.** The ``dist/`` that ``semantic-release version`` leaves behind
-    carries a development version — it was built before the tag existed, so ``setuptools_scm``
-    counted the commits since the previous one. This happened on 3.1.0 and again on 3.2.0. Once
-    the tag is in place, ``git describe --tags --exact-match HEAD`` answers with it and a rebuild
-    writes the right number.
-
 .. code-block:: bash
 
    python3 -m pip install -U twine
-   git describe --tags --exact-match HEAD   # must answer with the version, and the tree be clean
-   rm -rf dist build *.egg-info
-   python3 -m build .
    ls dist/                       # ikiss-3.2.0.tar.gz, and no .dev in sight
    python3 -m twine check dist/*
    python3 -m twine upload dist/*
+
+.. note::
+
+    **Read the names in ``dist/`` before uploading.** ``semantic-release`` builds *before* it
+    commits and tags, so ``setuptools_scm`` would count the commits since the previous tag and
+    write ``3.2.0.dev6``: that is how a development version reached PyPI on 3.1.0 and again on
+    3.2.0. The ``build_command`` of ``pyproject.toml`` now pretends the version
+    ``semantic-release`` just computed, which it hands over as ``NEW_VERSION``, so the build no
+    longer depends on the tag existing yet. The check costs nothing and the trap was expensive.
+
+    Should you ever need to rebuild by hand, do it with the tag checked out, or pass the number
+    yourself:
+
+    .. code-block:: bash
+
+       rm -rf dist build *.egg-info
+       SETUPTOOLS_SCM_PRETEND_VERSION=3.2.0 python3 -m build .
 
 A development version uploaded by mistake cannot be replaced: the number is taken for good. Upload
 the real one, which is a different version, then **yank** the stray one on PyPI — reversible, and
