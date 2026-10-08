@@ -59,5 +59,11 @@ many genes were hit and how many reach the filter, and draws:
 * the genes and the kmers by sequence of the reference, when the reference has more than one
   (a reference in one piece, like the one of the data test, skips that plot).
 
-The table of the 20 genes closes the section. The page is a quarto document of ``REPORT/BOOK``: to
-see more genes, change ``nlargest(20, 'counts')`` in its code and render it again.
+The table of the 20 genes is followed, in the same section, by the **merged table** of the element:
+its counts, the best diamond hits when the module ran, and a word on the sex when it did. There is
+no separate section per module -- a reader follows a method, not a module -- and the whole point of
+gathering them is that a question like *which contigs are sex linked, named by diamond, and in no
+gene* is answered on one line.
+
+The page is a quarto document of ``REPORT/BOOK``: to see more genes, change
+``nlargest(20, 'counts')`` in its code and render it again.

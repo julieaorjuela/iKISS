@@ -295,57 +295,81 @@ def files_by_method(paths):
 
 
 
-def diamond_cells(method, table_file, summary_file, level="###"):
-    """Markdown of the section putting a function on the contigs of a method.
+def annotation_cells(element, method, table_file, summary_file, title=None, level="###"):
+    """Markdown of the merged table of an element: everything the activated modules know about it.
 
-    It reads the table contigs_annotation.py merged: what the workflow knows about a contig, and
-    what diamond blastx recognised. The number worth reading is the last of the summary, the
-    contigs diamond names and the annotation does not.
+    `element` is "contigs" or "outlier kmers"; what is written depends on the columns the table
+    holds, so a module that did not run leaves no trace instead of an empty paragraph. `title`
+    opens a section of its own, for a run without INTERSECT where the per-gene analysis that
+    usually opens it is absent.
     """
     counts = pd.read_csv(summary_file, sep='\t')
+    # the rest of the report writes its numbers with a thin space, this table too
+    counts["number"] = counts["number"].map(spaced)
     table = pd.read_csv(table_file, sep='\t').fillna("")
-    named = table[table["hit"].astype(bool)] if "hit" in table.columns else table.iloc[0:0]
-    best = named.sort_values("bitscore", ascending=False).head(snakemake.params.max_genes)
-    columns = [column for column in ("contig", "length", "nb_merged_kmers", "genes", "hit",
-                                     "identity_percent", "evalue", "hit_description")
-               if column in best.columns]
-    shown = best[columns].rename(columns={"nb_merged_kmers": "outlier kmers",
-                                          "identity_percent": "identity (%)",
-                                          "hit_description": "what it looks like"})
-    for column in ("length", "outlier kmers"):
-        if column in shown.columns:
-            shown[column] = shown[column].map(spaced)
+    key = "contig" if "contig" in table.columns else "kmer"
+    heading = f"\n{level} {title}\n" if title else ""
 
-    nothing = f"""
-No contig of {method} was recognised: either the database holds nothing like them, or they are too
-short to translate into something a protein database can match.
-""" if not len(named) else f"""
-{markdown_table(shown)}
-"""
     # `mapped` is only "not unmapped", and the intersect reads the bam unfiltered: without this
     # the gene counts of a repeated genome read as more solid than they are
-    placed = "placed over the mapping filters" in set(counts["contigs"]) and f"""
-*Mapped on the reference* only means "not unmapped": a contig of a repeated region is placed with
-a mapping quality of 0, that is to say anywhere, which is why the line below it counts those whose
-alignment holds. The genes are read over `FILTER_MAPQ_STATS`, as the annotation statistics read
-them, and the two diamond lines need no alignment at all.
+    placed = "placed over the mapping filters" in set(counts.iloc[:, 0]) and """
+*Mapped on the reference* only means "not unmapped": one of a repeated region is placed with a
+mapping quality of 0, that is to say anywhere, which is why the line below it counts those whose
+alignment holds. The genes are read over `FILTER_MAPQ_STATS`, as the statistics beside them are.
 """ or ""
-    return f"""\
 
-{level} Contigs and Function
-
-The contigs assembled from the outliers of {method} were translated in six frames and searched
-with [diamond](references.qmd#ref-diamond) blastx against `{snakemake.params.diamond_db}`
+    # what diamond made of them, when the module ran: the hit columns exist only then
+    named = table[table["hit"].astype(bool)] if "hit" in table.columns else table.iloc[0:0]
+    function = ""
+    if "hit" in table.columns:
+        best = named.sort_values("bitscore", ascending=False).head(snakemake.params.max_genes)
+        columns = [column for column in (key, "length", "nb_merged_kmers", "genes", "hit",
+                                         "identity_percent", "evalue", "hit_description")
+                   if column in best.columns]
+        shown = best[columns].rename(columns={"nb_merged_kmers": "outlier kmers",
+                                              "identity_percent": "identity (%)",
+                                              "hit_description": "what it looks like"})
+        for column in ("length", "outlier kmers"):
+            if column in shown.columns:
+                shown[column] = shown[column].map(spaced)
+        if "evalue" in shown.columns:
+            # a float writes itself with seventeen digits, an e-value is read with two
+            shown["evalue"] = shown["evalue"].map(lambda value: f"{value:.2e}")
+        function = f"""
+They were also translated in six frames and searched with
+[diamond](references.qmd#ref-diamond) blastx against `{snakemake.params.diamond_db}`
 (`PARAMS/DIAMOND/DB`), keeping the hits under an e-value of
-`{snakemake.params.diamond_evalue}`. A contig that falls in a gene of the annotation already has a
-name; the line that matters below is the last one, the contigs **diamond recognises and the
-annotation does not**.
+`{snakemake.params.diamond_evalue}`. One that falls in a gene of the annotation already has a
+name, so the number that matters is **recognised by diamond only**: those the annotation leaves
+mute. Neither diamond line needs an alignment on the reference, which is what makes them the
+solid ones.
+""" + ("""
+No contig was recognised: either the database holds nothing like them, or they are too short to
+translate into something a protein database can match.
+""" if not len(named) else f"""
+The best hits, by bitscore:
 
+{markdown_table(shown)}
+""")
+
+    # the sex detection, for LFMM only: a tag on the contigs, a class on the kmers
+    sex_column = "sex_tag" if "sex_tag" in table.columns else (
+        "sex_class" if "sex_class" in table.columns else None)
+    sex = ""
+    if sex_column:
+        tagged = len(table[table[sex_column].isin(("MALE", "FEMALE"))])
+        found = (f"**{spaced(tagged)}** of them are sex linked here" if tagged
+                 else f"None of the {element} is sex linked in this run")
+        sex = f"""
+The sex detection adds its columns as well, `{sex_column}` and the frequencies it rests on, so a
+single line can say that something is sex linked **and** what it looks like. {found}.
+"""
+    return f"""\
+{heading}
 {markdown_table(counts.astype(str))}
-{placed}
-{nothing}
-The whole table, one line per contig with its position, its genes and its hit, is in
-`{Path(table_file).name}`.
+{placed}{function}{sex}
+The whole table, one line per {element[:-1] if element.endswith('s') else element} with
+everything known about it, is in `{Path(table_file).name}`.
 """
 
 
@@ -406,6 +430,8 @@ for column in drawn_columns:
 # PCADAPT and LFMM chapters read them, the manipulation page gets the same dictionaries
 annotation_by_method = files_by_method(snakemake.input["contigs_annotation"]) if "contigs_annotation" in snakemake.input.keys() else {}
 annotation_summary_by_method = files_by_method(snakemake.input["contigs_annotation_summary"]) if "contigs_annotation_summary" in snakemake.input.keys() else {}
+outliers_annotation_by_method = files_by_method(snakemake.input["outliers_annotation"]) if "outliers_annotation" in snakemake.input.keys() else {}
+outliers_annotation_summary_by_method = files_by_method(snakemake.input["outliers_annotation_summary"]) if "outliers_annotation_summary" in snakemake.input.keys() else {}
 positions_by_method = files_by_method(snakemake.params.positions_by_method)
 by_chrom_by_method = files_by_method(snakemake.params.by_chrom_by_method)
 contigs_by_method = files_by_method(snakemake.params.contigs_by_method)
@@ -1080,6 +1106,11 @@ plt.show()
         #if "stats_outliers" in snakemake.input.keys():
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_intersect_outliers))
             nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt_intersect_outliers))
+            # and everything else known about an outlier kmer, in the same section
+            if "PCADAPT" in outliers_annotation_by_method:
+                nb['cells'].append(nbf.v4.new_markdown_cell(annotation_cells(
+                    "outlier kmers", "PCADAPT", outliers_annotation_by_method["PCADAPT"],
+                    outliers_annotation_summary_by_method["PCADAPT"])))
         # where the outliers are on the reference, after what they hit
         if "PCADAPT" in positions_by_method:
             texte_manhattan, code_manhattan = manhattan_cells(
@@ -1093,6 +1124,14 @@ plt.show()
         #if "stats_contigs" in snakemake.input.keys():
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_intersect))
             nb['cells'].append(nbf.v4.new_code_cell(code_texte_pcadapt_intersect))
+        # everything known about a contig, under the Annotation section: the per-gene analysis
+        # above opened it, unless INTERSECT did not run and this has to open it itself
+        if "PCADAPT" in annotation_by_method:
+            nb['cells'].append(nbf.v4.new_markdown_cell(annotation_cells(
+                "contigs", "PCADAPT", annotation_by_method["PCADAPT"],
+                annotation_summary_by_method["PCADAPT"],
+                title=None if "INTERSECT" in snakemake.params.workflow_steps
+                else "Contigs and Annotation")))
         # the same for the contigs, when MANHATTAN_CONTIGS mapped them
         if "PCADAPT" in contigs_by_method:
             texte_manhattan, code_manhattan = manhattan_cells(
@@ -1100,10 +1139,6 @@ plt.show()
                 contigs=True)
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_manhattan))
             nb['cells'].append(nbf.v4.new_code_cell(code_manhattan))
-        # what diamond makes of them, when the DIAMOND module ran
-        if "PCADAPT" in annotation_by_method:
-            nb['cells'].append(nbf.v4.new_markdown_cell(diamond_cells(
-                "PCADAPT", annotation_by_method["PCADAPT"], annotation_summary_by_method["PCADAPT"])))
 
     # writing pcadapt results into an ipynb
     pcadapt_ipynb = f"{dir_jupyter}/pcadapt.ipynb"
@@ -1261,6 +1296,11 @@ plt.show() """
         if "INTERSECT" in snakemake.params.workflow_steps:
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_intersect_outliers))
             nb['cells'].append(nbf.v4.new_code_cell(code_lfmm_intersect_outliers))
+            # and everything else known about an outlier kmer, in the same section
+            if "LFMM" in outliers_annotation_by_method:
+                nb['cells'].append(nbf.v4.new_markdown_cell(annotation_cells(
+                    "outlier kmers", "LFMM", outliers_annotation_by_method["LFMM"],
+                    outliers_annotation_summary_by_method["LFMM"])))
         # where the outliers are on the reference, after what they hit
         if "LFMM" in positions_by_method:
             texte_manhattan, code_manhattan = manhattan_cells(
@@ -1273,6 +1313,14 @@ plt.show() """
         if "INTERSECT" in snakemake.params.workflow_steps:
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_intersect))
             nb['cells'].append(nbf.v4.new_code_cell(code_texte_lfmm_intersect))
+        # everything known about a contig, under the Annotation section: the per-gene analysis
+        # above opened it, unless INTERSECT did not run and this has to open it itself
+        if "LFMM" in annotation_by_method:
+            nb['cells'].append(nbf.v4.new_markdown_cell(annotation_cells(
+                "contigs", "LFMM", annotation_by_method["LFMM"],
+                annotation_summary_by_method["LFMM"],
+                title=None if "INTERSECT" in snakemake.params.workflow_steps
+                else "Contigs and Annotation")))
         # the same for the contigs, when MANHATTAN_CONTIGS mapped them
         if "LFMM" in contigs_by_method:
             texte_manhattan, code_manhattan = manhattan_cells(
@@ -1280,10 +1328,6 @@ plt.show() """
                 contigs=True)
             nb['cells'].append(nbf.v4.new_markdown_cell(texte_manhattan))
             nb['cells'].append(nbf.v4.new_code_cell(code_manhattan))
-        # what diamond makes of them, when the DIAMOND module ran
-        if "LFMM" in annotation_by_method:
-            nb['cells'].append(nbf.v4.new_markdown_cell(diamond_cells(
-                "LFMM", annotation_by_method["LFMM"], annotation_summary_by_method["LFMM"])))
 
 
     # writing lfmm results into an ipynb

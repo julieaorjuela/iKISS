@@ -113,6 +113,10 @@ written as a zero: without **DIAMOND** the two lines that count the hits do not 
 
 .. note::
 
+    In the report, what diamond found is not a section of its own: it closes **Contigs and
+    Annotation** on the page of the method, next to the genes of the intersect and the sex of the
+    contig, so the three can be read against each other.
+
     The number to read first is **contigs recognised by diamond only**: those that fall in no gene
     of the annotation, and that diamond still names. A contig inside an annotated gene already has
     a function; diamond earns its place on the others — which, in a reference-free analysis, are
