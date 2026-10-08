@@ -2,6 +2,59 @@
 
 <!-- version list -->
 
+## v3.1.0 (2026-10-08)
+
+### Bug Fixes
+
+- **diamond**: Count the merged table on the contigs diamond actually searched
+  ([`c3277c9`](https://forge.ird.fr/diade/iKISS/-/commit/c3277c95fa9bdaa3e95300be3338ecdc571b9f6f))
+
+- **diamond**: Read the genes of the intersect over FILTER_MAPQ_STATS
+  ([`1c64a19`](https://forge.ird.fr/diade/iKISS/-/commit/1c64a1917d04b07b3805eb8673c24e59a8f0eda7))
+
+- **profile**: Latency-wait of 300 s, not fifteen days
+  ([`339be95`](https://forge.ird.fr/diade/iKISS/-/commit/339be958c6f9e430d1ae04be40f67d873284823b))
+
+- **profile**: The threads of a rule come from set-threads, and nowhere else
+  ([`cf9ee47`](https://forge.ird.fr/diade/iKISS/-/commit/cf9ee47490cdfb6add8a6eaed5b97375465034fd))
+
+### Chores
+
+- Ignore the .claude directory, as cahier_charges.md and CLAUDE.md already are
+  ([`574e5f9`](https://forge.ird.fr/diade/iKISS/-/commit/574e5f9e6cdae185b6df49521dcd909cbfa5dca5))
+
+### Documentation
+
+- The output tree and the rule list of the two new modules
+  ([`79b414f`](https://forge.ird.fr/diade/iKISS/-/commit/79b414f696cc6716aaee6587bb765cb9c2139c7b))
+
+- **codemeta**: The date and the release notes of 3.1.0
+  ([`08b7582`](https://forge.ird.fr/diade/iKISS/-/commit/08b7582383475065a31a39888c227496736a7f61))
+
+- **genome_offset**: The sentence was missing its verb
+  ([`0fbc5d8`](https://forge.ird.fr/diade/iKISS/-/commit/0fbc5d8913639735d1e48f5b8f7c158627408da7))
+
+- **profile**: Say the magnitude, not the figures of a private run
+  ([`c34f8fb`](https://forge.ird.fr/diade/iKISS/-/commit/c34f8fba0fc91379e4c6b46f0d3c6c96dc719645))
+
+### Features
+
+- **acp**: A plain PCA of one segment, and the kmers that build its dimensions
+  ([`d519dd0`](https://forge.ird.fr/diade/iKISS/-/commit/d519dd0c3a5d18b3581be0d68f91aeac4004e027))
+
+- **diamond**: Put a function on the contigs, and gather what is known about them
+  ([`241d428`](https://forge.ird.fr/diade/iKISS/-/commit/241d428d9e0e729289b6157be89242770c1d3a01))
+
+- **diamond**: Tell a contig that is placed from one that is merely mapped
+  ([`739b258`](https://forge.ird.fr/diade/iKISS/-/commit/739b25805dd6352609ff9abd4a0a813ba481f1ff))
+
+- **pca**: The module is named PCA, and its chapter lists kmers not classes
+  ([`3edd9d0`](https://forge.ird.fr/diade/iKISS/-/commit/3edd9d0db7e387a2daf3b4ecb2f0c9fb5ded58ae))
+
+- **report**: Say on the diamond page what a mapped contig is worth
+  ([`88ca150`](https://forge.ird.fr/diade/iKISS/-/commit/88ca1506a19426335d158c059fcd5b02a0d695c8))
+
+
 ## v3.0.0 (2026-09-28)
 
 ### Bug Fixes
