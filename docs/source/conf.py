@@ -25,9 +25,21 @@ with open(os.path.abspath(os.path.join(sys.path[0], 'pyproject.toml')), 'rb') as
 
 project = metadata['name']                                          # PEP 621 project name
 authors = [a['name'] for a in metadata.get('authors', [])]         # List of author names
-# Dynamically assign version and release
-version = metadata.get('version', '0.0.0').split('+')[0]           # short X.Y.Z version
-release = metadata.get('version', version)                         # full release string
+
+# The version is NOT in pyproject.toml: [project] declares it dynamic and setuptools_scm derives
+# it from the git tag at install time. Reading metadata['version'] here always fell back to the
+# default, which is why the documentation read "v0.0.0". The installed distribution knows it.
+try:
+    from importlib.metadata import version as _installed_version
+    release = _installed_version(project)                          # full release string
+except Exception:
+    # no installed distribution: the git tag, then nothing rather than a wrong number
+    try:
+        from setuptools_scm import get_version
+        release = get_version(root=os.path.abspath(os.path.join(sys.path[0])))
+    except Exception:
+        release = '0.0.0'
+version = release.split('+')[0]                                    # short X.Y.Z version
 
 # Set current year for copyright
 year = datetime.now().year
@@ -105,9 +117,9 @@ intersphinx_mapping = {
 }
 
 gitlab_url = 'forge.ird.fr'
-gitlab_user = 'ikiss'
-gitlab_repo = 'forge.ird.fr'
-gitlab_version = 'main'
+gitlab_user = 'diade'
+gitlab_repo = 'iKISS'
+gitlab_version = 'master'
 display_gitlab = True
 
 
@@ -165,7 +177,7 @@ html_context = {
     "display_gitlab": True, # Integrate Gitlab
     "gitlab_user": "diade", # Username
     "gitlab_repo": "ikiss", # Repo name
-    "gitlab_version": "main", # Version
+    "gitlab_version": "master", # the default branch of the repository, not "main"
     "conf_py_path": "/docs/source/", # Path in the checkout to the docs root
 }
 

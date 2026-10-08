@@ -12,6 +12,13 @@ build:
     python: "3.12"
   apt_packages:
     - graphviz
+  jobs:
+    # Read the Docs clones shallowly and without tags, while the version of the package is the
+    # git tag, read by setuptools_scm when `.[docs]` is installed below. Without this the install
+    # cannot see 3.2.0 and the documentation announces a development version of its own making.
+    post_checkout:
+      - git fetch --unshallow || true
+      - git fetch --tags --force || true
 
 # Build documentation in the docs/ directory with Sphinx
 sphinx:
