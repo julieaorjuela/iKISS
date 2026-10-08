@@ -806,21 +806,18 @@ with open(kmers_info_ipynb, 'w') as f:
 nb = nbf.v4.new_notebook()
 
 #########################################################################
-##                      ACP: the raw structure                         ##
+##                      PCA: the raw structure                         ##
 #########################################################################
 # a PCA of the samples on one segment, with no test and no selection: what the kmers say about
 # the samples before any method looks for outliers
-if "ACP" in snakemake.params.workflow_steps:
-    scores = pd.read_csv(snakemake.input["acp_scores"], sep='\t')
-    variance = pd.read_csv(snakemake.input["acp_variance"], sep='\t')
-    # the pattern is a string of 0 and 1, never a number: read as an integer it loses the zeros
-    # of its left, and no longer says which sample carries the kmers
-    patterns = pd.read_csv(snakemake.input["acp_patterns"], sep='\t', dtype={"pattern": str})
+if "PCA" in snakemake.params.workflow_steps:
+    scores = pd.read_csv(snakemake.input["pca_scores"], sep='\t')
+    variance = pd.read_csv(snakemake.input["pca_variance"], sep='\t')
+    contributions = pd.read_csv(snakemake.input["pca_contributions"], sep='\t')
     kept = len(scores.columns) - 2
-    segment = f"{patterns['bedname'][0] if 'bedname' in patterns.columns else ''}"
 
-    texte_acp = f"""\
-# ACP
+    texte_pca = f"""\
+# PCA
 
 A plain principal component analysis of the samples on **one** segment of kmers: nothing is
 selected and no test is run, this is the structure the kmers carry before any method looks for
@@ -830,15 +827,15 @@ the kmer.
 
 The {kept} dimensions kept hold
 {round(variance["variance_percent"][:kept].sum(), 1)} % of the variance
-(`PARAMS/ACP/K`).
+(`PARAMS/PCA/K`).
 """
 
-    code_acp_plot = f"""\
+    code_pca_plot = f"""\
 import pandas as pd
 import matplotlib.pyplot as plt
 
-scores = pd.read_csv("{snakemake.input["acp_scores"]}", sep='\t', dtype={{"group": str}})
-variance = pd.read_csv("{snakemake.input["acp_variance"]}", sep='\t')
+scores = pd.read_csv("{snakemake.input["pca_scores"]}", sep='\t', dtype={{"group": str}})
+variance = pd.read_csv("{snakemake.input["pca_variance"]}", sep='\t')
 
 figure, axes = plt.subplots(1, 2, figsize=(11, 4))
 for group, part in scores.groupby("group", dropna=False):
@@ -864,41 +861,35 @@ plt.tight_layout()
 plt.show()
 """
 
-    # the kmers of a dimension come in classes sharing a presence pattern, and two kmers of the
-    # same class have the same loading: the table is read by class, not kmer by kmer
-    shown = patterns[patterns["dimension"].isin(["Dim1", "Dim2"])].groupby("dimension").head(5)
-    shown = shown[["dimension", "pattern", "kmers", "contribution_percent", "samples_carrying"]]
-    shown = shown.rename(columns={"kmers": "kmers sharing it",
-                                  "contribution_percent": "contribution (%)",
-                                  "samples_carrying": "samples carrying it"})
-    shown["kmers sharing it"] = shown["kmers sharing it"].map(spaced)
+    # the first few kmers of every dimension kept: the file order is the rank the R script wrote,
+    # so the groupby does not sort it (Dim10 would come before Dim2)
+    shown = contributions.groupby("dimension", sort=False).head(5)
+    shown = shown[["dimension", "rank", "sequence", "loading", "contribution_percent"]]
+    shown = shown.rename(columns={"contribution_percent": "contribution (%)"})
 
-    texte_acp_kmers = f"""\
+    texte_pca_kmers = f"""\
 
-## The kmers that build the dimensions
+## The kmers of the dimensions
 
-With *n* samples a kmer has at most 2^*n* ways of being present, so the kmers of the segment fall
-into classes that share one pattern — and two kmers of the same class weigh **exactly** the same
-in the analysis. A list of the best kmers alone would be a draw inside one class, so the table
-reads by class: the five patterns that build the first two dimensions, and how many kmers carry
-each of them.
+The kmers whose presence weighs the most on each dimension, the five first of every one. A loading
+is signed: two kmers of opposite sign pull the samples apart along the same axis.
 
 {markdown_table(shown)}
 
-The {snakemake.params.acp_top} most contributing kmers of every dimension, with their sequence,
-are in `kmers_pca_contributions.tsv`, next to `kmers_pca_patterns.tsv` and the scores. Their
-sequence is what a mapping, or a blast, starts from.
+The {snakemake.params.pca_top} most contributing kmers of every dimension are in
+`kmers_pca_contributions.tsv`, next to the scores and the variance. Their sequence is what a
+mapping, or a blast, starts from.
 """
 
-    nb['cells'].append(nbf.v4.new_markdown_cell(texte_acp))
-    nb['cells'].append(nbf.v4.new_code_cell(code_acp_plot))
-    nb['cells'].append(nbf.v4.new_markdown_cell(texte_acp_kmers))
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_pca))
+    nb['cells'].append(nbf.v4.new_code_cell(code_pca_plot))
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_pca_kmers))
 
-    acp_ipynb = f"{dir_jupyter}/acp.ipynb"
-    with open(acp_ipynb, 'w') as f:
+    pca_ipynb = f"{dir_jupyter}/pca.ipynb"
+    with open(pca_ipynb, 'w') as f:
         nbf.write(nb, f)
     nb = nbf.v4.new_notebook()
-    options.append("    - acp.qmd")
+    options.append("    - pca.qmd")
 
 #########################################################################
 ##                             SNMF                                 ##

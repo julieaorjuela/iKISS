@@ -84,10 +84,10 @@ m <- BEDMatrix(bed, simple_names = TRUE)
 # kmer numbers of the segment
 kmer_names_list <- sort(scan(kmer_list, quiet = TRUE))
 s <- m[, kmer_names_list]
-acp <- read.pcadapt(s, type = "lfmm")
+pca <- read.pcadapt(s, type = "lfmm")
 
-pcadapt <- pcadapt(input = acp, K = nb_axes_pca)
-pcadapt_cw <- pcadapt(acp, K = nb_axes_pca, method = "componentwise")
+pcadapt <- pcadapt(input = pca, K = nb_axes_pca)
+pcadapt_cw <- pcadapt(pca, K = nb_axes_pca, method = "componentwise")
 
 ########################## PLOTS ##############################
 # one png per plot (the html report cannot show a pdf inline)

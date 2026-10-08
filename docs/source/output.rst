@@ -72,7 +72,7 @@ This is a overwiew of iKISS output directory:
       ├── PCA_from_phenotype.csv
       ├── PCA_from_phenotype.html
       └── PCA_from_phenotype.ipynb
-      6.ACP                                 # if ACP
+      6.PCA                                 # if PCA
       ├── kmers_pca_scores.tsv
       ├── kmers_pca_variance.tsv
       ├── kmers_pca_contributions.tsv

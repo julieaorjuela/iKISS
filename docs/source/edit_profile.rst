@@ -31,7 +31,7 @@ In this file you can parameter cluster or local resources (RAM, cpu ...)
 
     # Default resources for all rules
     default-resources:
-        slurm_account: orjuela
+        slurm_account: "" # put your user name
         #slurm_extra: ""
         slurm_partition: PARTITION
         mem_per_cpu: 4G

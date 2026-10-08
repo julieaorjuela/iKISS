@@ -1,7 +1,7 @@
-ACP module
-==========
+PCA
+===
 
-**ACP** is the plain look at the data: a principal component analysis of the samples on **one**
+**PCA** is the plain look at the data: a principal component analysis of the samples on **one**
 segment of kmers, with no test and no selection. It answers "what do these kmers say about my
 samples?" before PCADAPT asks "which kmers are outliers?", and it runs on its own — PCADAPT does
 not have to be activated.
@@ -9,10 +9,10 @@ not have to be activated.
 .. code-block:: yaml
 
    WORKFLOW:
-      ACP : true
+      PCA : true
 
    PARAMS:
-      ACP:
+      PCA:
          K : 4
          TOP_KMERS : 50
 
@@ -31,7 +31,7 @@ PCADAPT and sNMF also plot: two runs on the same data analyse the same kmers, an
 are comparable. The matrix is centred but not scaled — a presence is a presence, whatever the
 kmer — and a kmer missing for a sample takes the mean of that kmer.
 
-Results are in ``6.ACP``:
+Results are in ``6.PCA``:
 
 +---------------------------------+------------------------------------------------------------------+
 | File                            | Description                                                      |
@@ -52,9 +52,14 @@ Results are in ``6.ACP``:
     With *n* samples a kmer has at most 2\ :sup:`n` ways of being present, so the kmers of a
     segment fall into classes that share one pattern, and **two kmers of the same class weigh
     exactly the same** in the analysis. On the data test, the fifty best kmers of the first
-    dimension all carry the same pattern, shared by 11 422 kmers of the segment: a list of kmers
-    alone would be an arbitrary draw inside one class. That is why the report reads the dimensions
-    by pattern, and why ``kmers_pca_patterns.tsv`` sits next to the list of kmers.
+    dimension all carry the same pattern, shared by 11 422 kmers of the segment: the ranking
+    inside a class is an arbitrary draw, which is why the loadings of the first kmers of a
+    dimension are equal to the last decimal.
+
+    The report shows the list of kmers, not the classes. ``kmers_pca_patterns.tsv`` is where you
+    read a dimension by class, and the ``kmers_sharing_the_pattern`` column of
+    ``kmers_pca_contributions.tsv`` says, kmer by kmer, how many others are interchangeable
+    with it.
 
 The sequence of a contributing kmer is what a mapping, or a blast, starts from: the kmers of
 ``kmers_pca_contributions.tsv`` can be followed up by hand, outside the workflow.

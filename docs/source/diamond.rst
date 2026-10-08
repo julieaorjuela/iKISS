@@ -1,5 +1,5 @@
-DIAMOND module
-==============
+DIAMOND
+=======
 
 **DIAMOND** puts a function on the contigs assembled from the outliers: they are translated in six
 frames and searched against a **protein** database with

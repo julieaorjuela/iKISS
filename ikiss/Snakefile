@@ -97,12 +97,12 @@ def output_final(wildcards):
                     "global_matrix_with_annotation": rules.merging_annotations_and_binary_matrix.output.annotations_and_binary_matrix_info
                     })
 
-    if 'ACP' in ikiss_obj.tools_activated:
+    if 'PCA' in ikiss_obj.tools_activated:
         dico_final.update({
-            "acp_scores": rules.kmers_pca.output.scores,
-            "acp_variance": rules.kmers_pca.output.variance,
-            "acp_contributions": rules.kmers_pca.output.contributions,
-            "acp_patterns": rules.kmers_pca.output.patterns,
+            "pca_scores": rules.kmers_pca.output.scores,
+            "pca_variance": rules.kmers_pca.output.variance,
+            "pca_contributions": rules.kmers_pca.output.contributions,
+            "pca_patterns": rules.kmers_pca.output.patterns,
         })
     if 'DIAMOND' in ikiss_obj.tools_activated:
         dico_final.update({
@@ -795,7 +795,7 @@ def plot_flag(nb_plots):
     return flag
 
 def first_drawn_segment(wildcards):
-    """the kmer list of the segment the ACP works on: the first of the seeded permutation, the
+    """the kmer list of the segment the PCA works on: the first of the seeded permutation, the
     one PCADAPT and sNMF already plot, so the three look at the same kmers"""
     bed, segment = drawn_segments()[0]
     return f"{output_dir}5.RANGES/{bed}/{segment}.txt"
@@ -822,19 +822,19 @@ rule kmers_pca:
         bedname = drawn_segment_name(0),
         segment = drawn_segment_name(1),
         samples_file = samples_file,
-        k = config['PARAMS']['ACP']['K'],
-        top = config['PARAMS']['ACP']['TOP_KMERS'],
-        dir = f"{output_dir}6.ACP/",
+        k = config['PARAMS']['PCA']['K'],
+        top = config['PARAMS']['PCA']['TOP_KMERS'],
+        dir = f"{output_dir}6.PCA/",
     output:
-        scores = f"{output_dir}6.ACP/kmers_pca_scores.tsv",
-        variance = f"{output_dir}6.ACP/kmers_pca_variance.tsv",
-        contributions = f"{output_dir}6.ACP/kmers_pca_contributions.tsv",
-        patterns = f"{output_dir}6.ACP/kmers_pca_patterns.tsv",
+        scores = f"{output_dir}6.PCA/kmers_pca_scores.tsv",
+        variance = f"{output_dir}6.PCA/kmers_pca_variance.tsv",
+        contributions = f"{output_dir}6.PCA/kmers_pca_contributions.tsv",
+        patterns = f"{output_dir}6.PCA/kmers_pca_patterns.tsv",
     log:
-        output = f"{output_dir}LOGS/6.ACP/ACP.o",
-        error = f"{output_dir}LOGS/6.ACP/ACP.e",
+        output = f"{output_dir}LOGS/6.PCA/PCA.o",
+        error = f"{output_dir}LOGS/6.PCA/PCA.e",
     benchmark:
-        f"{output_dir}BENCHMARK/kmers_pca/ACP.txt"
+        f"{output_dir}BENCHMARK/kmers_pca/PCA.txt"
     message:
         """
         Launching {rule}
@@ -2385,7 +2385,7 @@ rule report_ikiss:
         diamond_db = config['PARAMS']['DIAMOND']['DB'],
         diamond_evalue = config['PARAMS']['DIAMOND']['EVALUE'],
         # the plain PCA of one segment: how many kmers of each dimension the page shows
-        acp_top = config['PARAMS']['ACP']['TOP_KMERS'],
+        pca_top = config['PARAMS']['PCA']['TOP_KMERS'],
         # kmers page: how the sharing classes are named, and how the jaccard was computed
         mac = config['PARAMS']['KMERS_MODULE']['MAC'],
         soft_core = config['PARAMS']['KMERS_MODULE']['SOFT_CORE'],

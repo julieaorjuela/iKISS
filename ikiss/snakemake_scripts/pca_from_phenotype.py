@@ -256,7 +256,7 @@ nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
 texte = f"""\
-# pearson correlation plot from ACP variables"""
+# pearson correlation plot from PCA variables"""
 code = f"""\
 fig5 = plt.figure(figsize=(6, 5))
 plt.title('Pearson correlation of the components', y=1.03, size=12)
@@ -300,7 +300,7 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 
 
 texte = f"""\
-### Pearson for variables in new ACP dimensions """
+### Pearson for variables in new PCA dimensions """
 code = f"""\
 # the figure follows the number of variables and of components, it used to be 52 by 52 inches
 width = max(5, min(16, 0.45 * len(X.columns) + 2))
