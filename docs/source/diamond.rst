@@ -93,22 +93,13 @@ when that one is under 150 bases: a shorter contig translates into fewer than 50
 its hits mean little. Raise **FILTER_CONTIG_SIZE** if the short contigs are of no use to you, or
 read their hits with caution.
 
-Results are in ``19.CONTIGS_DIAMOND/{method}``:
+The raw hits are in ``19.CONTIGS_DIAMOND/{method}/contigs_diamond_{method}.tsv``, **MAX_HITS** per
+contig.
 
-+------------------------------------+---------------------------------------------------------+
-| File                               | Description                                             |
-+====================================+=========================================================+
-| contigs_diamond_{method}.tsv       | the raw hits of diamond, **MAX_HITS** per contig        |
-+------------------------------------+---------------------------------------------------------+
-| contigs_annotation_{method}.tsv    | **one line per contig**: its length, the outlier kmers  |
-|                                    | it merges, where it maps, the genes it falls in, and    |
-|                                    | its best hit with the description                       |
-+------------------------------------+---------------------------------------------------------+
-| contigs_annotation_{method}_       | the counts the report shows                             |
-| summary.tsv                        |                                                         |
-+------------------------------------+---------------------------------------------------------+
-
-The merged table is the point of the module. It gathers what was scattered: the assembly gives the
+Diamond is one source among others, so what it found is **not** read there but in the merged table
+of the annotation, ``14.ANNOTATION/CONTIGS_{method}/``, one line per contig, next to the genes of
+the intersect and the position on the reference. That table exists whether or not diamond ran, and
+the module only adds its columns to it. It gathers what was scattered: the assembly gives the
 length and the number of outlier kmers, **MAPPING_CONTIGS** the position on the reference,
 **INTERSECT** the genes the contig falls in, and diamond what it looks like. The position is read
 whenever **MAPPING_CONTIGS** is on, whether or not the contig Manhattan plot is drawn
@@ -117,7 +108,8 @@ whenever **MAPPING_CONTIGS** is on, whether or not the contig Manhattan plot is 
 It holds **one line per contig searched**, that is per contig of the filtered fasta, and so does
 every line of the summary but the first. The assembly can write an order of magnitude more contigs
 than it keeps, and counting a diamond hit against all of them would measure it on contigs that
-were never submitted.
+were never submitted. A line of the summary whose source did not run is left out rather than
+written as a zero: without **DIAMOND** the two lines that count the hits do not appear at all.
 
 .. note::
 
@@ -137,5 +129,5 @@ were never submitted.
 
     The **genes** are not concerned: ``bedtools intersect`` is given the bam unfiltered, but the
     bed is read over ``PARAMS/INTERSECT/FILTER_MAPQ_STATS``, with the same strict comparison as
-    ``stats_intersect.py``, so this table and the statistics of ``14.STATS_INTERSECT`` count the
+    ``stats_intersect.py``, so this table and the statistics of ``14.ANNOTATION`` count the
     same genes.

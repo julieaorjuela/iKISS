@@ -71,7 +71,7 @@ def read_genes(intersect_bed, mapq=None):
     with a mapping quality of 0, that is to say anywhere, and the gene it then falls in is no
     evidence. The alignments are kept over `mapq` exactly as `stats_intersect.py` does it, with
     the same `PARAMS/INTERSECT/FILTER_MAPQ_STATS` and the same strict comparison, so this table
-    and the stats of `14.STATS_INTERSECT` count the same genes.
+    and the stats of `14.ANNOTATION` count the same genes.
     """
     if not intersect_bed or not Path(intersect_bed).exists():
         return pd.DataFrame(columns=["contig", "genes", "gene_notes"])
@@ -125,17 +125,23 @@ def merge(contigs, genes, hits):
     return table.sort_values("nb_merged_kmers", ascending=False)
 
 
-def summarise(table, assembled):
+def summarise(table, assembled, with_genes=True, with_diamond=True):
     """what the table says, in the numbers the report shows
 
     Every line but the first counts the contigs **of the table**, that is the ones diamond
     searched. `assembled` is only there to say how many the assembly wrote before the filter.
+
+    A line whose source did not run is left out, never written as a zero: an absence of measure
+    and a measure of zero read the same way in a table and mean the opposite.
     """
     has_gene = table["genes"].astype(bool) if "genes" in table.columns else pd.Series(False, index=table.index)
     has_hit = table["hit"].astype(bool) if "hit" in table.columns else pd.Series(False, index=table.index)
     rows = [
         {"contigs": "assembled from the outliers", "number": int(assembled)},
-        {"contigs": "searched with diamond", "number": len(table)},
+        # the population of the table: the contigs of the filtered fasta, which are the ones
+        # diamond searched when it ran
+        {"contigs": "searched with diamond" if with_diamond else "kept by the assembly filter",
+         "number": len(table)},
     ]
     # without MAPPING_CONTIGS nothing was mapped: the lines are left out rather than written as
     # zeros, which read as a result instead of as an absence of measure
@@ -148,13 +154,16 @@ def summarise(table, assembled):
     if reliable is not None:
         rows.append({"contigs": "placed over the mapping filters", "number": int(reliable.sum())})
     # the genes are already read over FILTER_MAPQ_STATS, so this line needs no second reading
-    rows.append({"contigs": "in a gene of the annotation", "number": int(has_gene.sum())})
-    rows += [
-        {"contigs": "recognised by diamond", "number": int(has_hit.sum())},
-        # the ones the module is there for: no gene to name them, and diamond still knows them.
-        # These two need no alignment at all, which is what makes them the solid lines
-        {"contigs": "recognised by diamond only", "number": int((has_hit & ~has_gene).sum())},
-    ]
+    if with_genes:
+        rows.append({"contigs": "in a gene of the annotation", "number": int(has_gene.sum())})
+    if with_diamond:
+        rows.append({"contigs": "recognised by diamond", "number": int(has_hit.sum())})
+        if with_genes:
+            # the line the module is there for: no gene to name them, and diamond still knows
+            # them. Neither of the two needs an alignment on the reference, which is what makes
+            # them the solid ones
+            rows.append({"contigs": "recognised by diamond only",
+                         "number": int((has_hit & ~has_gene).sum())})
     return pd.DataFrame(rows)
 
 
@@ -199,7 +208,8 @@ def main():
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(args.output, sep='\t', index=False)
 
-    counts = summarise(table, assembled)
+    counts = summarise(table, assembled, with_genes=bool(args.intersect),
+                       with_diamond=bool(args.diamond))
     if args.summary:
         counts.to_csv(args.summary, sep='\t', index=False)
     print(counts.to_string(index=False))

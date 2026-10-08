@@ -213,7 +213,7 @@ def intersect_cells(stats_file, element, minimum, title, level="###"):
     """Markdown and code of the section summarising an intersection with the annotation.
 
     `stats_file` is the nb_feature_by_gene_filter.csv written by stats_intersect.py in a directory
-    of 14.STATS_INTERSECT; the unfiltered table is its neighbour. The section says how many genes
+    of 14.ANNOTATION; the unfiltered table is its neighbour. The section says how many genes
     were hit and draws the genes carrying the most kmers (or contigs), their distribution, and the
     two counts per sequence of the reference when there are several of them."""
     # the threshold is not the same parameter for the kmers and for the contigs

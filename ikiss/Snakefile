@@ -67,6 +67,16 @@ def manipulation_pages():
     return pages
 
 
+# The merged table of the contigs earns its place as soon as something has a word to say about
+# them: the genes of the annotation, a diamond hit, and later the sex of a contig. With none of
+# the three it would hold the length, the outlier kmers and the position, that is to say
+# contigs_with_position.tsv, and a file that copies another one diverges from it one day.
+# SEX_DETECTION joins this list when the merge reads its columns.
+def contigs_can_be_annotated():
+    sources = [tool for tool in ('INTERSECT', 'DIAMOND') if tool in ikiss_obj.tools_activated]
+    return bool(sources) and 'ASSEMBLY_KMERS' in ikiss_obj.tools_activated
+
+
 def output_final(wildcards):
     dico_final = {
         "fastq_table": rules.fastq_stats.output.fastq_table,
@@ -103,11 +113,6 @@ def output_final(wildcards):
             "pca_variance": rules.kmers_pca.output.variance,
             "pca_contributions": rules.kmers_pca.output.contributions,
             "pca_patterns": rules.kmers_pca.output.patterns,
-        })
-    if 'DIAMOND' in ikiss_obj.tools_activated:
-        dico_final.update({
-            "contigs_annotation": expand(rules.contigs_annotation.output.table, method=ikiss_obj.method),
-            "contigs_annotation_summary": expand(rules.contigs_annotation.output.summary, method=ikiss_obj.method),
         })
     if 'SEX_DETECTION' in ikiss_obj.tools_activated:
         dico_final.update({
@@ -158,6 +163,14 @@ def output_final(wildcards):
                 "outliers_assembly": expand(rules.mergetags.output.assembled_outliers, method=ikiss_obj.method),
                 "outliers_csv": expand(rules.mergetags.output.assembled_csv, method=ikiss_obj.method),
             })
+            # one line per contig, gathering what every activated module knows about it. The
+            # table is no longer an output of the DIAMOND module: diamond is one of the sources
+            # it reads, not what brings it into being
+            if contigs_can_be_annotated():
+                dico_final.update({
+                    "contigs_annotation": expand(rules.merge_annotations_from_contigs.output.table, method=ikiss_obj.method),
+                    "contigs_annotation_summary": expand(rules.merge_annotations_from_contigs.output.summary, method=ikiss_obj.method),
+                })
             if config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS']:
                 dico_final.update({
                     "sortedbam" : expand(rules.mapping_contigs.output.sortedbam, method=ikiss_obj.method),
@@ -169,7 +182,7 @@ def output_final(wildcards):
                     })
                 if 'INTERSECT' in ikiss_obj.tools_activated:
                     dico_final.update({
-                        "stats_contigs" : expand(rules.intersect_and_contigs.output.stats_contigs, method=ikiss_obj.method),
+                        "stats_contigs" : expand(rules.merge_annotations_from_contigs.output.stats_contigs, method=ikiss_obj.method),
                 })
     return dico_final
 
@@ -1710,15 +1723,18 @@ rule diamond_contigs:
         ) 1>{log.output} 2>{log.error}
         """
 
-rule contigs_annotation:
+rule merge_annotations_from_contigs:
     """
-    one table per contig: its kmers, where it maps, the genes it falls in and what diamond says
+    one line per contig, gathering what every activated module knows about it: its kmers, where it
+    maps, the genes it falls in and what diamond says. It also writes the per-gene statistics of
+    the intersect, which answer another question on the same bed.
     """
     threads: 1
     input:
         contigs = rules.mergetags.output.assembled_csv,
         searched = rules.mergetags.output.assembled_outliers,
-        hits = rules.diamond_contigs.output.hits,
+        # diamond is a source among others: without it the table keeps every other column
+        hits = [rules.diamond_contigs.output.hits] if 'DIAMOND' in ikiss_obj.tools_activated else [],
         # the merged table wants the position of the contigs whether or not the contig manhattan is
         # drawn, so this depends on MAPPING_CONTIGS and not on MANHATTAN_CONTIGS: asking for it
         # here is what makes contigs_position run. Both are given by path and not by rules.*,
@@ -1726,34 +1742,51 @@ rule contigs_annotation:
         positions = [f"{output_dir}11.ASSEMBLY_OUTLIERS_{{method}}/contigs_with_position.tsv"] if config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS'] else [],
         intersect = [f"{output_dir}13.CONTIGS_INTERSECT_{{method}}/{{method}}_contigs_intersect_annotation.bed"] if 'INTERSECT' in ikiss_obj.tools_activated and config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS'] else [],
     params:
-        # the genes of that bed are read over the same mapping quality as the stats of
-        # 14.STATS_INTERSECT, so the two count the same ones
+        dir = f"{output_dir}14.ANNOTATION/CONTIGS_{{method}}",
+        # the genes of that bed are read over the same mapping quality as the statistics written
+        # next to them, so the two count the same ones
         mapq = config['PARAMS']['INTERSECT']['FILTER_MAPQ_STATS'] if 'INTERSECT' in ikiss_obj.tools_activated else "",
+        nbinfeature = config["PARAMS"]["INTERSECT"]["FILTER_NB_CONTIGS_BY_FEATURE"] if 'INTERSECT' in ikiss_obj.tools_activated else "",
     output:
-        table = f"{output_dir}19.CONTIGS_DIAMOND/{{method}}/contigs_annotation_{{method}}.tsv",
-        summary = f"{output_dir}19.CONTIGS_DIAMOND/{{method}}/contigs_annotation_{{method}}_summary.tsv",
+        table = f"{output_dir}14.ANNOTATION/CONTIGS_{{method}}/contigs_annotation_{{method}}.tsv",
+        summary = f"{output_dir}14.ANNOTATION/CONTIGS_{{method}}/contigs_annotation_{{method}}_summary.tsv",
+        # one line per gene instead of one per contig: written only when there is a bed to read
+        stats_contigs = [f"{output_dir}14.ANNOTATION/CONTIGS_{{method}}/intersect_stats/nb_feature_by_gene_filter.csv"] if 'INTERSECT' in ikiss_obj.tools_activated and config['PARAMS']['ASSEMBLY_KMERS']['MAPPING_CONTIGS'] else [],
     log:
-        output = f"{output_dir}LOGS/19.CONTIGS_DIAMOND/{{method}}_ANNOTATION.o",
-        error = f"{output_dir}LOGS/19.CONTIGS_DIAMOND/{{method}}_ANNOTATION.e",
+        output = f"{output_dir}LOGS/14.ANNOTATION/CONTIGS_{{method}}_ANNOTATION.o",
+        error = f"{output_dir}LOGS/14.ANNOTATION/CONTIGS_{{method}}_ANNOTATION.e",
     benchmark:
-        f"{output_dir}BENCHMARK/contigs_annotation/{{method}}_ANNOTATION.txt"
+        f"{output_dir}BENCHMARK/merge_annotations_from_contigs/{{method}}_ANNOTATION.txt"
     message:
         """
         Launching {rule}
         threads: {threads}
         input:
+            contigs : {input.contigs}
+            intersect : {input.intersect}
             hits : {input.hits}
         output:
             table : {output.table}
+            summary : {output.summary}
         """
     container:
         tools_config['APPTAINER']['TOOLS']
     shell:
         """
-        python3 {ikiss_obj.snakemake_scripts}/contigs_annotation.py -c {input.contigs} -d {input.hits} \
+        (mkdir -p {params.dir}
+        # the per-gene statistics of the same bed, when the contigs were mapped and intersected
+        if [ -n "{input.intersect}" ]; then
+            mkdir -p {params.dir}/intersect_stats
+            python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.intersect} \
+                --mapq {params.mapq} --nbinfeature {params.nbinfeature} \
+                --outdir {params.dir}/intersect_stats
+        fi
+        python3 {ikiss_obj.snakemake_scripts}/contigs_annotation.py -c {input.contigs} \
             -s {input.searched} -o {output.table} --summary {output.summary} \
+            $([ -n "{input.hits}" ] && echo "-d {input.hits}") \
             $([ -n "{input.positions}" ] && echo "-p {input.positions}") \
-            $([ -n "{input.intersect}" ] && echo "-i {input.intersect} -m {params.mapq}") 1>{log.output} 2>{log.error}
+            $([ -n "{input.intersect}" ] && echo "-i {input.intersect} -m {params.mapq}")
+        ) 1>{log.output} 2>{log.error}
         """
 
 rule mapping_contigs:
@@ -1884,50 +1917,6 @@ rule contigs_bedtools_intersect:
         bedtools intersect -abam {input.bam} -b {input.gff} -bed -header -wb -wa > {output.bed})1> {log.error} 2> {log.output}
         """
 
-##################### INTERSECT CONTIGS
-
-rule intersect_and_contigs:
-    """
-    stats after intersection (bam vs gff) and contigs {using kmers detected by method}
-    """
-    threads: 1
-    input:
-        bed = rules.contigs_bedtools_intersect.output.bed
-    params:
-        dir = f"{output_dir}14.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT",
-        mapq = config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"],
-        nbinfeature = config["PARAMS"]["INTERSECT"]["FILTER_NB_CONTIGS_BY_FEATURE"]
-    output:
-        stats_contigs = f"{output_dir}14.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
-    log:
-        output = f"{output_dir}LOGS/14.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.o",
-        error = f"{output_dir}LOGS/14.STATS_INTERSECT/CONTIGS_{{method}}_INTERSECT/CONTIGS_{{method}}_INTERSECT.e"
-    benchmark:
-        f"{output_dir}BENCHMARK/intersect_and_contigs/STATS_CONTIGS_{{method}}_INTERSECT.txt"
-    message:
-        """
-        Launching {rule}
-        threads: {threads}
-        input:
-            bed : {input.bed}
-        params:
-            nbinfeature : {params.nbinfeature}
-        output:
-            stats_contigs : {output.stats_contigs}
-        log:
-            output: {log.output}
-            error: {log.error}
-        """
-    container:
-        tools_config['APPTAINER']['TOOLS']
-    shell:
-        """
-        (cd {params.dir}
-        mkdir -p intersect_stats 
-        python3 {ikiss_obj.snakemake_scripts}/stats_intersect.py --bed {input.bed} --mapq {params.mapq} --nbinfeature {params.nbinfeature} --outdir {params.dir}/intersect_stats )1> {log.error} 2> {log.output}
-        """
-
-
 ##################### INTERSECT KMERS
 
 rule stats_intersect_and_outliers:
@@ -1938,14 +1927,14 @@ rule stats_intersect_and_outliers:
     input:
         bed = rules.kmers_bedtools_intersect_method.output.bed
     params:
-        dir = f"{output_dir}14.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT",
+        dir = f"{output_dir}14.ANNOTATION/OUTLIERS_{{method}}",
         mapq= config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"],
         nbinfeature = config["PARAMS"]["INTERSECT"]["FILTER_NB_KMERS_BY_FEATURE"]
     output:
-        stats_all = f"{output_dir}14.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
+        stats_all = f"{output_dir}14.ANNOTATION/OUTLIERS_{{method}}/intersect_stats/nb_feature_by_gene_filter.csv",
     log:
-        output = f"{output_dir}LOGS/14.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.o",
-        error = f"{output_dir}LOGS/14.STATS_INTERSECT/OUTLIERS_{{method}}_INTERSECT/OUTLIERS_{{method}}_INTERSECT.e"
+        output = f"{output_dir}LOGS/14.ANNOTATION/OUTLIERS_{{method}}_INTERSECT.o",
+        error = f"{output_dir}LOGS/14.ANNOTATION/OUTLIERS_{{method}}_INTERSECT.e"
     benchmark:
         f"{output_dir}BENCHMARK/stats_intersect_and_outliers/STATS_OUTLIERS_{{method}}_INTERSECT.txt"
     message:
@@ -1980,14 +1969,14 @@ rule stats_intersect_allkmers:
     input:
         bed = rules.kmers_bedtools_intersect.output.bed
     params:
-        dir = f"{output_dir}14.STATS_INTERSECT/ALLKMERS_INTERSECT",
+        dir = f"{output_dir}14.ANNOTATION/ALLKMERS",
         mapq= config["PARAMS"]["INTERSECT"]["FILTER_MAPQ_STATS"],
         nbinfeature = config["PARAMS"]["INTERSECT"]["FILTER_NB_KMERS_BY_FEATURE"]
     output:
-        stats_all = f"{output_dir}14.STATS_INTERSECT/ALLKMERS_INTERSECT/intersect_stats/nb_feature_by_gene_filter.csv",
+        stats_all = f"{output_dir}14.ANNOTATION/ALLKMERS/intersect_stats/nb_feature_by_gene_filter.csv",
     log:
-        output = f"{output_dir}LOGS/14.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.o",
-        error = f"{output_dir}LOGS/14.STATS_INTERSECT/ALLKMERS_INTERSECT/ALLKMERS_INTERSECT.e",
+        output = f"{output_dir}LOGS/14.ANNOTATION/ALLKMERS_INTERSECT.o",
+        error = f"{output_dir}LOGS/14.ANNOTATION/ALLKMERS_INTERSECT.e",
     benchmark:
         f"{output_dir}BENCHMARK/stats_intersect_allkmers/STATS_ALLKMERS_INTERSECT.txt"
     message:

@@ -39,12 +39,12 @@ Here you can quickly find iKISS snakemake rules list :
    rule mapping_contigs
    rule contigs_position
 
-   # intersect with the annotation
+   # intersect with the annotation, and what is known about every element
    rule extracting_features_from_gff
    rule kmers_bedtools_intersect
    rule kmers_bedtools_intersect_method
    rule contigs_bedtools_intersect
-   rule intersect_and_contigs
+   rule merge_annotations_from_contigs
    rule stats_intersect_and_outliers
    rule stats_intersect_allkmers
 
@@ -65,7 +65,6 @@ Here you can quickly find iKISS snakemake rules list :
 
    # a function on the contigs
    rule diamond_contigs *
-   rule contigs_annotation *
 
    # report
    rule fastq_stats

@@ -19,7 +19,7 @@ the statistics the features carrying at least **FILTER_NB_KMERS_BY_FEATURE** kme
             FILTER_NB_CONTIGS_BY_FEATURE: 1
             FILTER_NB_KMERS_BY_FEATURE : 10
 
-The counts are written in ``14.STATS_INTERSECT``, one directory per mapping (all the kmers, the
+The counts are written in ``14.ANNOTATION``, one directory per mapping (all the kmers, the
 outliers of each method, the contigs of each method).
 
 

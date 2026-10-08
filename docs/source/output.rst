@@ -138,16 +138,19 @@ This is a overwiew of iKISS output directory:
       └── LFMM_kmers_intersect_annotation.bed
       13.KMERS_INTERSECT_PCADAPT
       └── PCADAPT_kmers_intersect_annotation.bed
-      14.STATS_INTERSECT
-      ├── ALLKMERS_INTERSECT
+      14.ANNOTATION
+      ├── ALLKMERS
       │   └── intersect_stats
       │       ├── nb_feature_by_chr.csv
       │       ├── nb_feature_by_gene.csv
       │       └── nb_feature_by_gene_filter.csv
-      ├── CONTIGS_LFMM_INTERSECT
-      ├── CONTIGS_PCADAPT_INTERSECT
-      ├── OUTLIERS_LFMM_INTERSECT
-      └── OUTLIERS_PCADAPT_INTERSECT
+      ├── OUTLIERS_LFMM
+      ├── OUTLIERS_PCADAPT
+      ├── CONTIGS_PCADAPT
+      └── CONTIGS_LFMM                      # one line per contig, plus the stats
+          ├── contigs_annotation_LFMM.tsv
+          ├── contigs_annotation_LFMM_summary.tsv
+          └── intersect_stats
       15.KMERS_IN_GENES_MATRIX          # global mode only
       ├── global_presence_absence_matrix.txt
       └── kmers_into_feature.fasta
@@ -183,9 +186,7 @@ This is a overwiew of iKISS output directory:
           └── pca_variance.png
       19.CONTIGS_DIAMOND                    # if DIAMOND
       └── LFMM                              # one directory per method
-          ├── contigs_diamond_LFMM.tsv
-          ├── contigs_annotation_LFMM.tsv
-          └── contigs_annotation_LFMM_summary.tsv
+          └── contigs_diamond_LFMM.tsv      # the raw hits; the table is in 14.ANNOTATION
       REF
       ├── reference2.fasta
       ├── reference2.fasta.0123
