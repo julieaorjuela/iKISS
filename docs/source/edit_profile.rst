@@ -21,7 +21,7 @@ In this file you can parameter cluster or local resources (RAM, cpu ...)
     software-deployment-method: apptainer
     latency-wait: 300
     printshellcmds: true
-    cores: 8
+    #cores: 8
     keep-going: True
     rerun-incomplete: True
     restart-times: 0
@@ -31,7 +31,7 @@ In this file you can parameter cluster or local resources (RAM, cpu ...)
 
     # Default resources for all rules
     default-resources:
-        slurm_account: "" # put your user name
+        slurm_account: ""   # leave it empty, see the warning below
         #slurm_extra: ""
         slurm_partition: PARTITION
         mem_per_cpu: 4G
@@ -63,6 +63,21 @@ In this file you can parameter cluster or local resources (RAM, cpu ...)
       kmers_pca:
         mem_per_cpu: 16G
 
+
+.. warning::
+
+    On a cluster, leave **``slurm_account`` empty** and **``cores`` commented out**, as the
+    installed profile does.
+
+    An account is only needed where slurm keeps associations. Where it does not, passing one makes
+    ``sbatch`` refuse the job; left empty, snakemake writes that it cannot guess one and proceeds
+    without, which is what works on itrop. The message ``Unable to guess SLURM account. Trying to
+    proceed without`` is therefore not a problem to fix.
+
+    ``cores`` is worse, because it fails silently: ``jobs`` is what limits a run on a cluster,
+    while ``cores`` caps snakemake's own scheduler, so a rule asking for more threads than that
+    number is never schedulable and the workflow waits without submitting anything. It reads as a
+    DAG that never ends.
 
 .. warning::
 

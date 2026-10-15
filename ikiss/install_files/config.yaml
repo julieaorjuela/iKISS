@@ -11,7 +11,10 @@ software-deployment-method: DEPLOYMENT
 # output fails instead of seeming to hang. Raise it if your filesystem is slower than that
 latency-wait: 300
 printshellcmds: true
-cores: 8
+# left commented on purpose. With a cluster executor, `jobs` above is what limits the run, while
+# `cores` caps snakemake's own scheduler: a rule asking for more threads than this number is then
+# never schedulable, and the workflow waits without ever submitting anything
+#cores: 8
 keep-going: True
 rerun-incomplete: True
 restart-times: 0
@@ -21,6 +24,9 @@ keep-incomplete: False
 
 # Default resources for all rules
 default-resources:
+    # leave it EMPTY unless your cluster really requires an accounting account. On a slurm without
+    # associations, passing one makes sbatch refuse the job; empty, snakemake says it cannot guess
+    # one and proceeds without, which is what works on itrop
     slurm_account: ""
     #slurm_extra: ""
     slurm_partition: PARTITION
