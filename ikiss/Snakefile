@@ -36,6 +36,18 @@ basename_reference = Path(reference_file).stem
 reference_assembly = config['PARAMS']['ASSEMBLY_KMERS']['REF']
 basename_reference2 = Path(reference_assembly).stem
 
+
+def declared(path):
+    """A path the configuration may leave empty, ready to be a rule input.
+
+    Snakemake reads an empty string as a file path and warns about it — "Empty file path
+    encountered […] please use an empty list ([]) instead of an empty string" — once per rule that
+    holds one, even for a rule the activated modules will never run. An unset path is an empty
+    list. The strings above are kept as strings, `Path(...).stem` and the shell line that copies
+    the reference needing them.
+    """
+    return [path] if path else []
+
 FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{ikiss_obj.fastq_files_ext}")
 #SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss_obj.fastq_files_ext}")
 SAMPLE = list(ikiss_obj.samples.keys())
@@ -505,7 +517,7 @@ rule index_ref:
     """
     threads: 4
     input:
-        ref = reference_file
+        ref = declared(reference_file)
     params:
         ref_dir = f"{output_dir}REF",
         index_options = config['PARAMS']['MAPPING_KMERS']['INDEX_OPTIONS'],
@@ -551,7 +563,7 @@ rule index_ref_to_assembly:
     """
     threads: 4
     input:
-        ref = reference_assembly
+        ref = declared(reference_assembly)
     params:
         ref_dir = f"{output_dir}REF_ASSEMBLY",
     output:
@@ -1141,7 +1153,7 @@ rule extracting_features_from_gff:
     """
     threads: 1
     input:
-        gff = gff_file,
+        gff = declared(gff_file),
     params:
         feature = feature
     output:
@@ -1460,7 +1472,7 @@ rule get_pca_from_phenotype:
     """
     threads: 6
     input:
-        phenotype = pheno_file,
+        phenotype = declared(pheno_file),
     output:
         pca_variance = f"{output_dir}6.LFMM_PHENO/PCA_from_phenotype.csv",
     params:
@@ -1510,7 +1522,7 @@ rule lfmm:
     input:
         #kmer_list_file = create_segments,
         kmer_list_file = f"{output_dir}5.RANGES/{{bed}}/{{segment}}.txt",
-        phenotype = pheno_file if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance,
+        phenotype = declared(pheno_file) if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance,
         segments = checkpoint_outputs,
     params:
         k = config['PARAMS']['LFMM']['K'],
@@ -2048,7 +2060,7 @@ rule sex_kmers:
         pvalues = f"{output_dir}7.MERGED_LFMM/merged_LFMM_pvalues.csv",
         kmers_table = rules.kmers_table.output.kmers_table,
         # the file LFMM was given, so the sex column is the one it tested
-        phenotype = pheno_file if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance,
+        phenotype = declared(pheno_file) if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance,
     params:
         dir = f"{output_dir}17.SEX_DETECTION/",
         # filter_kmers wants the table without its .table extension

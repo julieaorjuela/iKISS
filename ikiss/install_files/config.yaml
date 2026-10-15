@@ -24,10 +24,12 @@ keep-incomplete: False
 
 # Default resources for all rules
 default-resources:
-    # leave it EMPTY unless your cluster really requires an accounting account. On a slurm without
-    # associations, passing one makes sbatch refuse the job; empty, snakemake says it cannot guess
-    # one and proceeds without, which is what works on itrop
-    slurm_account: ""
+    # COMMENTED OUT on purpose, and not left as an empty string. Snakemake evaluates a resource
+    # value as a python expression, so `slurm_account: ""` makes it fail with "Failed to evaluate
+    # resources value ''" before any job starts. Uncomment it with a real account only if your
+    # slurm keeps associations and refuses jobs without one; on a slurm that does not, passing one
+    # is what makes sbatch refuse the job, and snakemake proceeds happily without
+    #slurm_account: "your_account"
     #slurm_extra: ""
     slurm_partition: PARTITION
     mem_per_cpu: 4G
