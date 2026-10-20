@@ -336,7 +336,11 @@ rule kmers_table:
         kmers_list_path = f"{output_dir}2.KMERS_TABLE/kmers_list_paths.txt",
         kmers_table_name = f"kmers_table"
     output:
-        kmers_table = f"{output_dir}2.KMERS_TABLE/kmers_table.table"
+        kmers_table = f"{output_dir}2.KMERS_TABLE/kmers_table.table",
+        # build_kmers_table writes it next to the table and kmers_table_to_bed reads it first, from
+        # the -t prefix. Undeclared on both sides, its absence was not a missing output of this rule
+        # but an exit code 1 of the next one, "Couldn't find file: [...] kmers_table.names"
+        kmers_table_names = f"{output_dir}2.KMERS_TABLE/kmers_table.names"
     log:
         output = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TABLE.o",
         error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_TABLE.e"
@@ -378,6 +382,7 @@ checkpoint kmers_table_to_bed:
     threads: 1
     input:
         kmers_table = rules.kmers_table.output.kmers_table,
+        kmers_table_names = rules.kmers_table.output.kmers_table_names,
     params:
         dir = f"{output_dir}3.TABLE2BED/",
         kmers_table_name = f"{output_dir}2.KMERS_TABLE/kmers_table",
@@ -414,8 +419,16 @@ checkpoint kmers_table_to_bed:
     shell:
         """
         cd {params.dir}
+        # the group of SAMPLES_FILE is a label of iKISS -- a letter, the name of a population --
+        # while kmers_table_to_bed takes that file as its --phentype_file and reads the column as a
+        # float, aborting on "std::invalid_argument / stof" without naming the file, the line or
+        # the column. Number the groups in the order they appear and give it that instead: the tool
+        # only needs the samples, nothing of iKISS reads the phenotype column of the .fam it
+        # writes, and the labels themselves stay untouched everywhere else. The numbering goes to
+        # the log so the .fam can still be read
+        awk 'BEGIN{{FS=OFS="\t"}} NR==1{{print "accession_id","group";next}} {{if(!($2 in seen)){{seen[$2]=++n; print "group "$2" is numbered "n > "/dev/stderr"}} print $1,seen[$2]}}' {params.pheno} > groups_numbered.txt 2>> {log.output}
         # obtain the plink binary files (bed, fam, bim) 
-        kmers_table_to_bed -t {params.kmers_table_name} -k {params.kmer_size} --maf {params.maf} --mac {params.mac} -b {params.nb_kmers_in_bed} -o {params.bed_name} --phentype_file {params.pheno} 1>> {log.output} 2>> {log.error}
+        kmers_table_to_bed -t {params.kmers_table_name} -k {params.kmer_size} --maf {params.maf} --mac {params.mac} -b {params.nb_kmers_in_bed} -o {params.bed_name} --phentype_file groups_numbered.txt 1>> {log.error} 2>> {log.output}
         """
 
 rule kmers_stats:
@@ -1319,6 +1332,10 @@ rule filter_presence_absence_matrix:
     threads: 1
     input:
         fasta = f"{output_dir}15.KMERS_IN_GENES_MATRIX/RANGES/{{txt}}.txt",
+        # the two files filter_kmers reads from the prefix below, declared so that their absence is
+        # a missing input of the rule that writes them and not an exit code 1 of this one
+        kmers_table = rules.kmers_table.output.kmers_table,
+        kmers_table_names = rules.kmers_table.output.kmers_table_names,
     params:
         kmers_table = f"{output_dir}2.KMERS_TABLE/kmers_table",
         dir = f"{output_dir}15.KMERS_IN_GENES_MATRIX/MATRIX"
@@ -2064,6 +2081,7 @@ rule sex_kmers:
     input:
         pvalues = f"{output_dir}7.MERGED_LFMM/merged_LFMM_pvalues.csv",
         kmers_table = rules.kmers_table.output.kmers_table,
+        kmers_table_names = rules.kmers_table.output.kmers_table_names,
         # the file LFMM was given, so the sex column is the one it tested
         phenotype = declared(pheno_file) if not config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS'] else rules.get_pca_from_phenotype.output.pca_variance,
     params:

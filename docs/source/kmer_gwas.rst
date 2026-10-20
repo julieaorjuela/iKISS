@@ -45,6 +45,14 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
 
 .. note::
 
+    **SAMPLES_FILE** is tabulated and its header is ``accession_id`` then ``group``. The group is
+    a label of your own and can be anything -- a letter, the name of a population: iKISS numbers the
+    groups before handing the file to ``kmers_table_to_bed``, which reads that column as a number,
+    and writes the numbering in ``LOGS/3.TABLE2BED/TABLE2BED.o``. The labels themselves are what
+    the report, the Jaccard groups and the plots use.
+
+.. note::
+
     if you active `KMERS_MODULE` and no active `PCADAPT` and `LFMM`, iKISS calculate occurrences of presence and absence of kmers into the populations using the whole of kmers and groups given by user into the SAMPLES_FILE. If `MAPPING` and `INTERSECT` are also activated you can check occurrences found into chosen features (genes). Check the 'go away in global mode' section.
 
 How the kmers are shared

@@ -78,7 +78,8 @@ class IKISS(SnakEcdysis):
                 raise ValueError(
                     f"SAMPLES FILE CHECKING FAIL : Please add accession_id\tgroup in SAMPLES tabulated header !")
             infile.close()
-            # populating self.samples
+            # populating self.samples. The group is a label of iKISS and may be anything: the
+            # checkpoint kmers_table_to_bed numbers them for the tool, which reads them as floats
             with open(path, "r") as samples_open:
                 for line in samples_open:
                     if not 'accession_id' in line:
