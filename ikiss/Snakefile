@@ -418,6 +418,12 @@ checkpoint kmers_table_to_bed:
         tools_config["ENV-MODULES"]["KMERS_GWAS"]
     shell:
         """
+        # snakemake does not create a directory() output before the job, it only creates the parent
+        # directories of the files a rule declares -- and the log of this rule is in LOGS/ now, so
+        # nothing creates 3.TABLE2BED any more. Worse, snakemake removes it after a failure, so
+        # without this mkdir the second launch died on the cd alone, exit code 1 and both logs
+        # empty, with the real reason in the slurm log and nowhere else
+        mkdir -p {params.dir}
         cd {params.dir}
         # the group of SAMPLES_FILE is a label of iKISS -- a letter, the name of a population --
         # while kmers_table_to_bed takes that file as its --phentype_file and reads the column as a
