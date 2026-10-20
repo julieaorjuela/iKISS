@@ -369,6 +369,11 @@ rule kmers_table:
 checkpoint kmers_table_to_bed:
     """
     kmers_table_to_bed converts a kmer table to bed file format
+
+    Its log goes to LOGS/ like every other rule, and not inside 3.TABLE2BED: the output of this
+    checkpoint is the directory itself, so a failed job had snakemake remove it -- "Removing output
+    files of failed job [...] since they might be corrupted" -- taking the log of the failure with
+    it, and show-failed-logs then printed "Logfile [...] not found".
     """
     threads: 1
     input:
@@ -386,8 +391,8 @@ checkpoint kmers_table_to_bed:
     output:
         bed = directory(f"{output_dir}3.TABLE2BED/")
     log:
-        output = f"{output_dir}3.TABLE2BED/log/TABLE2BED.o",
-        error = f"{output_dir}3.TABLE2BED/log/TABLE2BED.e",
+        output = f"{output_dir}LOGS/3.TABLE2BED/TABLE2BED.o",
+        error = f"{output_dir}LOGS/3.TABLE2BED/TABLE2BED.e",
     benchmark:
         f"{output_dir}BENCHMARK/kmers_table_to_bed/TABLE2BED.txt"
     message:
@@ -410,7 +415,7 @@ checkpoint kmers_table_to_bed:
         """
         cd {params.dir}
         # obtain the plink binary files (bed, fam, bim) 
-        kmers_table_to_bed -t {params.kmers_table_name} -k {params.kmer_size} --maf {params.maf} --mac {params.mac} -b {params.nb_kmers_in_bed} -o {params.bed_name} --phentype_file {params.pheno} 1>> {log.error} 2>> {log.output}
+        kmers_table_to_bed -t {params.kmers_table_name} -k {params.kmer_size} --maf {params.maf} --mac {params.mac} -b {params.nb_kmers_in_bed} -o {params.bed_name} --phentype_file {params.pheno} 1>> {log.output} 2>> {log.error}
         """
 
 rule kmers_stats:

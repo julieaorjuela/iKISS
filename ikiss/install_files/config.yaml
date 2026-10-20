@@ -71,6 +71,12 @@ set-threads:
 # together are refused). The real figures of your own run are in BENCHMARK/benchmark_summary.tsv,
 # column max_rss, in MB: read them there before changing anything here.
 set-resources:
+  # kmers_table_to_bed holds the kmer table in memory and is single-threaded, so it takes
+  # mem_per_cpu x 1 = 4G by default, which a real study passes. A job killed for memory leaves no
+  # message of its own: `sacct -j <id> --format=State,ExitCode,MaxRSS,ReqMem` says OUT_OF_MEMORY
+  # and by how much. Raise it here with the figure of your own run
+  #kmers_table_to_bed:
+  #  mem_per_cpu: 32G
   kmers_pca:
     # prcomp holds the whole segment of kmers in memory and is single-threaded: it passed 11 GB on
     # a study of a few hundred samples, where mem_per_cpu x 1 thread would have asked for 4 GB
