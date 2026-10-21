@@ -472,6 +472,11 @@ class IKISS(SnakEcdysis):
             if self.config['PARAMS']['SNMF']['BEST_K'] > self.config['PARAMS']['SNMF']['K_MAX'] :
                 raise TypeError( f"CONFIG FILE CHECKING ERROR : BEST_K is greater than K_MAX, please adapt SNMF parameters !! \n")
 
+            # snmf only runs K_MIN..K_MAX, so a BEST_K under K_MIN has no run to be drawn from:
+            # snmf.R asks LEA for the cross entropy of a K it never computed
+            if self.config['PARAMS']['SNMF']['BEST_K'] < self.config['PARAMS']['SNMF']['K_MIN'] :
+                raise TypeError( f"CONFIG FILE CHECKING ERROR : BEST_K is lower than K_MIN, please adapt SNMF parameters !! \n")
+
     def __check_tools_config(self, tool, mandatory=[]):
         """Check if path is a file and if it is not empty
         :return absolute path file"""

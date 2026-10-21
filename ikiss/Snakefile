@@ -1609,6 +1609,10 @@ rule snmf:
         dir = f"{output_dir}LOGS/6.SNMF/",
         k_min = config['PARAMS']['SNMF']['K_MIN'],
         k_max= config['PARAMS']['SNMF']['K_MAX'],
+        # the K the ancestry barplot of the report is drawn at. It used to be hardcoded as `-j 4`
+        # in the shell line below, so PARAMS/SNMF/BEST_K was read, validated, handed to the
+        # manipulation page -- and never reached snmf.R: every report showed K = 4
+        best_k = config['PARAMS']['SNMF']['BEST_K'],
         repetitions = config['PARAMS']['SNMF']['REPETITIONS'],
         bed = f"{output_dir}3.TABLE2BED/{{bed}}.bed",
         segment_file = f"{{bed}}_{{segment}}",
@@ -1640,7 +1644,7 @@ rule snmf:
     shell:
         """
         cd {params.dir}
-        Rscript {ikiss_obj.snakemake_scripts}/snmf.R -e {params.bed} -k {input.kmer_list_file} -r {params.repetitions} --kmin {params.k_min} --kmax {params.k_max} -j 4 -o {output.snmf_out} -t {threads} -n {params.name_project} --plot T 1>{log.output} 2>{log.error}
+        Rscript {ikiss_obj.snakemake_scripts}/snmf.R -e {params.bed} -k {input.kmer_list_file} -r {params.repetitions} --kmin {params.k_min} --kmax {params.k_max} -j {params.best_k} -o {output.snmf_out} -t {threads} -n {params.name_project} --plot T 1>{log.output} 2>{log.error}
         """
 
 
