@@ -205,19 +205,21 @@ This is a overwiew of iKISS output directory:
       ├── reference.fasta.pac
       └── reference.fasta.sa
       REPORT
-      ├── ikiss_report.html              # link to BOOK/ikiss_report/index.html
+      ├── ikiss_report.html              # redirect to BOOK/ikiss_report/index.html
       ├── BOOK                           # the quarto project of the report
-      │   ├── *.qmd                      # one page per module, plus manhattan.qmd
+      │   ├── *.qmd                      # one page per module
       │   ├── plots/                     # the plots shown in the report
       │   └── ikiss_report/              # the report itself, rendered
+      │       └── index.html             # the report
       ├── MANIPULATION                   # the pages you run yourself
       │   ├── README.md                  # what each one does
       │   ├── jaccard_manipulation.qmd   # the jaccard again, another way
+      │   ├── pca_manipulation.qmd       # the PCA again, interactive
       │   ├── snmf_manipulation.qmd      # go further with snmf
+      │   ├── manhattan_manipulation.qmd # every dimension, any chromosome
       │   └── genomeoffset_manipulation.qmd   # draw the offset plots again
       ├── IPYNB                          # the pages of the report, before quarto
       └── LOGS
-              └── index.html             # the report
       BENCHMARK
       ├── <rule>/                        # one benchmark file per job of that rule
       ├── benchmark_summary.tsv          # time and peak memory of every rule
@@ -295,10 +297,14 @@ running the workflow again:
 
 .. note::
 
-    The four pages of ``REPORT/MANIPULATION`` come from the templates
+    The pages of ``REPORT/MANIPULATION`` come from the templates
     of ``ikiss/snakemake_scripts/report_template/`` (the ``*_template.qmd`` files): iKISS replaces
     their single ``IKISS_PARAMETERS`` line with the paths of *your* run, the rest is yours to
-    edit. ``quarto preview <page>.qmd`` renders one as you type, and
+    edit. ``pca_manipulation.qmd`` and ``snmf_manipulation.qmd`` hold **interactive** figures:
+    hover a point of the PCA to read which sample it is, hover a bar of the ancestry barplot to
+    read the sample and its proportion, zoom into a cloud, hide a group from the legend. The
+    javascript is written next to the page, so they work with no network.
+    ``quarto preview <page>.qmd`` renders one as you type, and
 
     .. code-block:: bash
 

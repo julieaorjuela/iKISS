@@ -69,6 +69,8 @@ def manipulation_pages():
     pages = []
     if 'KMERS_MODULE' in ikiss_obj.tools_activated:
         pages.append("jaccard_manipulation")
+    if 'PCA' in ikiss_obj.tools_activated:
+        pages.append("pca_manipulation")
     if 'SNMF' in ikiss_obj.diversity_method:
         pages.append("snmf_manipulation")
     if 'GENOME_OFFSET' in ikiss_obj.tools_activated:
@@ -141,6 +143,9 @@ def output_final(wildcards):
             "pca_variance": rules.kmers_pca.output.variance,
             "pca_contributions": rules.kmers_pca.output.contributions,
             "pca_patterns": rules.kmers_pca.output.patterns,
+            # template filled with the paths of the run: the same PCA, interactive, and a cell
+            # that runs it again on another segment
+            "pca_template" : f"{ikiss_obj.snakemake_scripts}/report_template/pca_template.qmd",
         })
     if 'SEX_DETECTION' in ikiss_obj.tools_activated:
         dico_final.update({
@@ -2450,8 +2455,17 @@ rule report_ikiss:
         # the diamond module: what the report names in its section
         diamond_db = config['PARAMS']['DIAMOND']['DB'],
         diamond_evalue = config['PARAMS']['DIAMOND']['EVALUE'],
-        # the plain PCA of one segment: how many kmers of each dimension the page shows
+        # the plain PCA of one segment: how many kmers of each dimension the page shows, and what
+        # the manipulation page needs to run the PCA again on a segment of the user's choosing
         pca_top = config['PARAMS']['PCA']['TOP_KMERS'],
+        pca_k = config['PARAMS']['PCA']['K'],
+        # the bed and the segment are NOT recomputed here: drawn_segments() needs the checkpoints,
+        # and a param that depends on one without declaring it as an input is refused outright
+        # ("Rule parameter depends on checkpoint but checkpoint output is not defined as input
+        # file"). kmers_pca_contributions.tsv already carries them, in its bedname and segment_nb
+        # columns, and report.py reads that file anyway
+        pca_template = f"{ikiss_obj.snakemake_scripts}/report_template/pca_template.qmd",
+        ranges_dir = f"{output_dir}5.RANGES/",
         # kmers page: how the sharing classes are named, and how the jaccard was computed
         mac = config['PARAMS']['KMERS_MODULE']['MAC'],
         soft_core = config['PARAMS']['KMERS_MODULE']['SOFT_CORE'],
@@ -2699,9 +2713,22 @@ rule build_book:
             cd {params.book_dir};
             #quarto add --no-prompt --profile quarto quarto-ext/lightbox;
             quarto render --to html
-            # the target is written relative to REPORT/, so the link survives a move of the
-            # output directory (an absolute one points at the machine it was built on)
-            ln -s -f BOOK/ikiss_report/index.html {params.link_html}
+            # REPORT/ikiss_report.html is a redirect and not a symlink: a browser opening a
+            # symlink keeps REPORT/ as the base of the document, so every relative asset of the
+            # book (site_libs/, the themes) is looked for in REPORT/ and the page opens with no
+            # style at all. A redirect is a real file, the browser then navigates to the book and
+            # the base follows it. The target stays relative, so the link survives a move of the
+            # output directory. rm first: the old symlink would make the redirection below
+            # overwrite the index.html of the book through it
+            rm -f {params.link_html}
+            printf '%s\n' \
+              '<!doctype html>' \
+              '<html lang="en"><head><meta charset="utf-8">' \
+              '<meta http-equiv="refresh" content="0; url=BOOK/ikiss_report/index.html">' \
+              '<title>iKISS report</title></head>' \
+              '<body><p>The iKISS report is in' \
+              '<a href="BOOK/ikiss_report/index.html">BOOK/ikiss_report/index.html</a>.</p>' \
+              '</body></html>' > {params.link_html}
             ) 1>{log.output} 2>{log.error}
         """
 

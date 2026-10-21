@@ -23,6 +23,7 @@ IKISS_PARAMETERS
 #| label: libraries
 library(LEA)
 library(ggplot2)
+library(plotly)
 library(tidyr)
 library(gridExtra)
 library(viridis)
@@ -146,15 +147,22 @@ ancestry_barplot <- function(k) {
 }
 ```
 
+The barplot of `best_k`, **interactive**: hover a bar to read the sample, which ancestry it is and
+the proportion. A stacked barplot of a few hundred samples is unreadable on paper and the cursor is
+what makes it readable again.
+
 ```{r}
 #| label: barplot-best-k
-ancestry_barplot(best_k)
+ggplotly(ancestry_barplot(best_k), tooltip = c("x", "fill", "y"))
 ```
 
 ## Every K of the run, one under the other
 
 Read them from top to bottom: they say which group splits when one more ancestry is allowed. The
 sample names are only on the last one, where they are readable.
+
+The figures below stay static: `grid.arrange` returns a grob and not a ggplot, so `ggplotly` has
+nothing to convert. Use the interactive one above for a single $K$.
 
 ```{r}
 #| label: barplot-all-k

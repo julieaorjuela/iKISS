@@ -1,0 +1,163 @@
+---
+title: "iKISS — exploring the PCA of the kmers"
+format: html
+---
+
+The PCA the report shows, drawn again here and **interactive**: hover a point to read the sample it
+is, zoom into a cloud, click a group of the legend to hide it. Nothing is recomputed — the three
+tsv of `6.PCA` are read as they are, and the paths are already in the first cell. The last cell is
+the one that does recompute, with another segment or another number of dimensions.
+
+`quarto preview pca_manipulation.qmd` to edit it and see the result as you type.
+
+## Parameters filled by iKISS
+
+```{r}
+#| label: parameters
+IKISS_PARAMETERS
+```
+
+## Libraries
+
+```{r}
+#| label: libraries
+library(ggplot2)
+library(plotly)
+```
+
+## The three files iKISS wrote
+
+`kmers_pca_scores.tsv` holds one line per sample and one column per dimension kept, plus the group
+of `SAMPLES_FILE`. The pattern column of the contributions is read as a **character**: it is a
+presence/absence string and a reader that takes it for a number eats its leading zeros.
+
+```{r}
+#| label: read
+scores <- read.delim(scores_file, colClasses = c(group = "character"))
+variance <- read.delim(variance_file)
+contributions <- read.delim(contributions_file, colClasses = c(pattern = "character"))
+
+dimensions <- grep("^Dim", names(scores), value = TRUE)
+cat(nrow(scores), "samples,", length(dimensions), "dimensions kept\n")
+head(variance)
+```
+
+## The samples, on any two dimensions
+
+Change `x_axis` and `y_axis` to look at another plane: the dimensions kept are listed above.
+
+```{r}
+#| label: scatter
+x_axis <- "Dim1"
+y_axis <- "Dim2"
+
+percent_of <- function(dimension) {
+  variance$variance_percent[match(dimension, variance$dimension)]
+}
+
+plot <- ggplot(scores, aes(x = .data[[x_axis]], y = .data[[y_axis]],
+                           colour = group, text = accession_id)) +
+  geom_point(size = 2.5) +
+  labs(x = sprintf("%s (%.1f %%)", x_axis, percent_of(x_axis)),
+       y = sprintf("%s (%.1f %%)", y_axis, percent_of(y_axis)),
+       colour = "group") +
+  theme_bw()
+
+# tooltip: the sample name carried by `text`, and the two coordinates
+ggplotly(plot, tooltip = c("text", "x", "y"))
+```
+
+Every plane at once, which is what a single figure of the report cannot show. The diagonal is left
+empty on purpose: a density per group there would hide the points of a small group.
+
+```{r}
+#| label: pairs
+#| fig-width: 9
+#| fig-height: 9
+pairs(scores[, dimensions], col = factor(scores$group), pch = 16, cex = .8,
+      main = "the dimensions kept, two by two")
+legend("topright", legend = levels(factor(scores$group)),
+       col = seq_along(levels(factor(scores$group))), pch = 16, bty = "n", cex = .8)
+```
+
+## What each dimension holds
+
+The bars are the variance of each dimension, the line its cumulated share: where the line
+flattens, the dimensions that follow carry noise.
+
+```{r}
+#| label: variance
+variance$dimension <- factor(variance$dimension, levels = variance$dimension)
+
+plot <- ggplot(variance, aes(x = dimension, y = variance_percent,
+                             text = sprintf("%s: %.2f %% (cumulated %.2f %%)",
+                                            dimension, variance_percent, cumulated_percent))) +
+  geom_col(fill = "#4C72B0") +
+  geom_line(aes(y = cumulated_percent, group = 1), colour = "grey40") +
+  labs(x = NULL, y = "variance (%)") +
+  theme_bw() +
+  theme(axis.text.x = element_text(angle = 90, vjust = .5))
+
+ggplotly(plot, tooltip = "text")
+```
+
+## The kmers that build a dimension
+
+A loading is signed: two kmers of opposite sign pull the samples apart along the same axis. The
+`kmers_sharing_the_pattern` column is why loadings repeat — with `n` samples a kmer has at most
+`2^n` ways of being present, so the kmers fall into classes that share a pattern, and two kmers of
+a class weigh exactly the same.
+
+```{r}
+#| label: contributions
+dimension <- "Dim1"
+shown <- head(contributions[contributions$dimension == dimension, ], 20)
+shown[, c("rank", "sequence", "loading", "contribution_percent",
+          "pattern", "kmers_sharing_the_pattern")]
+```
+
+```{r}
+#| label: loadings
+plot <- ggplot(contributions[contributions$dimension == dimension, ],
+               aes(x = rank, y = loading, text = sequence)) +
+  geom_point(size = 1.5, colour = "#4C72B0") +
+  labs(title = paste("loadings of", dimension, "by rank"), x = "rank", y = "loading") +
+  theme_bw()
+
+ggplotly(plot, tooltip = c("text", "y"))
+```
+
+## Running the PCA again, on another segment or with more dimensions
+
+iKISS runs the PCA on **one** segment, the first of the permutation drawn with `RANDOM_SEED`, so
+that the PCA, PCADAPT and sNMF all describe the same kmers. The cell below calls the same script
+on a segment of your choosing and writes its three tsv into a directory of your own, leaving the
+ones of the run untouched. It is **not executed** when this page is rendered: set `eval: true`, or
+run the command in a terminal.
+
+The segments available are the files of `5.RANGES/<bed>/<segment>.txt`.
+
+```{r}
+#| label: recompute
+#| eval: false
+bed_name <- bedname          # the bed of the run, as a starting point
+segment_number <- segment    # the segment of the run
+axes <- k                    # PARAMS/PCA/K
+top_kmers <- top             # PARAMS/PCA/TOP_KMERS
+outdir <- file.path(work_dir, "pca_again")
+
+command <- c("-e", file.path(bed_dir, paste0(bed_name, ".bed")),
+             "-a", file.path(bed_dir, paste0(bed_name, ".fam")),
+             "-k", file.path(ranges_dir, bed_name, paste0(segment_number, ".txt")),
+             "-s", samples_file,
+             "-x", axes, "-n", top_kmers,
+             "--bedname", bed_name, "--segment", segment_number,
+             "-o", outdir)
+
+status <- system2("Rscript", c(file.path(scripts, "kmers_pca.R"), command))
+if (status != 0) stop("kmers_pca.R failed, see the messages above")
+cat("written in", outdir, "\n")
+```
+
+Read the result by pointing the first cell at that directory: `scores_file <-
+file.path(outdir, "kmers_pca_scores.tsv")`, and run the cells again.

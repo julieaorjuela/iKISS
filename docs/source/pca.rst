@@ -63,3 +63,22 @@ Results are in ``6.PCA``:
 
 The sequence of a contributing kmer is what a mapping, or a blast, starts from: the kmers of
 ``kmers_pca_contributions.tsv`` can be followed up by hand, outside the workflow.
+
+Looking at the PCA again, interactively
+---------------------------------------
+
+The figure of the report is a png of the first two dimensions.
+``REPORT/MANIPULATION/pca_manipulation.qmd`` draws the same analysis **interactively**, from the
+three tsv above: the
+name of the sample under the cursor, any two dimensions you choose, every plane at once, the
+variance with its cumulated share, and the loadings by rank. Its last cell runs ``kmers_pca.R``
+again -- another segment of ``5.RANGES``, or more dimensions -- and writes its own three tsv next
+to the page, leaving the ones of the run untouched.
+
+.. code-block:: bash
+
+   ikiss run -c <your config> --cores 4 render_manipulation   # renders every page
+   quarto preview REPORT/MANIPULATION/pca_manipulation.qmd    # or edit it as you type
+
+The interactive figures need nothing installed: the javascript is written next to the page and
+they work with no network. See :doc:`output`.

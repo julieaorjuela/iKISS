@@ -105,21 +105,38 @@ if "stats_contigs" in snakemake.input.keys():
         elif 'LFMM' in ele:
             stats_contigs_lfmm = ele
 
-def copy_plots(images, plots_dir, columns=2):
+def copy_plots(images, plots_dir, columns=2, lead=None, lead_width="55%"):
     """Copy plots next to the qmd files and return the markdown showing them side by side.
 
     Copying keeps everything quarto renders inside REPORT/QMD (it does not follow resources
     outside the project directory) and makes the report self-contained. The layout div puts
-    `columns` plots per row, which is also what keeps them small enough to read the page."""
+    `columns` plots per row, which is also what keeps them small enough to read the page.
+
+    `lead` is for a pair where one plot is the result and the other only supports it: the image
+    whose name holds that word is shown **alone and full width** and the others follow under it at
+    `lead_width`. Two plots of equal size side by side give the reading weight to both."""
     destination = Path(book_dir) / "plots" / plots_dir.name
     destination.mkdir(parents=True, exist_ok=True)
-    markdown = f"::: {{layout-ncol={columns}}}\n\n"
+
+    copied = []
     for image in images:
         # the plots of a segment can be in a sub directory (snmf) and share their name with the
         # ones of another segment: the copy keeps the directory in its name
         name = "_".join(image.relative_to(plots_dir).parts)
         shutil.copy(image, destination / name)
-        markdown += f"![{Path(name).stem}](plots/{plots_dir.name}/{name})\n\n"
+        copied.append(name)
+
+    def show(name, width=""):
+        return f"![{Path(name).stem}](plots/{plots_dir.name}/{name}){width}\n\n"
+
+    if lead and any(lead in name for name in copied):
+        first = [name for name in copied if lead in name]
+        rest = [name for name in copied if lead not in name]
+        markdown = "".join(show(name) for name in first)
+        return markdown + "".join(show(name, f"{{width={lead_width}}}") for name in rest)
+
+    markdown = f"::: {{layout-ncol={columns}}}\n\n"
+    markdown += "".join(show(name) for name in copied)
     return markdown + ":::\n\n"
 
 
@@ -132,7 +149,7 @@ def embed_plots(plots_dir, pattern="*.png", columns=2):
     return copy_plots(images, plots_dir, columns)
 
 
-def embed_plots_by_segment(plots_dir, method, level="###"):
+def embed_plots_by_segment(plots_dir, method, level="###", lead=None):
     """The plots of PCADAPT, LFMM and SNMF are named {bed}_{segment}_{METHOD}_*.png. One section
     per segment, so the page menu says which segment is being looked at."""
     plots_dir = Path(plots_dir)
@@ -148,7 +165,7 @@ def embed_plots_by_segment(plots_dir, method, level="###"):
     for segment, segment_images in segments.items():
         bed, _, number = segment.rpartition("_")
         markdown += f"{level} Segment {number} of {bed}\n\n"
-        markdown += copy_plots(segment_images, plots_dir)
+        markdown += copy_plots(segment_images, plots_dir, lead=lead)
     return markdown
 
 
@@ -759,28 +776,39 @@ if len(jaccard) > 1:
     nb['cells'].append(nbf.v4.new_code_cell(code_jaccard_plot))
 
 if "KMERS_MODULE" in snakemake.params.workflow_steps:
+    # the kmers of every plink file, counted here and not in a code cell: a table with one line
+    # per file says nothing a reader needs -- the files are cut at a fixed size, so only their
+    # number, that size and the total carry information
+    bim_sizes = []
+    for bim in sorted(Path(rep_table2bed).glob("*.bim")):
+        with open(bim) as handle:
+            bim_sizes.append(sum(1 for _ in handle))
+
+    if len(bim_sizes) > 1:
+        # they are all cut at PARAMS/KMERS_MODULE/B except the last one, which holds the remainder
+        full = max(bim_sizes)
+        last = bim_sizes[-1]
+        remainder = f", the last one holding {spaced(last)}" if last != full else ""
+        counted = f"""- **{len(bim_sizes)}** plink files, in `3.TABLE2BED`
+- **{spaced(full)}** kmers in each{remainder} (`PARAMS/KMERS_MODULE/B`)
+- **{spaced(sum(bim_sizes))}** kmers in all"""
+    elif bim_sizes:
+        # a study smaller than PARAMS/KMERS_MODULE/B fits in one file: "kmers in each" would
+        # describe a split that did not happen
+        counted = f"""- **1** plink file, in `3.TABLE2BED`: the whole table fits under
+  `PARAMS/KMERS_MODULE/B`
+- **{spaced(bim_sizes[0])}** kmers in all"""
+    else:
+        counted = "No plink file was found in `3.TABLE2BED`."
+
     texte_kmers_table = f"""\
 
 ## Kmers table
 
-The presence/absence table is split into several plink files. Here you can see how many kmers are
-in each of them.
-"""
-    code_kmers_table = f"""\
-from pathlib import Path
-import pandas as pd
+The presence/absence table is split into several plink files, which is what the methods then
+analyse one by one.
 
-bims = []
-nb_lines = []
-for bim in sorted(Path("{rep_table2bed}").glob("*.bim")):
-    with open(bim) as handle:
-        nb_lines.append(sum(1 for _ in handle))
-    bims.append(bim.name)
-df = pd.DataFrame(list(zip(bims, nb_lines)), columns=['bim_name', 'nb_kmers'])
-total_kmers = df['nb_kmers'].sum()
-
-print(f'The total number of kmers obtained is {{total_kmers:,}}')
-df.style.format(thousands=" ", precision=2)
+{counted}
 """
     texte_bam_stats = f"""        
 
@@ -815,8 +843,8 @@ annotation, computed with [bedtools](references.qmd#ref-bedtools).
         data.style.format(thousands=" ", precision=2)
         """
 
+    # the three figures are markdown now, there is no cell left to run for them
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_kmers_table))
-    nb['cells'].append(nbf.v4.new_code_cell(code_kmers_table))
 
     if "MAPPING_KMERS" in snakemake.params.workflow_steps and 'PCADAPT' not in snakemake.params.methods_steps and 'LFMM' not in snakemake.params.methods_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_bam_stats))
@@ -863,7 +891,9 @@ import matplotlib.pyplot as plt
 scores = pd.read_csv("{snakemake.input["pca_scores"]}", sep='\t', dtype={{"group": str}})
 variance = pd.read_csv("{snakemake.input["pca_variance"]}", sep='\t')
 
-figure, axes = plt.subplots(1, 2, figsize=(11, 4))
+# the scatter is the result and the variance only says how much of it the two axes hold, so the
+# figure is one column: the cloud as large as the page allows, the dimensions small underneath
+figure, axes = plt.subplots(2, 1, figsize=(10, 10), gridspec_kw={{"height_ratios": [3, 1]}})
 for group, part in scores.groupby("group", dropna=False):
     axes[0].scatter(part["Dim1"], part["Dim2"], s=40, label=f"group {{group}}")
 # the names are readable up to a few dozen samples, beyond that the cloud speaks for itself
@@ -871,10 +901,10 @@ if len(scores) <= 40:
     for row in scores.itertuples():
         axes[0].annotate(row.accession_id, (row.Dim1, row.Dim2), fontsize=6,
                          xytext=(3, 3), textcoords="offset points")
-axes[0].set_xlabel(f"Dim1 ({{variance['variance_percent'][0]:.1f}} %)", fontsize=9)
-axes[0].set_ylabel(f"Dim2 ({{variance['variance_percent'][1]:.1f}} %)", fontsize=9)
-axes[0].set_title("the samples on the first two dimensions", fontsize=10)
-axes[0].legend(fontsize=8)
+axes[0].set_xlabel(f"Dim1 ({{variance['variance_percent'][0]:.1f}} %)", fontsize=10)
+axes[0].set_ylabel(f"Dim2 ({{variance['variance_percent'][1]:.1f}} %)", fontsize=10)
+axes[0].set_title("the samples on the first two dimensions", fontsize=11)
+axes[0].legend(fontsize=9)
 
 shown = variance.head(10)
 axes[1].bar(shown["dimension"], shown["variance_percent"], color="#4C72B0")
@@ -905,6 +935,33 @@ is signed: two kmers of opposite sign pull the samples apart along the same axis
 The {snakemake.params.pca_top} most contributing kmers of every dimension are in
 `kmers_pca_contributions.tsv`, next to the scores and the variance. Their sequence is what a
 mapping, or a blast, starts from.
+"""
+
+    # a template filled with the paths of the run: the figures above are png, the page draws them
+    # again with plotly (hover a point to read the sample, zoom, hide a group) and ends with a
+    # cell that runs kmers_pca.R again on another segment
+    pca_parameters = f"""# the three tsv the run wrote, read as they are
+scores_file <- "{snakemake.input["pca_scores"]}"
+variance_file <- "{snakemake.input["pca_variance"]}"
+contributions_file <- "{snakemake.input["pca_contributions"]}"
+samples_file <- "{snakemake.params.samples_file}"
+# what the last cell needs to run the PCA again on a segment of your choosing. The bed and the
+# segment come from the contributions table, which kmers_pca.R stamped with them
+bedname <- "{contributions["bedname"].iloc[0]}"
+segment <- "{contributions["segment_nb"].iloc[0]}"
+k <- {snakemake.params.pca_k}
+top <- {snakemake.params.pca_top}
+bed_dir <- "{snakemake.params.bed_dir}"
+ranges_dir <- "{snakemake.params.ranges_dir}"
+scripts <- "{Path(snakemake.params.pca_template).parent.parent}"
+work_dir <- "{manipulation_dir}\""""
+    pca_template = fill_template(snakemake.params.pca_template, pca_parameters,
+                                 "pca_manipulation.qmd")
+
+    texte_pca_kmers += f"""
+[`pca_manipulation.qmd`]({pca_template}) draws the same PCA **interactively** — the sample under
+the cursor, any two dimensions, every plane at once — and its last cell runs the analysis again on
+another segment or with more dimensions.
 """
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_pca))
@@ -946,10 +1003,11 @@ work_dir <- "{manipulation_dir}\""""
     texte_plot_snmf = f"""\
 ## Plots of the drawn segments
 
-Cross-entropy of the SNMF runs and ancestry proportions of the samples, one section per kmer
-segment drawn by iKISS (`PARAMS/SNMF/NB_PLOTS`).
+Ancestry proportions of the samples, with the cross-entropy of the runs under it, one section per
+kmer segment drawn by iKISS (`PARAMS/SNMF/NB_PLOTS`). The barplot is the result, the cross-entropy
+is what says which $K$ to read it at.
 
-{embed_plots_by_segment(plots_snmf, "SNMF")}
+{embed_plots_by_segment(plots_snmf, "SNMF", lead="ancestry")}
 
 The plots are also in `{plots_snmf}`, next to the snmf projects.
 
