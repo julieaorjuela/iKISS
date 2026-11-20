@@ -23,7 +23,7 @@ genotype/climate association it has today once the climate has changed. It is co
 +===========================+=====================================================================================================================+
 |   CLIMATE_FILE            | Manifest of the climate scenarios (see below).                                                                      |
 +---------------------------+---------------------------------------------------------------------------------------------------------------------+
-|   K                       | Number of latent factors of ``genetic.offset``. It is independent of **PARAMS/LFMM/K**.                             |
+|   K                       | Number of latent factors of ``genetic.offset``. It is deliberately independent of **PARAMS/LFMM/K** (see below).    |
 +---------------------------+---------------------------------------------------------------------------------------------------------------------+
 |   PCA_VARIANCE            | Percentage of cumulated variance kept from the PCA of the reference climate; it gives the number of components.     |
 +---------------------------+---------------------------------------------------------------------------------------------------------------------+
@@ -64,6 +64,19 @@ How it is computed
 * the climatic space is the PCA of the **reference** climate (observed), keeping **PCA_VARIANCE** % of the variance,
 * the **past** and the **future** climates are projected into that space,
 * the offset is computed between the **reference** and the **future** climate; the **past** one is only used to compare the projections.
+
+.. note::
+
+    **What GENOME_OFFSET inherits from LFMM, and what it does not.** The *loci* are inherited: the
+    offset is computed on ``7.MERGED_LFMM/merged_LFMM_outliers.csv``, so only the kmers LFMM found
+    associated with the phenotype enter the model, which is why GENOME_OFFSET cannot run without
+    LFMM. The *latent factors* are not inherited: ``genetic.offset`` fits its own model with
+    **PARAMS/GENOME_OFFSET/K**. That separation is deliberate and is **not an inconsistency to
+    fix**. The two numbers do not measure the same thing: **PARAMS/LFMM/K** is the number of
+    confounders to correct for over a whole segment of tens of thousands of kmers, while
+    **PARAMS/GENOME_OFFSET/K** is the dimension of the gene/climate model fitted on the few
+    outliers that are left. The right value follows the set of loci, and the two sets are not the
+    same one.
 
 Results are written in ``18.GENOME_OFFSET``, one directory per model:
 
