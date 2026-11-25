@@ -122,9 +122,15 @@ PyPI is not part of what ``semantic-release`` publishes: send it with twine.
 .. code-block:: bash
 
    python3 -m pip install -U twine
-   ls dist/                       # ikiss-3.2.0.tar.gz, and no .dev in sight
-   python3 -m twine check dist/*
-   python3 -m twine upload dist/*
+   ls dist/                       # ikiss-3.3.0.tar.gz, and no .dev in sight
+   python3 -m twine check dist/ikiss-3.3.0*
+   python3 -m twine upload dist/ikiss-3.3.0*
+
+.. warning::
+
+    Name the version, do not write ``dist/*``. ``semantic-release`` does not empty ``dist/``, so
+    it still holds the files of the previous releases: ``twine upload dist/*`` then tries to
+    republish a version PyPI already has, which it refuses, and the whole upload fails.
 
 .. note::
 
@@ -142,6 +148,15 @@ PyPI is not part of what ``semantic-release`` publishes: send it with twine.
 
        rm -rf dist build *.egg-info
        SETUPTOOLS_SCM_PRETEND_VERSION=3.2.0 python3 -m build .
+
+.. note::
+
+    **The labels of** ``[project.urls]`` **are limited to 32 characters.** The core metadata says
+    so and PyPI enforces it at the upload, with a ``400 Bad Request`` naming the label; nothing
+    before that point complains, neither the build nor ``twine check``, so a label too long is
+    only discovered once the version is tagged and pushed
+    (``Documentation (ReadTheDocs mirror)``, 34 characters, on 3.3.0). Check a new label before
+    tagging.
 
 A development version uploaded by mistake cannot be replaced: the number is taken for good. Upload
 the real one, which is a different version, then **yank** the stray one on PyPI — reversible, and
