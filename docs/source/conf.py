@@ -148,6 +148,8 @@ html_theme_options = {
 # Add templates and static assets
 templates_path = ['_templates']
 html_static_path = ['_static']
+# the style of the version block that _templates/layout.html puts back in the sidebar
+html_css_files = ['custom.css']
 source_suffix = ['.rst', "md"]
 exclude_patterns = ['_build']
 master_doc = 'index'
