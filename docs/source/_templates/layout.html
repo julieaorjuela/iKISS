@@ -1,0 +1,13 @@
+{# sphinx_rtd_theme stopped showing the version in the sidebar: since 2.0 the old
+   `<div class="version">` is gone, and the selector that replaced it is wrapped in
+   `{%- if READTHEDOCS or DEBUG %}` and filled by a script that queries the ReadTheDocs addons
+   API. The documentation is published on GitLab Pages now, so that block never renders and no
+   page said which version it documents. The theme still ships the CSS for `.version`, so
+   putting the block back is all it takes. `release` and not `version`, to keep the `.devN` of a
+   build made outside a release tag visible. #}
+{% extends "!layout.html" %}
+
+{% block sidebartitle %}
+  {{ super() }}
+  <div class="version">{{ release }}</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+/* The version under the project name in the sidebar: sphinx_rtd_theme dropped both the block and
+   its CSS in 2.0, keeping only a selector that renders on ReadTheDocs. _templates/layout.html
+   puts the block back, and this is the style it needs -- without it the text falls on the blue
+   header in the default colour. The theme used to draw it at 30% white, which on that blue is
+   discreet to the point of being missed; 60% reads without shouting. */
+.wy-side-nav-search > div.version {
+    margin-top: 0;
+    color: hsla(0, 0%, 100%, 0.6);
+}
