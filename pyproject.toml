@@ -36,6 +36,8 @@ dependencies = ["pandas",
                 "pysam",
                 "numpy",
                 "snakecdysis==2.0.1",
+                # main.py defines a click command of its own (see create_config_is_broken)
+                "click",
                 "setuptools>=68.2.0",
                 "snakemake",
                 "nbformat",
