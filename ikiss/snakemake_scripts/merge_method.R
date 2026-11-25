@@ -71,7 +71,13 @@ adjust <- function(p, correction) {
 if (args$method == "PCADAPT") {
   tested <- "pvalue"
 } else {
+  # every other column of the LFMM table is a phenotype whose pvalues are to be corrected, except
+  # the two diagnostic blocks lfmm.R writes next to them: the uncalibrated pvalues and the effect
+  # sizes. Correcting those would select kmers on a statistic that is not a calibrated pvalue (an
+  # effect size is not even in [0, 1]), so the prefixes are skipped here.
   tested <- setdiff(names(pvalues), c("sequence", "bedname", "segment_nb"))
+  tested <- grep("^(raw_pvalue_|effect_size_)", tested, value = TRUE, invert = TRUE)
+  if (length(tested) == 0) stop("no phenotype column found in the LFMM pvalues files")
 }
 is_outlier <- rep(FALSE, nrow(pvalues))
 for (col in tested) {
@@ -81,6 +87,23 @@ for (col in tested) {
 }
 outliers <- pvalues[is_outlier]
 cat(nrow(outliers), "outlier kmers (", args$correction, "<", args$alpha, ")\n")
+
+#### GENOMIC INFLATION FACTOR ####
+# lfmm.R writes one _gif.tsv next to each _pvalues.csv (one line per phenotype, a scalar per
+# segment). They are gathered here, next to the merged pvalues, so the calibration of every
+# segment is readable in one file: a lambda near 1 means the K latent factors absorbed the
+# structure, well above 1 that K is too small. Written beside --out-pvalues rather than through an
+# option of its own, as pcadapt.R does with its scores.
+gif_files <- sort(list.files(args[["input-dir"]], pattern = "_gif\\.tsv$", full.names = TRUE))
+if (length(gif_files) > 0) {
+  gif <- rbindlist(lapply(gif_files, fread, sep = "\t"), use.names = TRUE)
+  out_gif <- file.path(dirname(args[["out-pvalues"]]), paste0("merged_", args$method, "_gif.tsv"))
+  fwrite(gif, out_gif, sep = "\t", quote = FALSE)
+  cat("genomic inflation factor over", length(gif_files), "segments, median by phenotype:\n")
+  print(gif[, .(median_gif = median(gif, na.rm = TRUE),
+                min_gif = min(gif, na.rm = TRUE),
+                max_gif = max(gif, na.rm = TRUE)), by = phenotype])
+}
 
 #### WRITE ####
 fwrite(pvalues, args[["out-pvalues"]], sep = "\t", quote = FALSE)

@@ -66,6 +66,7 @@ This is a overwiew of iKISS output directory:
       6.LFMM
       ├── output_file.0_10_LFMM_outliers.csv
       ├── output_file.0_10_LFMM_pvalues.csv
+      ├── output_file.0_10_LFMM_gif.tsv
       ├── output_file.0_10_LFMM.rplot.pdf
       ...
       6.LFMM_PHENO
@@ -97,7 +98,8 @@ This is a overwiew of iKISS output directory:
       ...
       7.MERGED_LFMM
       ├── merged_LFMM_outliers.csv
-      └── merged_LFMM_pvalues.csv
+      ├── merged_LFMM_pvalues.csv
+      └── merged_LFMM_gif.tsv
       7.MERGED_PCADAPT
       ├── merged_PCADAPT_outliers.csv
       └── merged_PCADAPT_pvalues.csv

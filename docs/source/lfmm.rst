@@ -42,6 +42,34 @@ LFMM is used by iKISS for testing correlations between kmers and environmental d
 
 .. note::
 
+    **What the columns of the pvalues files hold.** ``lfmm_test`` computes more than the
+    pvalues, and the three statistics below used to be discarded.
+
+    * one column **named after each phenotype**: its **calibrated** pvalue, the one
+      ``merge_method`` corrects to select the outliers;
+    * ``raw_pvalue_<phenotype>``: the same test **before** the calibration, so that its effect can
+      be seen (a QQ plot before and after);
+    * ``effect_size_<phenotype>``: the direction and the amplitude of the association, which no
+      pvalue carries. They travel into ``merged_LFMM_outliers.csv``, so an outlier now says which
+      way it goes;
+    * ``<bed>_<segment>_LFMM_gif.tsv``, gathered by ``merge_method`` into
+      ``merged_LFMM_gif.tsv``: the **genomic inflation factor** (lambda) of each phenotype and of
+      each segment. It is the number ``calibrate = "gif"`` divides the scores by, and it is the
+      diagnostic of **K**: near 1 the latent factors absorbed the structure, far above 1 they did
+      not and **K** is too small. The merge prints its median, minimum and maximum per phenotype
+      in the log of ``merge_method``.
+
+    Only the columns named after a phenotype are corrected. The two prefixes are skipped, an
+    effect size not even being in [0, 1].
+
+.. warning::
+
+    Lambda needs enough samples to mean anything. On DATATEST (7 samples, **K** = 2) it comes out
+    around 7e9, because the scores are computed on almost no residual degrees of freedom. Read it
+    on a real cohort, not on the test dataset.
+
+.. note::
+
     If **SEX_DETECTION** is activated, the sex column of the phenotype file is kept out of the
     phenotype PCA and added back next to the components, so LFMM tests it as it is.
 

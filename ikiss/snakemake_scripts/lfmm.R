@@ -71,7 +71,12 @@ option_list <- list(
   make_option(c("--plot"),
               type = "character",
               default = "FALSE",
-              help = "Generate LFMM diagnostic plots if TRUE")
+              help = "Generate LFMM diagnostic plots if TRUE"),
+
+  make_option(c("--gif"),
+              type = "character",
+              default = NULL,
+              help = "Path of the genomic inflation factor file (tsv, one line per phenotype). Default: the pvalues path with _pvalues.csv replaced by _gif.tsv")
 )
 
 ##### PARSE COMMAND LINE ARGUMENTS #####
@@ -92,6 +97,7 @@ bedname <- myArgs$bedname
 segment_nb <- myArgs$segment
 alpha <- myArgs$alpha
 plot <- as.logical(myArgs$plot)
+gif_out <- myArgs$gif
 
 # Validate required parameters
 if (is.null(bed)) stop("BED file must be provided. Use '--help' for usage information.")
@@ -138,22 +144,28 @@ mod.lfmm <- lfmm_ridge(Y = genotype, X = phenotype[,2:ncol(phenotype)], K = nb_k
 # Perform association tests
 asso.lffm <- lfmm_test(Y = genotype, X = phenotype[,2:ncol(phenotype)], lfmm = mod.lfmm, calibrate = "gif")
 
-# Extract results
-pvalues <- asso.lffm$calibrated.pvalue
+# Extract results. lfmm_test returns one kmers x phenotypes matrix per statistic, and a named
+# vector of genomic inflation factors. Three of them used to be dropped on the floor:
+#   pvalue   the uncalibrated pvalues, without which the effect of the calibration cannot be shown
+#   B        the effect sizes, so the direction and the amplitude of the association
+#   gif      the genomic inflation factor (lambda) of each phenotype, which is what
+#            `calibrate = "gif"` divides the scores by: near 1 the K latent factors absorbed the
+#            structure, well above 1 they did not and K is too small
+# FIX : when X has a single column, `phenotype[, 2:ncol(phenotype)]` drops to a vector and the
+# matrices come back without colnames, hence the recovery below, now shared by the three.
+pheno_names <- colnames(phenotype)[2:ncol(phenotype)]
+named_matrix <- function(m) {
+  if (is.null(dim(m))) m <- matrix(m, ncol = 1)
+  if (is.null(colnames(m))) colnames(m) <- pheno_names
+  rownames(m) <- colnames(genotype)
+  m
+}
+pvalues <- named_matrix(asso.lffm$calibrated.pvalue)
+raw_pvalues <- named_matrix(asso.lffm$pvalue)
+effect_sizes <- named_matrix(asso.lffm$B)
 scores <- asso.lffm$score
-
-# ── FIX : garantir que pvalues est toujours une matrice nommée ──────────────
-# Quand X n'a qu'une seule colonne, lfmm_test retourne un vecteur ou une
-# matrice sans colnames → on force la conversion en matrice nommée.
-if (is.null(dim(pvalues))) {
-  # cas vecteur : on le transforme en matrice colonne
-  pvalues <- matrix(pvalues, ncol = 1)
-}
-if (is.null(colnames(pvalues))) {
-  # récupère le(s) nom(s) de colonne(s) du phénotype (hors 1ère colonne id)
-  colnames(pvalues) <- colnames(phenotype)[2:ncol(phenotype)]
-}
-rownames(pvalues) <- colnames(genotype)
+gif <- asso.lffm$gif
+if (is.null(names(gif))) names(gif) <- pheno_names
 
 
 ####### ALL P-VALUES ####
@@ -162,6 +174,19 @@ df_all <- data.frame(
   pvalues  # Ajoute toutes les colonnes de pvalues (group, Dim1, Dim2, etc.)
 )
 colnames(df_all)[1] <- "sequence"
+
+# the calibrated pvalues keep the bare phenotype name, because merge_method.R reads every column
+# that is not sequence/bedname/segment_nb as a phenotype to correct. The two blocks added next to
+# them are prefixed, and merge_method.R skips those prefixes: a column corrected by mistake would
+# produce outliers that mean nothing. `pheno_cols` is read back from the data.frame rather than
+# from the matrix, because data.frame() rewrites a name that is not syntactic and the prefixed
+# columns have to carry the same spelling.
+pheno_cols <- colnames(df_all)[-1]
+df_raw <- as.data.frame(raw_pvalues)
+colnames(df_raw) <- paste0("raw_pvalue_", pheno_cols)
+df_effect <- as.data.frame(effect_sizes)
+colnames(df_effect) <- paste0("effect_size_", pheno_cols)
+df_all <- cbind(df_all, df_raw, df_effect)
 
 # Supprimer les noms de lignes pour éviter la colonne d'index numérique
 rownames(df_all) <- NULL
@@ -174,6 +199,23 @@ names(df_all) <- gsub("filename_vector", "bedname", names(df_all))
 names(df_all) <- gsub("segment_vector", "segment_nb", names(df_all))
 write.table(df_all,
             file= out,
+            quote = FALSE,
+            col.names = TRUE,
+            row.names = FALSE,
+            sep = "\t"
+            )
+
+#### GENOMIC INFLATION FACTOR ####
+# one scalar per phenotype and per segment, so it has no place in the per-kmer table: written on
+# every line it would be a constant column over a hundred thousand kmers.
+if (is.null(gif_out)) {
+  gif_out <- if (grepl("_pvalues\\.csv$", out)) sub("_pvalues\\.csv$", "_gif.tsv", out) else paste0(out, "_gif.tsv")
+}
+write.table(data.frame(bedname = bedname,
+                       segment_nb = segment_nb,
+                       phenotype = names(gif),
+                       gif = as.numeric(gif)),
+            file = gif_out,
             quote = FALSE,
             col.names = TRUE,
             row.names = FALSE,
