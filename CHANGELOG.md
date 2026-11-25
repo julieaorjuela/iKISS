@@ -2,6 +2,74 @@
 
 <!-- version list -->
 
+## v3.3.0 (2026-11-25)
+
+### Bug Fixes
+
+- **cli**: Replace create_config, broken in snakecdysis 2.0.1
+  ([`13ed015`](https://forge.ird.fr/diade/iKISS/-/commit/13ed0152ac61a99bfc8995649d4c174a45e25fbf))
+
+- **docs**: Add the files the sidebar version block needs
+  ([`b7a85b7`](https://forge.ird.fr/diade/iKISS/-/commit/b7a85b7ec4421a6f838b7b546fdf80edbf7336ff))
+
+- **docs**: Name the Read the Docs configuration .readthedocs.yaml
+  ([`ac91846`](https://forge.ird.fr/diade/iKISS/-/commit/ac91846f688f640f6069a25ec55fe52d9c687215))
+
+- **docs**: Show the version in the sidebar again
+  ([`c6a27cc`](https://forge.ird.fr/diade/iKISS/-/commit/c6a27cc7bc7af22f9be6957f6433c3ed1f6065ba))
+
+- **docs**: The version of the documentation, and the branch of its edit links
+  ([`6b3d428`](https://forge.ird.fr/diade/iKISS/-/commit/6b3d4281e39f405748c60d8398db7c043e06703c))
+
+- **profile**: Leave slurm_account empty and cores commented out
+  ([`4f06988`](https://forge.ird.fr/diade/iKISS/-/commit/4f06988a5e2b87b644aa5053d66b03369b2a2ef2))
+
+- **release**: Build with the version semantic-release just computed
+  ([`0c8f51c`](https://forge.ird.fr/diade/iKISS/-/commit/0c8f51c38d5a74e5193fc9ba2d64dae8e662dfba))
+
+- **snakefile**: An unset path is an empty list, and slurm_account must be commented out
+  ([`1ee7875`](https://forge.ird.fr/diade/iKISS/-/commit/1ee78759881eb9f9ec27e4444f9a68f9b5958373))
+
+- **snakefile**: Create the output directory of kmers_table_to_bed before entering it
+  ([`65b4135`](https://forge.ird.fr/diade/iKISS/-/commit/65b4135a05f9d00d52c1f44d2f7b71bc23745ae5))
+
+- **snmf**: Draw the ancestry barplot at BEST_K, which was hardcoded to 4
+  ([`0bb0593`](https://forge.ird.fr/diade/iKISS/-/commit/0bb05937580b8f19c6521f9b1176aa1a902b303d))
+
+### Chores
+
+- **release**: Update dateModified for 3.3.0
+  ([`14befe7`](https://forge.ird.fr/diade/iKISS/-/commit/14befe79e4d486b9c54e901b81a2f8af41f7fefa))
+
+### Continuous Integration
+
+- **docs**: Publish the documentation on GitLab Pages
+  ([`0c3aa0e`](https://forge.ird.fr/diade/iKISS/-/commit/0c3aa0e99e67e01d933c61d02db16d358c8e8bae))
+
+### Documentation
+
+- Publish on GitLab Pages at each release, and name both sources
+  ([`c434dd0`](https://forge.ird.fr/diade/iKISS/-/commit/c434dd0e73c015b6fa5fc57c3f99ef612116ee9b))
+
+- **genome_offset**: What GENOME_OFFSET inherits from LFMM and what it does not on docs
+  ([`75c165e`](https://forge.ird.fr/diade/iKISS/-/commit/75c165e051f62c35dea44cea0333d3e29fde2ff4))
+
+- **release**: Rebuild before uploading, semantic-release leaves a dev version
+  ([`eb9560e`](https://forge.ird.fr/diade/iKISS/-/commit/eb9560e90a3f711392a880868592420dfca3e7c5))
+
+### Features
+
+- **kmers**: Accept any group label in SAMPLES_FILE, and declare the .names of the table
+  ([`3086eaa`](https://forge.ird.fr/diade/iKISS/-/commit/3086eaa15deb10e8e2cdf9c3745d9acba9a92768))
+
+- **lfmm**: Write the genomic inflation factor, the raw pvalues and the effect sizes
+  ([`d36d81a`](https://forge.ird.fr/diade/iKISS/-/commit/d36d81a9ebfe7012dcfae2a7eb2102794c877b98))
+
+- **report**: A redirect instead of a symlink, lighter kmers table, and interactive PCA and sNMF
+  pages
+  ([`cc88ca4`](https://forge.ird.fr/diade/iKISS/-/commit/cc88ca4bc44b4f148c48d8f525ab95aeba96d0ed))
+
+
 ## v3.2.0 (2026-10-08)
 
 ### Documentation
