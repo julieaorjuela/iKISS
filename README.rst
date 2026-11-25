@@ -15,7 +15,10 @@ IKISS also proposes study the populations structure using kmers and the `SNMF pa
 Documentation
 ==============
 
-Online documentation is on `ReadTheDocs <https://ikiss.readthedocs.io/en/latest/index.html>`_.
+Online documentation is on `GitLab Pages <https://diade.pages.ird.fr/iKISS/>`_, published at
+every release. A `ReadTheDocs <https://ikiss.readthedocs.io/en/latest/>`_ copy also exists, but it
+is not being rebuilt at the moment and is behind: forge.ird.fr is unreachable from the ReadTheDocs
+builders, so read the GitLab Pages one.
 
 .. image:: docs/source/_static/ikiss_overview.png
 

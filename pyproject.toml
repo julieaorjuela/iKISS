@@ -72,7 +72,10 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://forge.ird.fr/diade/iKISS.git"
-Documentation = "https://ikiss.readthedocs.io/en/latest/"
+Documentation = "https://diade.pages.ird.fr/iKISS/"
+# kept as a second source; it is behind while forge.ird.fr is unreachable from the
+# ReadTheDocs builders, and it becomes current again on its own when that is fixed
+"Documentation (ReadTheDocs mirror)" = "https://ikiss.readthedocs.io/en/latest/"
 repository = "https://forge.ird.fr/diade/iKISS.git"
 Downloads = "https://forge.ird.fr/diade/iKISS/-/releases/"
 "Bug Tracker" = "https://forge.ird.fr/diade/iKISS/-/issues"

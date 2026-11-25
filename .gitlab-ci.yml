@@ -69,7 +69,7 @@ ikiss:test:
     - if: $CI_PIPELINE_SOURCE == "web"  # Add this rule for manual triggers
     - if: $CI_MERGE_REQUEST_ID # run test if is a merge_request
 
-# @Description the documentation published on GitLab Pages at every push on the default branch.
+# @Description the documentation published on GitLab Pages at every release tag.
 # `needs: []` starts it at once instead of waiting for the install and test stages, so a run of
 # the data test can never hold the documentation back; `before_script: []` drops the global one,
 # which installs iKISS, its container and its profile — none of which a sphinx build needs;
@@ -83,7 +83,11 @@ pages:
   variables:
     GIT_DEPTH: 0
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    # on a release tag, so the published documentation is the one of the last release and its
+    # title carries the number of that release. A run on every push to master would publish a
+    # development version over it, which is what we do not want; `web` is there to publish by
+    # hand, from the pipeline page, when the documentation is fixed between two releases
+    - if: $CI_COMMIT_TAG =~ /^[0-9.]+$/
     - if: $CI_PIPELINE_SOURCE == "web"
   script:
     - python3 -m pip install -U pip
