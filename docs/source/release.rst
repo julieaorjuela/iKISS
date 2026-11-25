@@ -180,16 +180,48 @@ the version of the release and not a development version:
 After the release
 -----------------
 
-#. Install the released package in an empty virtual environment and run the data test with it:
+#. Install the released package in an empty virtual environment and check the commands that the
+   data test of the previous step could not exercise, ``install`` and ``test_install``:
+
+   .. warning::
+
+      **This check is not read-only.** ``ikiss install`` writes the profile to
+      ``~/.config/<tool>-snake8/``, which does not depend on the virtual environment: it
+      **overwrites** your own ``tools_path.yaml`` and ``config.yaml``, and it appends a line
+      sourcing ``ikiss-complete.sh`` to ``~/.bashrc``, pointing inside the throwaway
+      environment. Move the directory aside first and put it back afterwards, and remove that
+      line from ``~/.bashrc``.
 
    .. code-block:: bash
+
+      mv ~/.config/ikiss-snake8 ~/.config/ikiss-snake8.bak
 
       python3 -m venv /tmp/check-ikiss && source /tmp/check-ikiss/bin/activate
       pip install ikiss==2.2.0
       ikiss --version
-      ikiss install --mode local --env apptainer
-      ikiss test_install -d TEST
-      ikiss run -c TEST/data_test_config.yaml --cores 8
+      ikiss install --mode local --env apptainer   # downloads the 1.9 GB image
+      ikiss edit_profile                           # mandatory, see below
+      ikiss create_config -c /tmp/check-ikiss/cfg.yaml
+      ikiss test_install -d /tmp/check-ikiss/TEST
+      ikiss run -c /tmp/check-ikiss/TEST/data_test_config.yaml --dry-run
+
+      deactivate
+      rm -rf ~/.config/ikiss-snake8 && mv ~/.config/ikiss-snake8.bak ~/.config/ikiss-snake8
+
+   .. note::
+
+      ``ikiss edit_profile`` is not optional and the order matters. Only ``install`` is
+      registered before the install, and only ``edit_profile`` after it: ``run``,
+      ``test_install``, ``create_config``, ``edit_tools`` and ``show_tools`` appear once
+      ``~/.config/<tool>-snake8/config.yaml`` exists, which ``edit_profile`` creates from the
+      ``default_profile/config.yaml`` the install wrote. A ``No such command 'run'`` right after
+      an install is that step missing, not a broken install. In a script, give it an editor that
+      returns at once (``EDITOR=/bin/true``).
+
+   The full ``ikiss run`` is worth it only when the data test of the previous step did not run on
+   the very same commit; otherwise ``--dry-run`` is enough here, since it is the resolution of the
+   DAG and the validation of the configuration that the released package has to prove, not the
+   workflow again.
 
 #. Complete the release notes on
    `forge.ird.fr <https://forge.ird.fr/diade/iKISS/-/releases>`_: the generated changelog lists the
