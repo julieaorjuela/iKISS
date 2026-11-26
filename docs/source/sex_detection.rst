@@ -48,6 +48,19 @@ the kmers of the sex are the ones LFMM finds significant for that column, with t
     ``accession_id`` and that column, and **PARAMS/LFMM/PHENOTYPE_PCA_ANALYSIS** must be ``false``
     since there is nothing left to reduce once the sex is kept out of the PCA.
 
+.. note::
+
+    **The column does not have to be filled for every sample.** ``PHENOTYPE_FILE`` may cover more
+    samples than the run — ``SAMPLES_FILE`` is the authority on what is analysed — and a sample of
+    ``SAMPLES_FILE`` whose sex is not declared, an empty cell or any value that is neither *MALE*
+    nor *FEMALE*, is left out of **the sex detection alone**: its kmers stay in the rest of the
+    analysis, as a sample without climate is left out of the genome offset alone. iKISS prints a
+    warning naming those samples before the run starts.
+
+    It does **refuse to start** when one of the two sexes ends up empty among the analysed samples,
+    since the detection compares the two. That is checked before the first job, not after the kmers
+    have been counted.
+
 iKISS reads the presence/absence pattern of those kmers in the kmers table and gives each of them
 a class:
 

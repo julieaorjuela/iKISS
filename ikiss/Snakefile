@@ -2107,6 +2107,8 @@ rule sex_kmers:
         dir = f"{output_dir}17.SEX_DETECTION/",
         # filter_kmers wants the table without its .table extension
         table = f"{output_dir}2.KMERS_TABLE/kmers_table",
+        # the authority on the samples of the run: the phenotype file may cover more of them
+        samples_file = samples_file,
         column = config['PARAMS']['SEX_DETECTION']['COLUMN'],
         male = config['PARAMS']['SEX_DETECTION']['MALE'],
         female = config['PARAMS']['SEX_DETECTION']['FEMALE'],
@@ -2134,6 +2136,7 @@ rule sex_kmers:
             phenotype : {input.phenotype}
         params:
             column : {params.column} ({params.male} = male, {params.female} = female)
+            samples : {params.samples_file}
         output:
             sex_kmers : {output.sex_kmers}
         log:
@@ -2155,7 +2158,7 @@ rule sex_kmers:
             # no kmer associated with the sex: filter_kmers stops on an empty list
             : > {output.filtered_table}
         fi
-        python3 {ikiss_obj.snakemake_scripts}/sex_kmers.py --table {output.filtered_table} --phenotype {input.phenotype} --column {params.column} --male {params.male} --female {params.female} --min-freq {params.min_freq} --max-freq {params.max_freq} --output {output.sex_kmers} --output-male-fasta {output.male_fasta} --output-female-fasta {output.female_fasta}
+        python3 {ikiss_obj.snakemake_scripts}/sex_kmers.py --table {output.filtered_table} --phenotype {input.phenotype} -s {params.samples_file} --column {params.column} --male {params.male} --female {params.female} --min-freq {params.min_freq} --max-freq {params.max_freq} --output {output.sex_kmers} --output-male-fasta {output.male_fasta} --output-female-fasta {output.female_fasta}
         ) 1>{log.output} 2>{log.error}
         """
 

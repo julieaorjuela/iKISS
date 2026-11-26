@@ -118,7 +118,9 @@ PARAMS:
         OPTIONS : ""
 
     SEX_DETECTION:
-        # column of PHENOTYPE_FILE holding the sex of the samples (DATATEST: the group column)
+        # column of PHENOTYPE_FILE holding the sex of the samples (DATATEST: the group column).
+        # It does not have to be filled for every sample: a sample whose sex is not declared is left
+        # out of the sex detection alone and keeps its kmers in the rest of the analysis
         COLUMN : 'group'
         # the two values of that column. LFMM tests it as a phenotype, so they must be numbers
         MALE : 1
