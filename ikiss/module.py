@@ -186,7 +186,7 @@ class IKISS(SnakEcdysis):
             if '_R1' in elem :
                 fastq_name = Path(elem).stem.split('_R1')[0]
                 self.fastq_names_list.append(fastq_name)
-            if '_1' in elem or '_1' in elem:
+            if '_1' in elem :
                 fastq_name = Path(elem).stem.split('_1')[0]
                 self.fastq_names_list.append(fastq_name)
 
@@ -320,17 +320,58 @@ class IKISS(SnakEcdysis):
                     raise TypeError(
                         f"CONFIG FILE CHECKING ERROR :  PARAMS/SEX_DETECTION/{level3} must be a frequency between 0 and 1 !! \n")
 
-            # the column and its values are checked here, the rules only see sample names
+            # The column and its values are checked here, the rules only see sample names. Read
+            # sample by sample and not as a set of the whole column: PHENOTYPE_FILE may cover more
+            # samples than the run, SAMPLES_FILE being the authority, so a surplus line with an
+            # empty sex used to fail a run that is otherwise valid -- this check asked the column to
+            # hold exactly {MALE, FEMALE} over every line of the file.
+            # A sample of SAMPLES_FILE whose sex is not declared is left out of the sex detection
+            # alone and keeps its kmers in the rest of the analysis, as a sample without climate is
+            # left out of the genome offset alone (get_climate_models above). That is a deliberate
+            # exception to the rule that a hole in PHENOTYPE_FILE stops the run: the sex detection
+            # is one optional module, and not knowing the sex of a sample is no reason to drop it
+            # from the kmers.
+            # rstrip('\n') and not strip(): strip() eats the empty fields at the end of a line, so an
+            # empty cell in the last column of the file made [column_index] raise a bare IndexError,
+            # naming neither the file, the line nor the column. And not a bare rstrip() either,
+            # which eats the final tab itself and brings that straight back.
+            # A carriage return is not a worry here and '\r\n' has no business in that rstrip: the
+            # file is opened in text mode, so Python translates the CRLF of a file written on
+            # Windows into '\n' before this code sees a line (checked, no '\r' survives readlines).
+            # The fields are stripped one by one for a stray space, which universal newlines do not
+            # touch.
             with open(self.get_config_value(level1='PARAMS', level2='LFMM', level3="PHENOTYPE_FILE"), "r") as phenotype_open:
-                header = phenotype_open.readline().strip().split('\t')
+                header = [name.strip() for name in phenotype_open.readline().rstrip('\n').split('\t')]
                 if self.sex_column not in header:
                     raise ValueError(
                         f"CONFIG FILE CHECKING ERROR : PARAMS/SEX_DETECTION/COLUMN '{self.sex_column}' is not a column of PHENOTYPE_FILE, found: {header} !!\n")
                 column_index = header.index(self.sex_column)
-                values = {line.strip().split('\t')[column_index] for line in phenotype_open if line.strip()}
-            if values != {male, female}:
+                sex_of_sample = {}
+                for line in phenotype_open:
+                    if not line.strip():
+                        continue
+                    fields = line.rstrip('\n').split('\t')
+                    # the accession is the first column of PHENOTYPE_FILE, as
+                    # get_dico_phenotype_and_pop reads it
+                    sex = fields[column_index].strip() if column_index < len(fields) else ''
+                    sex_of_sample[fields[0].strip()] = sex
+            males = sorted(sample for sample in self.samples if sex_of_sample.get(sample, '') == male)
+            females = sorted(sample for sample in self.samples if sex_of_sample.get(sample, '') == female)
+            undeclared = sorted(set(self.samples) - set(males) - set(females))
+            if undeclared:
+                # named and not only counted, unlike the surplus phenotype lines sex_kmers.py
+                # reports: these are samples of the run, so their number is bounded by the study,
+                # and each one is something the user may want to act on
+                print(f"WARNING : {len(undeclared)} samples of SAMPLES_FILE have no sex in the column "
+                      f"'{self.sex_column}' of PHENOTYPE_FILE (MALE is '{male}', FEMALE is '{female}') and "
+                      f"will be left out of the sex detection, their kmers staying in the rest of the "
+                      f"analysis: {undeclared}")
+            if not males or not females:
                 raise ValueError(
-                    f"CONFIG FILE CHECKING ERROR : the column '{self.sex_column}' of PHENOTYPE_FILE holds {sorted(values)} but MALE is '{male}' and FEMALE is '{female}' !!\n")
+                    f"CONFIG FILE CHECKING ERROR : the column '{self.sex_column}' of PHENOTYPE_FILE gives "
+                    f"{len(males)} males ('{male}') and {len(females)} females ('{female}') among the "
+                    f"{len(self.samples)} samples of SAMPLES_FILE: the sex detection compares the two sexes "
+                    f"and needs both !!\n")
 
         # the PCA of the phenotype needs variables to reduce: accession_id is not one, and with
         # SEX_DETECTION the sex column is kept out of it, so a file of accession_id + sex leaves
