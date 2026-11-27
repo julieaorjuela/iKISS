@@ -92,8 +92,12 @@ the last tag, deduces the number of the version, writes it in ``codemeta.json``,
 
    git checkout master
    semantic-release --noop version        # says what it would do, changes nothing
-   semantic-release version               # stamps, commits, tags, pushes and builds dist/
-   semantic-release publish               # attaches dist/ to the release of the forge
+   semantic-release version               # stamps, commits, tags, pushes, creates the release, builds dist/
+
+``GITLAB_TOKEN`` must be exported in the same shell: without it ``version`` still tags and pushes
+but creates no release on the forge (3.4.0). Create it afterwards with
+``semantic-release changelog --post-to-release-tag <version>``. ``semantic-release publish`` does
+nothing on GitLab (``upload_dists is not supported by Gitlab``): ``dist/`` goes to PyPI only.
 
 The number comes from the messages of the commits, which are read as
 `conventional commits <https://www.conventionalcommits.org>`_:
