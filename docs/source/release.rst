@@ -29,6 +29,23 @@ Before the tag
    Open ``TEST/ikiss_OUTPUT/REPORT/ikiss_report.html`` and check the pages of the
    modules you changed.
 
+#. The two refusals left on the phenotype stop the run before the first job. The CI does not
+   check them, so run them with ``--dry-run`` on a doctored copy of the phenotype file:
+
+   .. code-block:: bash
+
+      P=TEST/DATATEST/pheno.txt
+      # every variable emptied: LFMM has no sample left
+      awk -F'\t' 'BEGIN{OFS="\t"} NR>1{for(i=3;i<=NF;i++)$i=""}1' $P > /tmp/lfmm0.txt
+      # the sex of every male emptied: the sex detection has no male left
+      awk -F'\t' 'BEGIN{OFS="\t"} NR>1 && $2=="1"{$2=""}1' $P > /tmp/sex0.txt
+      for case in lfmm0 sex0; do
+          sed "s#$PWD/$P#/tmp/$case.txt#" TEST/data_test_config.yaml > /tmp/$case.yaml
+          ikiss run -c /tmp/$case.yaml --dry-run 2>&1 | grep "CHECKING ERROR"
+      done
+
+   The first must print ``LFMM has nothing left to analyse``, the second ``needs both``.
+
 #. If the container recipe changed, rebuild the image and **upload it before tagging**:
 
    .. code-block:: bash
