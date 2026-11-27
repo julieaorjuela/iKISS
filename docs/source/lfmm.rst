@@ -107,7 +107,28 @@ LFMM is used by iKISS for testing correlations between kmers and environmental d
     quantiles of the uniform distribution. Before 3.0.0 the columns were flattened together and
     the p-values were not sorted, which made the QQ plot of the report unreadable.
 
-Here, a example of a phenotype file with climate variables
+.. note::
+
+    **What the phenotype file may hold.** ``SAMPLES_FILE`` is the list of the samples the run
+    analyses, and it must match the FASTQ names exactly. ``PHENOTYPE_FILE`` is tab separated, its
+    first column is ``accession_id``, and:
+
+    * it **may cover more samples than the run**: a master file can serve several runs. Its lines
+      outside ``SAMPLES_FILE`` are counted and never read, and the PCA of the phenotype is fitted
+      on the samples of the run only;
+    * every other column holds **numbers, with a dot as the decimal mark**. A text value or a
+      decimal comma on a sample of the run stops iKISS before the first job, naming the sample and
+      the column;
+    * a **hole** is an empty cell or ``NA``, nothing else. A sample of the run with a hole in any
+      column, or absent from the file, is **left out of LFMM** (and so of the sex detection), and
+      keeps its kmers in the rest of the analysis. iKISS names it when it starts: the kmers are
+      counted on all the samples, LFMM on fewer. iKISS refuses to start when no sample is left.
+
+    What each module really ran on is written to ``samples_summary.yaml``, at the root of the
+    output directory, and said on the pages of the report.
+
+Here, a example of a phenotype file with climate variables. ``Clone8`` has no climate data: it is
+left out of LFMM, and the run says so.
 
 .. code-block:: bash
 
