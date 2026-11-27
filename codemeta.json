@@ -10,7 +10,7 @@
     "downloadUrl": "https://forge.ird.fr/diade/iKISS/-/releases",
     "issueTracker": "https://forge.ird.fr/diade/iKISS/-/issues",
     "name": "ikiss",
-    "version": "3.3.0",
+    "version": "3.4.0",
     "description": "iKISS (Kmer Inference Selection and Structure) is a snakemake pipeline able to decompose reads into kmers and extract significant kmers under selection.",
     "applicationCategory": "Genomics",
     "releaseNotes": "PCA and DIAMOND modules are now available: a plain principal component analysis of the samples on one segment of kmers, and a functional annotation of the assembled contigs with diamond blastx.",

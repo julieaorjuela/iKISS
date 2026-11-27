@@ -2,6 +2,43 @@
 
 <!-- version list -->
 
+## v3.4.0 (2026-11-27)
+
+### Bug Fixes
+
+- **ci**: Read the test output where the run writes it
+  ([`f21dc11`](https://forge.ird.fr/diade/iKISS/-/commit/f21dc11bf90cfa2a498d1a7c545b0a93cd4c082f))
+
+### Code Style
+
+- **module**: Drop the duplicated clause of the fastq name test
+  ([`a0147fe`](https://forge.ird.fr/diade/iKISS/-/commit/a0147fe265716b37428d3624c93326069c23b33f))
+
+### Documentation
+
+- Add the glossary of iKISS terms
+  ([`42fa4e4`](https://forge.ird.fr/diade/iKISS/-/commit/42fa4e401bdae7daff520551280c695eeeb86690))
+
+- Phenotype file format and the samples summary
+  ([`27f23ad`](https://forge.ird.fr/diade/iKISS/-/commit/27f23ad61a3d26c3f139331188fb689badaa9574))
+
+- **release**: Correct the post-release check from PyPI
+  ([`faa6139`](https://forge.ird.fr/diade/iKISS/-/commit/faa61390d8b2bb72e8230401c499e799e4526e6c))
+
+### Features
+
+- **samples**: SAMPLES_FILE is the authority, a wider phenotype is accepted
+  ([`4c65031`](https://forge.ird.fr/diade/iKISS/-/commit/4c65031165548ad42a38ef05dd59e87eab2f861e))
+
+- **sex**: Accept a phenotype file wider than the run
+  ([`4c742ab`](https://forge.ird.fr/diade/iKISS/-/commit/4c742ab82739d2a2b0dc09be4c048ac7e53141ea))
+
+### Testing
+
+- **ci**: Compare the samples summary and exercise a wider phenotype
+  ([`823331d`](https://forge.ird.fr/diade/iKISS/-/commit/823331d1b87b82693ec43f65000fdaf4e68e18d3))
+
+
 ## v3.3.0 (2026-11-25)
 
 ### Bug Fixes
