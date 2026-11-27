@@ -1,0 +1,24 @@
+samples: 7
+PHENOTYPE_FILE:
+  lines: 8
+  not_in_the_run: 1
+LFMM:
+  samples: 6
+  left_out:
+    Clone8: no value in 18 of 19 columns
+SEX_DETECTION:
+  samples: 6
+  males: 2
+  females: 4
+  left_out:
+    Clone8: left out of LFMM
+GENOME_OFFSET:
+  CanESM5_ssp585:
+    samples: 7
+    left_out: {}
+  INM-CM4-8_ssp585:
+    samples: 7
+    left_out: {}
+  MPI-ESM1-2-HR_ssp585:
+    samples: 7
+    left_out: {}

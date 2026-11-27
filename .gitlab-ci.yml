@@ -51,8 +51,9 @@ ikiss:test:
     # a failed run is exactly when its logs are wanted
     when: always
     paths:
-      - TEST/ikiss_OUTPUT/LOGS/
-      - TEST/ikiss_OUTPUT/REPORT/LOGS/
+      - ikiss_OUTPUT/LOGS/
+      - ikiss_OUTPUT/REPORT/LOGS/
+      - ikiss_OUTPUT/samples_summary.yaml
     expire_in: 1 week
   script:
     # where iKISS was installed, asked to python itself: no version of python in the path
@@ -60,7 +61,11 @@ ikiss:test:
     - export PATH=$PATH:$IKISS_DIR:$IKISS_DIR/snakemake_scripts
     - chmod +x $IKISS_DIR/snakemake_scripts/*
     - ikiss test_install -d TEST
+    # a phenotype line outside the run: the superset must be accepted and counted
+    - printf 'Ghost1\t1\n' >> TEST/DATATEST/pheno.txt
     - ikiss run --local-cores 8 --configfile ${CI_PROJECT_DIR}/TEST/data_test_config.yaml --rerun-incomplete --nolock --apptainer-args "--bind $HOME,${CI_PROJECT_DIR}"
+    # the run succeeds on fewer samples in silence, so its sample counts are compared to the expected ones
+    - python3 -c "import sys, yaml; run, expected = (yaml.safe_load(open(path)) for path in sys.argv[1:]); sys.exit(0 if run == expected else f'samples_summary.yaml differs from the expected one:\n{run}\n{expected}')" ikiss_OUTPUT/samples_summary.yaml $IKISS_DIR/install_files/datatest_samples_summary.yaml
 
   rules:
     - if: $CI_COMMIT_MESSAGE =~ "/^RUN_TEST:.*/i"

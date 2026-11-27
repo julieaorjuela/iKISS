@@ -7,6 +7,7 @@ This is a overwiew of iKISS output directory:
 
    OUTPUT-KISS/
       config_corrected.yaml
+      samples_summary.yaml           # on how many samples each module ran, and who it left out
       0.FASTQ_STATS
       └── fastq_stats.txt          # seqkit stats -a: reads, bases, lengths, Q20, Q30, GC
       1.KMERS_MODULE

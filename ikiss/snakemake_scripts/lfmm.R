@@ -120,8 +120,10 @@ set.seed(987654321)
 
 #### PROCESS PHENOTYPE DATA ####
 # Phenotype data contains z-scores for individuals with available phenotypic measurements
-phenotype <- read.delim(phenotype_file, sep = '\t', header = TRUE)
-# Remove any rows with missing values
+# read as text: a line outside the run may hold text and would make its column character
+phenotype <- read.delim(phenotype_file, sep = '\t', header = TRUE, colClasses = "character")
+phenotype[-1] <- lapply(phenotype[-1], function(values) suppressWarnings(as.numeric(values)))
+# samples with a hole leave LFMM (announced by module.py)
 phenotype <- na.omit(phenotype)
 
 #### PROCESS GENOTYPE DATA ####

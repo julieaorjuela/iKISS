@@ -54,8 +54,9 @@ the numeric columns common to the three files, minus the coordinates and **EXCLU
 
 .. note::
 
-    A sample of **PHENOTYPE_FILE** that is absent from a climate file is only reported as a
-    warning: it is left out of the offset of that scenario.
+    A sample of the run that is absent from the reference climate of a scenario is only reported
+    as a warning: it is left out of the offset of that scenario, and ``samples_summary.yaml``
+    counts it.
 
 How it is computed
 ------------------
