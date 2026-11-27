@@ -7,6 +7,8 @@ ALLOW_FASTQ_EXT = (".fastq", ".fq", ".fq.gz", ".fastq.gz")
 ALLOW_FASTA_EXT = (".fasta", ".fa", ".fa.gz", ".fasta.gz")
 ALLOW_MAPPING_MODE = ("bwa-aln", "bwa-mem2")
 ALLOW_GFF_EXT = (".gtf", ".gff")
+# what a cell of PHENOTYPE_FILE may hold besides a number: a hole, as R's read.delim reads it
+PHENOTYPE_HOLES = ("", "NA")
 AVAIL_METHOD = ("LFMM", "PCADAPT")
 AVAIL_DIVERSITY_METHOD = ("SNMF")
 

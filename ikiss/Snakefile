@@ -51,7 +51,6 @@ def declared(path):
 FASTQ, = glob_wildcards(f"{config['DATA']['FASTQ']}{{fastq}}{ikiss_obj.fastq_files_ext}")
 #SAMPLE, = glob_wildcards(f"{config['DATA']['FASTQ']}{{sample}}_R1{ikiss_obj.fastq_files_ext}")
 SAMPLE = list(ikiss_obj.samples.keys())
-PHENO = list(ikiss_obj.phenotype.keys())
 
 # check tools version
 if not Path(f"{output_dir}versions.csv").exists():
@@ -111,6 +110,8 @@ def output_final(wildcards):
     dico_final = {
         "fastq_table": rules.fastq_stats.output.fastq_table,
         "kmer_module": f"{output_dir}3.TABLE2BED/",
+        # written by module.py at parse time: on how many samples each module ran
+        "samples_summary": f"{output_dir}samples_summary.yaml",
     }
     #if self.config['WORKFLOW']['KMERS_MODULE']) and self.config['WORKFLOW']['INTERSECT']:
     if ('KMERS_MODULE' in ikiss_obj.tools_activated):
@@ -1514,6 +1515,7 @@ rule get_pca_from_phenotype:
         # the sex is not a phenotype to reduce: it stays out of the PCA and is added back next to
         # the components, so LFMM tests it and SEX_DETECTION can read its pvalues
         exclude_column = f"-e {config['PARAMS']['SEX_DETECTION']['COLUMN']}" if 'SEX_DETECTION' in ikiss_obj.tools_activated else "",
+        samples_file = samples_file,
         max_pairplot = MAX_PAIRPLOT_VARIABLES,
         max_labels = MAX_BIPLOT_LABELS,
     log:
@@ -1541,7 +1543,7 @@ rule get_pca_from_phenotype:
         """
         # the three commands are redirected together: the script only writes the notebook, what
         # fails is its execution, and its traceback used to go to the job output instead of the log
-        (python3 {ikiss_obj.snakemake_scripts}/pca_from_phenotype.py -p {input.phenotype} -o {params.jupyter} {params.exclude_column} --max-pairplot {params.max_pairplot} --max-labels {params.max_labels}
+        (python3 {ikiss_obj.snakemake_scripts}/pca_from_phenotype.py -p {input.phenotype} -s {params.samples_file} -o {params.jupyter} {params.exclude_column} --max-pairplot {params.max_pairplot} --max-labels {params.max_labels}
         jupyter nbconvert --execute --inplace {params.jupyter} --ExecutePreprocessor.timeout=6000
         jupyter nbconvert --execute {params.jupyter} --no-input --ExecutePreprocessor.timeout=6000 --to=html
         ) 1>{log.output} 2>{log.error}

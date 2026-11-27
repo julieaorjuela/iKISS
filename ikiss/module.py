@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+import re
+import yaml
 from .global_variables import *
 from snakecdysis import *
+
+# a number as R reads it, dot decimal
+NUMBER = re.compile(r"[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?")
 
 class IKISS(SnakEcdysis):
     """
@@ -18,6 +23,10 @@ class IKISS(SnakEcdysis):
         self.ref = None
         self.samples = {}
         self.phenotype = {}
+        self.phenotype_header = []
+        self.lfmm_samples = []
+        # samples_summary.yaml: how many samples each module really uses
+        self.samples_summary = {}
         self.mapping_mode = 'bwa-aln'
         self.method = []
         self.diversity_method = []
@@ -40,6 +49,9 @@ class IKISS(SnakEcdysis):
 
         # checked config.yaml:
         self.write_config(f"{self.config['DATA']['OUTPUT']}/config_corrected.yaml")
+        # always written, the report rules take it as an input
+        with open(f"{self.config['DATA']['OUTPUT']}/samples_summary.yaml", "w") as summary:
+            yaml.safe_dump(self.samples_summary, summary, sort_keys=False)
 
     def __split_illumina(self):
         forward = []
@@ -132,26 +144,33 @@ class IKISS(SnakEcdysis):
                         raise ValueError(
                             f"CLIMATE_FILE CHECKING FAIL : the reference climate of the model '{model}' has no {coordinate[0]} column !!")
                 # not an error: a sample without climate is dropped from the offset of that model
-                without_climate = sorted(set(self.phenotype.keys()) - accessions)
+                without_climate = [sample for sample in self.samples if sample not in accessions]
                 if without_climate:
-                    print(f"WARNING : {len(without_climate)} samples of PHENOTYPE_FILE are absent from the "
+                    print(f"WARNING : {len(without_climate)} samples are absent from the "
                           f"reference climate of the model '{model}' and will be left out of its genome offset: "
                           f"{without_climate}")
+                self.samples_summary.setdefault('GENOME_OFFSET', {})[model] = {
+                    'samples': len(self.samples) - len(without_climate),
+                    'left_out': {sample: "absent from the reference climate" for sample in without_climate}}
             return self.climate_models
 
         def get_dico_phenotype_and_pop(self, path):
-            # check of header
-            infile = open(path, 'r')
-            if not 'accession_id' in infile.readline():
-                raise ValueError(
-                    f"PHENOTYPE_FILE CHECKING FAIL : Please add accession_id in PHENOTYPE_FILE tabulated header !")
-            infile.close()
-            # populating self.samples
             with open(path, "r") as phenotype_open:
-                for line in phenotype_open:
-                    if not 'accession_id' in line:
-                        key, *value = line.strip().split('\t')
-                        self.phenotype[key] = value
+                # rstrip('\n'), not strip(): strip() eats the empty cells at the end of a line
+                header = [name.strip() for name in phenotype_open.readline().rstrip('\n').split('\t')]
+                if header[0] != 'accession_id':
+                    raise ValueError(
+                        f"PHENOTYPE_FILE CHECKING FAIL : the first column of the PHENOTYPE_FILE tabulated header must be accession_id, found: {header[0]} !")
+                self.phenotype_header = header
+                for number, line in enumerate(phenotype_open, start=2):
+                    if not line.strip():
+                        continue
+                    fields = [field.strip() for field in line.rstrip('\n').split('\t')]
+                    if len(fields) > len(header):
+                        raise ValueError(
+                            f"PHENOTYPE_FILE CHECKING FAIL : line {number} of {path} has {len(fields)} fields for {len(header)} columns !")
+                    # a short line ends with empty cells
+                    self.phenotype[fields[0]] = fields[1:] + [''] * (len(header) - len(fields))
             return self.phenotype
 
         # pick fastq and extension
@@ -268,24 +287,49 @@ class IKISS(SnakEcdysis):
                 print(set(sorted(list(self.samples.keys()))) - set(sorted(self.fastq_names_list)))
                 raise ValueError(
                 f"CONFIG FILE CHECKING ERROR : FASTQ names and SAMPLES names are different. Please check your samples file !")
+            self.samples_summary['samples'] = len(self.samples)
 
 
 
         # check if phenotype file is correct if LFMM is activated
         if self.config['WORKFLOW']['LFMM']:
             self.check_file_or_string(level1="PARAMS", level2='LFMM', level3="PHENOTYPE_FILE", mandatory=['LFMM'])
-            # get dico with samples names as key and phenotype as value.
             self.phenotype = get_dico_phenotype_and_pop(self, self.get_config_value(level1='PARAMS', level2='LFMM',  level3='PHENOTYPE_FILE'))
-            # comparing names from reads and names from phenotype.txt given by user
-            if sorted(self.fastq_names_list) != sorted(list(self.phenotype.keys())):
-                # print(sorted(self.fastq_names_list))
-                # print(sorted(list(self.phenotype.keys())))
-                print("samples in FASTQ but not in PHENOTYPE")
-                print(set(sorted(self.fastq_names_list)) - set(sorted(list(self.phenotype.keys()))))
-                print("samples in SAMPLES but not in PHENOTYPE")
-                print(set(sorted(list(self.phenotype.keys()))) - set(sorted(self.fastq_names_list)))
+            variables = self.phenotype_header[1:]
+            # SAMPLES_FILE is the authority: the lines outside the run are only counted
+            outside = len(set(self.phenotype) - set(self.samples))
+            if outside:
+                print(f"INFO : {outside} lines of PHENOTYPE_FILE are not samples of the run and are not used")
+            self.samples_summary['PHENOTYPE_FILE'] = {'lines': len(self.phenotype), 'not_in_the_run': outside}
+            # numbers only, on the lines of the run
+            for sample in self.samples:
+                for variable, value in zip(variables, self.phenotype.get(sample, [])):
+                    if value not in PHENOTYPE_HOLES and not NUMBER.fullmatch(value):
+                        hint = ", the decimal mark is the dot" if ',' in value else ""
+                        raise ValueError(
+                            f"PHENOTYPE_FILE CHECKING FAIL : '{value}' (sample {sample}, column {variable}) is not a number{hint} !")
+            # a sample with a hole leaves LFMM, not the run
+            left_out = {}
+            for sample in self.samples:
+                if sample not in self.phenotype:
+                    left_out[sample] = "absent from PHENOTYPE_FILE"
+                    continue
+                holes = [variable for variable, value in zip(variables, self.phenotype[sample]) if value in PHENOTYPE_HOLES]
+                if holes:
+                    left_out[sample] = (f"no value in {', '.join(holes)}" if len(holes) <= 3
+                                        else f"no value in {len(holes)} of {len(variables)} columns")
+            self.lfmm_samples = [sample for sample in self.samples if sample not in left_out]
+            if left_out:
+                print(f"WARNING : {len(left_out)} samples are left out of LFMM, the kmers are counted on "
+                      f"{len(self.samples)} samples and LFMM runs on {len(self.lfmm_samples)}: "
+                      + "; ".join(f"{sample} ({reason})" for sample, reason in left_out.items()))
+            if not self.lfmm_samples:
+                empty = [variable for index, variable in enumerate(variables)
+                         if all(self.phenotype.get(sample, [''] * len(variables))[index] in PHENOTYPE_HOLES for sample in self.samples)]
                 raise ValueError(
-                    f"CONFIG FILE CHECKING ERROR : FASTQ names and PHENOTYPE names are different. Please check your phenotype file !")
+                    f"CONFIG FILE CHECKING ERROR : no sample of SAMPLES_FILE has a complete line in PHENOTYPE_FILE, LFMM has nothing left to analyse"
+                    + (f". These columns are empty for every sample, remove them: {empty}" if empty else "") + " !!\n")
+            self.samples_summary['LFMM'] = {'samples': len(self.lfmm_samples), 'left_out': left_out}
 
 
         # sex detection: the sex is read from a column of the phenotype file
@@ -320,58 +364,34 @@ class IKISS(SnakEcdysis):
                     raise TypeError(
                         f"CONFIG FILE CHECKING ERROR :  PARAMS/SEX_DETECTION/{level3} must be a frequency between 0 and 1 !! \n")
 
-            # The column and its values are checked here, the rules only see sample names. Read
-            # sample by sample and not as a set of the whole column: PHENOTYPE_FILE may cover more
-            # samples than the run, SAMPLES_FILE being the authority, so a surplus line with an
-            # empty sex used to fail a run that is otherwise valid -- this check asked the column to
-            # hold exactly {MALE, FEMALE} over every line of the file.
-            # A sample of SAMPLES_FILE whose sex is not declared is left out of the sex detection
-            # alone and keeps its kmers in the rest of the analysis, as a sample without climate is
-            # left out of the genome offset alone (get_climate_models above). That is a deliberate
-            # exception to the rule that a hole in PHENOTYPE_FILE stops the run: the sex detection
-            # is one optional module, and not knowing the sex of a sample is no reason to drop it
-            # from the kmers.
-            # rstrip('\n') and not strip(): strip() eats the empty fields at the end of a line, so an
-            # empty cell in the last column of the file made [column_index] raise a bare IndexError,
-            # naming neither the file, the line nor the column. And not a bare rstrip() either,
-            # which eats the final tab itself and brings that straight back.
-            # A carriage return is not a worry here and '\r\n' has no business in that rstrip: the
-            # file is opened in text mode, so Python translates the CRLF of a file written on
-            # Windows into '\n' before this code sees a line (checked, no '\r' survives readlines).
-            # The fields are stripped one by one for a stray space, which universal newlines do not
-            # touch.
-            with open(self.get_config_value(level1='PARAMS', level2='LFMM', level3="PHENOTYPE_FILE"), "r") as phenotype_open:
-                header = [name.strip() for name in phenotype_open.readline().rstrip('\n').split('\t')]
-                if self.sex_column not in header:
-                    raise ValueError(
-                        f"CONFIG FILE CHECKING ERROR : PARAMS/SEX_DETECTION/COLUMN '{self.sex_column}' is not a column of PHENOTYPE_FILE, found: {header} !!\n")
-                column_index = header.index(self.sex_column)
-                sex_of_sample = {}
-                for line in phenotype_open:
-                    if not line.strip():
-                        continue
-                    fields = line.rstrip('\n').split('\t')
-                    # the accession is the first column of PHENOTYPE_FILE, as
-                    # get_dico_phenotype_and_pop reads it
-                    sex = fields[column_index].strip() if column_index < len(fields) else ''
-                    sex_of_sample[fields[0].strip()] = sex
-            males = sorted(sample for sample in self.samples if sex_of_sample.get(sample, '') == male)
-            females = sorted(sample for sample in self.samples if sex_of_sample.get(sample, '') == female)
-            undeclared = sorted(set(self.samples) - set(males) - set(females))
+            # parsed by get_dico_phenotype_and_pop in the LFMM check above
+            if self.sex_column not in self.phenotype_header:
+                raise ValueError(
+                    f"CONFIG FILE CHECKING ERROR : PARAMS/SEX_DETECTION/COLUMN '{self.sex_column}' is not a column of PHENOTYPE_FILE, found: {self.phenotype_header} !!\n")
+            column_index = self.phenotype_header.index(self.sex_column) - 1
+            # the samples of the file sex_kmers.py reads: with the PCA, its output, without holes
+            pca = self.config['PARAMS']['LFMM']['PHENOTYPE_PCA_ANALYSIS']
+            candidates = self.lfmm_samples if pca else list(self.samples)
+            sex_of_sample = {sample: self.phenotype[sample][column_index] for sample in candidates if sample in self.phenotype}
+            males = [sample for sample in candidates if sex_of_sample.get(sample) == male]
+            females = [sample for sample in candidates if sex_of_sample.get(sample) == female]
+            left_out = {}
+            for sample in self.samples:
+                if sample in males or sample in females:
+                    continue
+                left_out[sample] = "left out of LFMM" if sample not in candidates else "no sex declared"
+            undeclared = [sample for sample, reason in left_out.items() if reason == "no sex declared"]
             if undeclared:
-                # named and not only counted, unlike the surplus phenotype lines sex_kmers.py
-                # reports: these are samples of the run, so their number is bounded by the study,
-                # and each one is something the user may want to act on
-                print(f"WARNING : {len(undeclared)} samples of SAMPLES_FILE have no sex in the column "
-                      f"'{self.sex_column}' of PHENOTYPE_FILE (MALE is '{male}', FEMALE is '{female}') and "
-                      f"will be left out of the sex detection, their kmers staying in the rest of the "
-                      f"analysis: {undeclared}")
+                print(f"WARNING : {len(undeclared)} samples have no sex in the column '{self.sex_column}' "
+                      f"(MALE is '{male}', FEMALE is '{female}') and are left out of the sex detection only: {undeclared}")
             if not males or not females:
                 raise ValueError(
                     f"CONFIG FILE CHECKING ERROR : the column '{self.sex_column}' of PHENOTYPE_FILE gives "
                     f"{len(males)} males ('{male}') and {len(females)} females ('{female}') among the "
-                    f"{len(self.samples)} samples of SAMPLES_FILE: the sex detection compares the two sexes "
+                    f"{len(candidates)} samples the sex detection reads: it compares the two sexes "
                     f"and needs both !!\n")
+            self.samples_summary['SEX_DETECTION'] = {'samples': len(males) + len(females), 'males': len(males),
+                                                     'females': len(females), 'left_out': left_out}
 
         # the PCA of the phenotype needs variables to reduce: accession_id is not one, and with
         # SEX_DETECTION the sex column is kept out of it, so a file of accession_id + sex leaves

@@ -10,6 +10,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("-v", "--verbose", help="increase output verbosity", action="store_true")
 parser.add_argument("-p", "--phenotype_file", help="phenotype file with variables continuos", type=str)
 parser.add_argument("-o", "--output_file", help="output file", type=str)
+parser.add_argument("-s", "--samples", help="SAMPLES_FILE: the PCA is fitted on these samples only (default: every line)", type=str, default="")
 parser.add_argument("-e", "--exclude_column", help="column kept out of the PCA and added back next to the PCs (the sex column of SEX_DETECTION)", type=str, default="")
 parser.add_argument("--max-pairplot", help="most variables a pairplot is drawn for: it holds one panel per pair of variables, so a climatic phenotype file would make hundreds of them", type=int, default=8)
 parser.add_argument("--max-labels", help="most variables named on the biplot: over that, only the ones with the longest arrow are, the others would pile up on each other", type=int, default=12)
@@ -18,6 +19,7 @@ args = parser.parse_args()
 exclude = [args.exclude_column] if args.exclude_column else []
 pheno = args.phenotype_file
 pheno = Path(pheno).resolve()
+samples_file = f"{Path(args.samples).resolve()}" if args.samples else ""
 name_pheno = PurePosixPath(pheno).stem
 dir_pheno = PurePosixPath(pheno).parent
 
@@ -48,6 +50,8 @@ Variables declaration """
 
 code = f"""\
 pheno = "{pheno}"
+# SAMPLES_FILE (empty: every line)
+samples_file = "{samples_file}"
 name_pheno = "{name_pheno}"
 dir_pheno = "{dir_pheno}"
 # columns of the phenotype file iKISS does not reduce (the sex column of SEX_DETECTION)
@@ -56,9 +60,16 @@ nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
 texte = f"""\
-Phenotype file loading by pandas """
+Phenotype file loading by pandas, restricted to the samples of the run """
 code = f"""\
-df = pd.read_csv(pheno, delimiter='\\t', header=0, decimal=",")
+# as text: lines outside the run are not checked. Holes are '' and NA, as in lfmm.R
+df = pd.read_csv(pheno, delimiter='\\t', header=0, dtype=str, keep_default_na=False, na_values=['NA', ''])
+if samples_file:
+    # fit on the analysed samples only, extra lines would move the axes and n_components
+    analysed = pd.read_csv(samples_file, sep='\\t', dtype=str)['accession_id']
+    surplus = int((~df['accession_id'].isin(analysed)).sum())
+    print(f"{{surplus}} line(s) of the phenotype file are not samples of the run and are left out")
+    df = df[df['accession_id'].isin(analysed)].reset_index(drop=True)
 df.head() """
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
@@ -76,9 +87,14 @@ nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))
 
 texte = f"""\
-Dropping NaN """
+Dropping the samples with a hole: they leave LFMM, and iKISS names them when it starts
+(samples_summary.yaml) """
 code = f"""\
-df = df.dropna()
+# module.py announces the samples dropped here
+df = df.dropna().reset_index(drop=True)
+# numbers after dropna, so a sex coded 1/2 stays integer (sex_kmers.py compares text)
+for column in df.columns.drop('accession_id'):
+    df[column] = pd.to_numeric(df[column])
 df.shape """
 nb['cells'].append(nbf.v4.new_markdown_cell(texte))
 nb['cells'].append(nbf.v4.new_code_cell(code))

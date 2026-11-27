@@ -3,6 +3,7 @@
 import nbformat as nbf
 import pandas as pd
 import shutil
+import yaml
 from pathlib import Path, PurePosixPath
 from datetime import datetime
 
@@ -214,6 +215,22 @@ def thin_labels(axis, samples):
 def spaced(number):
     """a big number with a space between the thousands, an empty cell when it is not known"""
     return "" if pd.isna(number) else f"{number:,}".replace(",", " ")
+
+
+# written by module.py: on how many samples each module ran
+with open(snakemake.input["samples_summary"]) as summary_open:
+    samples_summary = yaml.safe_load(summary_open) or {}
+
+
+def samples_note(entry, what):
+    """the samples a module ran on, and the ones it left out with the reason"""
+    total = samples_summary.get("samples")
+    left_out = entry.get("left_out") or {}
+    text = f"{what} ran on **{entry['samples']}** of the {total} samples of the run"
+    if not left_out:
+        return text + ".\n"
+    return text + ", left out:\n\n" + "\n".join(
+        f"- `{sample}`: {reason}" for sample, reason in left_out.items()) + "\n"
 
 
 def markdown_table(table):
@@ -572,6 +589,10 @@ texte = f"""\
 
 iKISS counts the kmers of every sample with [KMC](references.qmd#ref-kokot_kmc_2017) and builds a binary table of
 presence/absence of the kmers with [kmersGWAS](references.qmd#ref-voichek_identifying_2020). That binary table is `{kmers_table_path}`.
+
+The run analysed **{samples_summary.get("samples")}** samples, the ones of `SAMPLES_FILE`.
+{f"{samples_summary['PHENOTYPE_FILE']['not_in_the_run']} line(s) of `PHENOTYPE_FILE` are not samples of the run and were not used." if samples_summary.get("PHENOTYPE_FILE", {}).get("not_in_the_run") else ""}
+The modules may run on fewer: their pages say on how many, and `samples_summary.yaml` gathers them.
 
 ## Kmers by sample
 """
@@ -1222,6 +1243,7 @@ if "LFMM" in snakemake.params.workflow_steps:
 
 iKISS uses [lfmm](references.qmd#ref-lfmm) to detect significant kmers associated with a phenotype.
 
+{samples_note(samples_summary["LFMM"], "LFMM") if "LFMM" in samples_summary else ""}
 Number of kmers under selection detected by lfmm are summary here.
 
     """
@@ -1445,6 +1467,9 @@ The two frequencies are `PARAMS/SEX_DETECTION/MIN_FREQ` and `MAX_FREQ`, and the 
 
 `M1` and `F1` are those frequencies, `nM1` and `nF1` the number of samples of each sex carrying the
 kmer.
+
+{samples_note(samples_summary["SEX_DETECTION"], "The sex detection") if "SEX_DETECTION" in samples_summary else ""}
+{f"({samples_summary['SEX_DETECTION']['males']} males, {samples_summary['SEX_DETECTION']['females']} females)" if "SEX_DETECTION" in samples_summary else ""}
 """
 
     code_sex_counts = f"""\
@@ -1589,6 +1614,8 @@ if "GENOME_OFFSET" in snakemake.params.workflow_steps:
     all_models_file = snakemake.input["genome_offset"]
     models = list(snakemake.params.genome_offset_models)
 
+    offset_notes = "\n".join(samples_note(entry, f"`{model}`")
+                             for model, entry in samples_summary.get("GENOME_OFFSET", {}).items())
     texte_offset = f"""\
 # Genome offset
 
@@ -1603,6 +1630,8 @@ The climatic space is the PCA of the reference climate, into which the past and 
 projected; the offset is computed between the reference and the future.
 
 {len(models)} climate scenario(s): {', '.join(f'`{model}`' for model in models)}.
+
+{offset_notes}
 """
 
     # a template filled with the paths of the run: this page shows the figures the rule wrote, the
