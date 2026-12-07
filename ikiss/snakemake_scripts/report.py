@@ -701,6 +701,71 @@ plt.tight_layout()
 plt.show()
 """
 
+######### how the kmers are shared inside every group (SHARING_BY_GROUP)
+group_entry = samples_summary.get("SHARING_BY_GROUP")
+texte_by_group = code_by_group_plot = None
+if group_entry is not None:
+    group_left_out = group_entry.get("left_out") or {}
+    left_out_note = "" if not group_left_out else "\n\nLeft out:\n\n" + "\n".join(
+        f"- `{group}`: {reason}" for group, reason in group_left_out.items()) + "\n"
+    if "kmers_sharing_by_group" in snakemake.input.keys():
+        sharing_by_group = pd.read_csv(snakemake.input["kmers_sharing_by_group"], sep='\t', dtype={"group": str})
+        group_classes = []
+        for group, sizes in (group_entry.get("groups") or {}).items():
+            table = sharing_by_group[sharing_by_group["group"] == str(group)]
+            shares = composition(table, sizes, snakemake.params.soft_core, snakemake.params.mac)
+            row = {"group": group, "samples": sizes}
+            # rows of composition(): all of them, soft-core, shell
+            # an empty class of a complete histogram is 0, not unknown
+            numbers = shares["kmers"].fillna(0) if table["kmers"].notna().all() else shares["kmers"]
+            row.update(dict(zip(["distinct kmers", "soft-core", "shell"], numbers.map(spaced))))
+            singles = table.loc[table["samples_carrying"] == 1, "kmers"]
+            row["cloud (1 sample)"] = spaced(singles.iloc[0]) if len(singles) else ""
+            group_classes.append(row)
+        texte_by_group = f"""\
+
+## How the kmers are shared inside each group
+
+The same counts for each group of `SAMPLES_FILE` (`PARAMS/KMERS_MODULE/SHARING_BY_GROUP`). A group
+is filtered on its own samples (`MAC`, `P`), so it is not a slice of the whole run and the groups
+do not add up to it. The curves stop at the size of each group: compare them at the same number of
+samples.
+
+{markdown_table(pd.DataFrame(group_classes))}
+{left_out_note}
+The tables are `kmers_sharing_by_group.tsv` and `kmers_pangenome_by_group.tsv`.
+"""
+        code_by_group_plot = f"""\
+import pandas as pd
+import matplotlib.pyplot as plt
+
+pangenome = pd.read_csv("{snakemake.input["kmers_pangenome_by_group"]}", sep='\\t', dtype={{"group": str}})
+
+figure, axis = plt.subplots(figsize=(8, 4))
+for colour, (group, curve) in zip(plt.cm.tab10.colors, pangenome.groupby("group", sort=False)):
+    axis.plot(curve["samples"], curve["pangenome"], marker="o", markersize=3, color=colour,
+              label=f"{{group}}: kmers of the set")
+    axis.plot(curve["samples"], curve["core"], marker="o", markersize=3, color=colour,
+              linestyle="--", label=f"{{group}}: shared by all of them")
+axis.set_yscale("log")
+axis.set_xlabel("samples", fontsize=9)
+axis.set_ylabel("kmers", fontsize=9)
+axis.set_title("what more samples of a group would bring", fontsize=10)
+axis.xaxis.set_major_locator(plt.MaxNLocator(integer=True))
+axis.legend(fontsize=7)
+axis.tick_params(labelsize=8)
+axis.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show()
+"""
+    else:
+        texte_by_group = f"""\
+
+## How the kmers are shared inside each group
+
+`SHARING_BY_GROUP` is on, but no group was computed apart.
+{left_out_note}"""
+
 ######### how alike the samples of a group are
 jaccard = pd.read_csv(snakemake.input["kmers_jaccard"], sep='\t')
 drawn = jaccard[~jaccard["exact"]] if "exact" in jaccard.columns else jaccard.iloc[0:0]
@@ -790,6 +855,10 @@ nb['cells'].append(nbf.v4.new_code_cell(code))
 nb['cells'].append(nbf.v4.new_code_cell(code_plot))
 nb['cells'].append(nbf.v4.new_markdown_cell(texte_sharing))
 nb['cells'].append(nbf.v4.new_code_cell(code_sharing_plot))
+if texte_by_group:
+    nb['cells'].append(nbf.v4.new_markdown_cell(texte_by_group))
+if code_by_group_plot:
+    nb['cells'].append(nbf.v4.new_code_cell(code_by_group_plot))
 # a single group has nothing to be compared with: the index would describe the whole study and
 # say nothing about its structure, so the section is left out
 if len(jaccard) > 1:
