@@ -32,6 +32,8 @@ class IKISS(SnakEcdysis):
         self.diversity_method = []
         self.sex_column = None
         self.climate_models = {}
+        # groups of SAMPLES_FILE whose kmer sharing is computed apart (SHARING_BY_GROUP)
+        self.sharing_groups = []
         self.times_div = 1
         self.times_pcadapt=1
         self.times_lfmm=1
@@ -66,6 +68,38 @@ class IKISS(SnakEcdysis):
             elif '_2' in fastq:
                 reverse.append(fastq)
         return forward, reverse
+
+    def __check_sharing_by_group(self):
+        """the groups of SAMPLES_FILE that get their own kmer sharing (PARAMS/KMERS_MODULE/SHARING_BY_GROUP)"""
+        params = self.config['PARAMS']['KMERS_MODULE']
+        # false when missing, so an older config runs as before
+        sharing_by_group = params.get('SHARING_BY_GROUP', False)
+        if not isinstance(sharing_by_group, bool):
+            raise TypeError(
+                f"CONFIG FILE CHECKING ERROR : PARAMS/KMERS_MODULE/SHARING_BY_GROUP is true or false, not {sharing_by_group} !! \n")
+        params['SHARING_BY_GROUP'] = sharing_by_group
+        if not sharing_by_group:
+            return
+        mac = int(params['MAC'])
+        sizes = {}
+        for group in self.samples.values():
+            sizes[group] = sizes.get(group, 0) + 1
+        # the group is a wildcard and a directory name
+        for group in sizes:
+            if not re.fullmatch(r'[\w.+-]+', group):
+                raise ValueError(
+                    f"CONFIG FILE CHECKING ERROR : group '{group}' of SAMPLES_FILE holds characters a directory name cannot, needed by SHARING_BY_GROUP !! \n")
+        # under MAC samples no kmer can be shared inside the group
+        kept = {group: size for group, size in sorted(sizes.items()) if size >= mac}
+        left_out = {group: f"{size} samples, fewer than MAC ({mac})"
+                    for group, size in sorted(sizes.items()) if size < mac}
+        if len(kept) < 2:
+            left_out.update({group: f"fewer than two groups of at least MAC ({mac}) samples" for group in kept})
+            kept = {}
+        for group, reason in left_out.items():
+            print(f"WARNING : group {group} left out of the kmer sharing by group: {reason}")
+        self.sharing_groups = list(kept)
+        self.samples_summary['SHARING_BY_GROUP'] = {'groups': kept, 'left_out': left_out}
 
     def __check_config_dic(self):
         """Configuration file checking"""
@@ -288,6 +322,7 @@ class IKISS(SnakEcdysis):
                 raise ValueError(
                 f"CONFIG FILE CHECKING ERROR : FASTQ names and SAMPLES names are different. Please check your samples file !")
             self.samples_summary['samples'] = len(self.samples)
+            self.__check_sharing_by_group()
 
 
 

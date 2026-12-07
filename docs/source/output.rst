@@ -26,6 +26,9 @@ This is a overwiew of iKISS output directory:
       ├── kmers_pangenome.tsv               # what more samples would bring
       ├── kmers_jaccard.tsv                 # how alike the samples of a group are
       ├── kmers_jaccard_pairs.tsv           # the distribution behind the boxes
+      ├── kmers_sharing_by_group.tsv        # if SHARING_BY_GROUP: the same, per group
+      ├── kmers_pangenome_by_group.tsv      # if SHARING_BY_GROUP
+      ├── groups/<group>/kmers_to_use.shareness   # if SHARING_BY_GROUP
       ├── kmers_list_paths.txt
       ├── kmers_table.names
       ├── kmers_table.table

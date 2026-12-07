@@ -12,6 +12,7 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
          P : 0.2
          MAF : 0.05
          SOFT_CORE : 0.95 # share of the samples a kmer is carried by to be soft-core
+         SHARING_BY_GROUP : true # the same sharing, group by group
          B : 1000000 # nb kmers in each bed file
          SPLIT_LIST_SIZE : 100000
          MIN_LIST_SIZE : 50000
@@ -33,6 +34,9 @@ KMERS_GWAS module decompose reads into kmers and create a binary table of presen
 +---------------------+------------------------------------------------+----------------+
 | SOFT_CORE           | Share of the samples a kmer is carried by to   |    0.95        |
 |                     | be counted as soft-core in the report          |                |
++---------------------+------------------------------------------------+----------------+
+| SHARING_BY_GROUP    | Sharing and pangenome curve of every group of  |    false       |
+|                     | SAMPLES_FILE (needs two groups of MAC samples) |                |
 +---------------------+------------------------------------------------+----------------+
 | B                   | Number of kmers in each bed file               |   1000000      |
 +---------------------+------------------------------------------------+----------------+
@@ -96,6 +100,21 @@ climbing at N, more samples would still bring new kmers.
     A kmer is *present* when it was **seen**. A sample sequenced deeper carries more kmers, and
     with RNA-seq a kmer that is absent may simply not be expressed. Read these counts next to the
     number of reads of every sample, on the reads page of the report.
+
+Inside each group
+~~~~~~~~~~~~~~~~~
+
+With **SHARING_BY_GROUP** set to ``true``, the rule ``kmers_to_use_by_group`` runs
+``list_kmers_found_in_multiple_samples`` again on the samples of each group of **SAMPLES_FILE**
+(``2.KMERS_TABLE/groups/<group>/``), and ``kmers_sharing_by_group`` writes
+``kmers_sharing_by_group.tsv`` and ``kmers_pangenome_by_group.tsv``, with a ``group`` column. The
+report draws the pangenome and core curves of every group on the same axes. The kmers are not
+counted again: the per-sample files are reused, so the cost is about one more ``kmers_to_use``.
+
+A group is filtered on its own samples (**MAC**, **P**): it is not a slice of the whole run, and
+the groups do not add up to it. A group with fewer than **MAC** samples is left out, and nothing
+runs with fewer than two groups left; ``samples_summary.yaml`` lists the groups kept and the ones
+left out. The parameter is ``false`` when it is missing from the configuration.
 
 How alike the samples of a group are
 ------------------------------------

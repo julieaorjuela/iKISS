@@ -127,6 +127,12 @@ def output_final(wildcards):
         # running iKISS a second time
         "jaccard_template" : f"{ikiss_obj.snakemake_scripts}/report_template/jaccard_template.qmd",
         })
+        # SHARING_BY_GROUP, with at least two groups of MAC samples
+        if ikiss_obj.sharing_groups:
+            dico_final.update({
+                "kmers_sharing_by_group" : rules.kmers_sharing_by_group.output.sharing,
+                "kmers_pangenome_by_group" : rules.kmers_sharing_by_group.output.pangenome,
+                })
         if not 'PCADAPT' in ikiss_obj.tools_activated and not 'LFMM' in ikiss_obj.tools_activated:
             if 'MAPPING_KMERS' in ikiss_obj.tools_activated:
                 dico_final.update({
@@ -500,6 +506,103 @@ rule kmers_stats:
             --pairs {params.pairs} --seed {params.seed} \
             -o {output.jaccard} -d {output.jaccard_pairs}
         ) 1>{log.output} 2>{log.error}
+        """
+
+def kmers_of_group(wildcards):
+    """the kmers with strand of the samples of one group"""
+    members = [sample for sample, group in ikiss_obj.samples.items() if group == wildcards.group]
+    return expand(rules.kmers_gwas_per_sample.output.kmers_file, sample=members)
+
+rule kmers_to_use_by_group:
+    """
+    kmers_to_use_by_group runs the command of kmers_to_use on the samples of one group, for its
+    sharing histogram (PARAMS/KMERS_MODULE/SHARING_BY_GROUP)
+    """
+    threads: 1
+    input:
+        samples_list = kmers_of_group
+    params:
+        dir = f"{output_dir}2.KMERS_TABLE/groups/{{group}}/",
+        kmer_size = config['PARAMS']['KMERS_MODULE']['KMER_SIZE'],
+        mac = config['PARAMS']['KMERS_MODULE']['MAC'],
+        p = config['PARAMS']['KMERS_MODULE']['P'],
+        kmers_list_path = f"{output_dir}2.KMERS_TABLE/groups/{{group}}/kmers_list_paths.txt"
+    output:
+        # only the histogram is read
+        kmers_to_use = temp(f"{output_dir}2.KMERS_TABLE/groups/{{group}}/kmers_to_use"),
+        shareness = f"{output_dir}2.KMERS_TABLE/groups/{{group}}/kmers_to_use.shareness",
+        no_pass = f"{output_dir}2.KMERS_TABLE/groups/{{group}}/kmers_to_use.no_pass_kmers"
+    log:
+        output = f"{output_dir}LOGS/2.KMERS_TABLE/groups/{{group}}_KMERS_TO_USE.o",
+        error = f"{output_dir}LOGS/2.KMERS_TABLE/groups/{{group}}_KMERS_TO_USE.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/kmers_to_use_by_group/{{group}}.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            samples_list : {input.samples_list}
+        output:
+            shareness: {output.shareness}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    envmodules:
+        tools_config["ENV-MODULES"]["KMERS_GWAS"]
+    shell:
+        """
+        cd {params.dir}
+        realpath {input.samples_list} > samplesTMP.txt;
+        awk -F '/' '{{print $_"\t"$NF"TMP" }}' samplesTMP.txt | sed 's/_kmers_with_strandTMP//g' - > {params.kmers_list_path}
+        rm samplesTMP.txt
+        list_kmers_found_in_multiple_samples -l {params.kmers_list_path} -k {params.kmer_size} --mac {params.mac} -p {params.p} -o {output.kmers_to_use} 1> {log.error} 2> {log.output}
+        """
+
+rule kmers_sharing_by_group:
+    """
+    kmers_sharing_by_group says how the kmers are shared inside every group, and how its
+    pangenome grows, from the histograms of kmers_to_use_by_group
+    """
+    threads: 1
+    input:
+        shareness = expand(rules.kmers_to_use_by_group.output.shareness, group=ikiss_obj.sharing_groups)
+    params:
+        table_dir = f"{output_dir}2.KMERS_TABLE/",
+        logs = expand(rules.kmers_gwas_per_sample.log.error, sample=SAMPLE),
+        mac = config['PARAMS']['KMERS_MODULE']['MAC'],
+        samples_file = samples_file
+    output:
+        sharing = f"{output_dir}2.KMERS_TABLE/kmers_sharing_by_group.tsv",
+        pangenome = f"{output_dir}2.KMERS_TABLE/kmers_pangenome_by_group.tsv"
+    log:
+        output = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_SHARING_BY_GROUP.o",
+        error = f"{output_dir}LOGS/2.KMERS_TABLE/KMERS_SHARING_BY_GROUP.e"
+    benchmark:
+        f"{output_dir}BENCHMARK/kmers_sharing_by_group/KMERS_SHARING_BY_GROUP.txt"
+    message:
+        """
+        Launching {rule}
+        threads: {threads}
+        input:
+            shareness : {input.shareness}
+        output:
+            sharing : {output.sharing}
+            pangenome : {output.pangenome}
+        log:
+            output: {log.output}
+            error: {log.error}
+        """
+    container:
+        tools_config['APPTAINER']['TOOLS']
+    shell:
+        """
+        python3 {ikiss_obj.snakemake_scripts}/kmers_sharing.py -g {input.shareness} \
+            -s {params.samples_file} -l {params.logs} --mac {params.mac} \
+            -o {params.table_dir} 1>{log.output} 2>{log.error}
         """
 
 rule extract_kmers_from_bed:

@@ -4,6 +4,9 @@ kmers_sharing.py says how the kmers of a run are shared between the samples: how
 sample (core), in most of them (soft-core), in some (shell) or in a single one (cloud), and how the
 pangenome would grow with more samples.
 
+With --groups it does the same for every group of SAMPLES_FILE, from the histogram
+kmers_to_use_by_group wrote for it.
+
 Everything is read from files the workflow already wrote: the sharing histogram
 `kmers_to_use.shareness` of list_kmers_found_in_multiple_samples, the kmers it rejected
 (`kmers_to_use.no_pass_kmers`) and the counts in the logs of kmers_gwas_per_sample. Nothing is
@@ -161,9 +164,42 @@ def growth(table, samples):
     return pd.DataFrame(rows)
 
 
+def read_groups(samples_file):
+    """the samples of every group of SAMPLES_FILE"""
+    table = pd.read_csv(samples_file, sep='\t', dtype=str)
+    return {group: list(members) for group, members in table.groupby("group")["accession_id"]}
+
+
+def by_group(histograms, samples_file, logs, mac=2):
+    """the sharing and the pangenome of every group, from its kmers_to_use.shareness
+
+    The group is the name of the directory of its histogram.
+    The number of samples comes from SAMPLES_FILE, not from the histogram: a group is filtered
+    on its own samples (MAC, P), so it is not a slice of the whole run.
+    """
+    members = read_groups(samples_file)
+    counts = read_sample_counts(logs)
+    sharings, curves = [], []
+    for histogram in sorted(histograms):
+        directory = Path(histogram).parent
+        group = directory.name
+        samples = members[group]
+        sharing = spectrum(read_shareness(directory / "kmers_to_use.shareness"),
+                           counts.loc[counts.index.intersection(samples)],
+                           read_no_pass(directory / "kmers_to_use.no_pass_kmers"), mac)
+        sharing = sharing[sharing["samples_carrying"] <= len(samples)]
+        sharings.append(sharing.assign(group=group))
+        curves.append(growth(sharing, len(samples)).assign(group=group))
+    sharing_columns = ["group", "samples_carrying", "kmers", "percentage"]
+    curve_columns = ["group", "samples", "pangenome", "core"]
+    sharing = pd.concat(sharings)[sharing_columns] if sharings else pd.DataFrame(columns=sharing_columns)
+    curve = pd.concat(curves)[curve_columns] if curves else pd.DataFrame(columns=curve_columns)
+    return sharing, curve
+
+
 def main():
     parser = argparse.ArgumentParser(description='how the kmers are shared between the samples')
-    parser.add_argument('-t', '--table', required=True,
+    parser.add_argument('-t', '--table', default=None,
                         help="the 2.KMERS_TABLE directory of the run")
     parser.add_argument('-l', '--logs', nargs='+', required=True,
                         help="the logs of kmers_gwas_per_sample (*_KMERS_MODULE.e)")
@@ -178,10 +214,28 @@ def main():
                         help="how many kmers reached the bed files of 3.TABLE2BED, the ones the "
                              "methods work on (the kmers_in_the_beds column of "
                              "kmers_jaccard.tsv); the row is left out without it")
+    parser.add_argument('-g', '--groups', nargs='+', default=None,
+                        help="the kmers_to_use.shareness of every group, in a directory named "
+                             "after the group: only kmers_sharing_by_group.tsv and "
+                             "kmers_pangenome_by_group.tsv are written then, -t is not read")
+    parser.add_argument('-s', '--samples-file', default=None,
+                        help="SAMPLES_FILE, the samples of every group (needed with --groups)")
     parser.add_argument('-o', '--output', required=True,
                         help="where kmers_by_sample.tsv, kmers_sharing.tsv and "
                              "kmers_pangenome.tsv are written")
     args = parser.parse_args()
+    if args.groups:
+        if not args.samples_file:
+            parser.error("--groups needs --samples-file")
+        sharing, curves = by_group(args.groups, args.samples_file, args.logs, args.mac)
+        output_dir = Path(args.output)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        sharing.to_csv(output_dir / "kmers_sharing_by_group.tsv", index=False, sep='\t')
+        curves.to_csv(output_dir / "kmers_pangenome_by_group.tsv", index=False, sep='\t')
+        print(f"kmer sharing of {sharing['group'].nunique()} groups written")
+        return
+    if not args.table:
+        parser.error("-t/--table is needed without --groups")
     if not 0 < args.soft_core <= 1:
         parser.error(f"--soft-core is a share of the samples, between 0 and 1, not {args.soft_core}")
 
