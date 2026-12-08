@@ -142,9 +142,13 @@ plot_projection <- function(first, second, name_first, name_second, file) {
     ggsave(filename = in_outdir(file), plot = figure, width = 8, height = 6, dpi = 300)
 }
 plot_projection(pca_reference, pca_future, "reference", "future", "pca_reference_vs_future.png")
+past_plots <- c(reference = "pca_reference_vs_past.png", future = "pca_past_vs_future.png")
 if (has_past) {
-    plot_projection(pca_reference, pca_past, "reference", "past", "pca_reference_vs_past.png")
-    plot_projection(pca_past, pca_future, "past", "future", "pca_past_vs_future.png")
+    plot_projection(pca_reference, pca_past, "reference", "past", past_plots[["reference"]])
+    plot_projection(pca_past, pca_future, "past", "future", past_plots[["future"]])
+} else {
+    # a previous run of this scenario with a past may have left them, and the report shows every png
+    unlink(in_outdir(past_plots))
 }
 
 ########################## GENOTYPES ##############################

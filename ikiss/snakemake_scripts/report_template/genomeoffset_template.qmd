@@ -167,7 +167,8 @@ PCA is redone here exactly as `genome_offset.R` does it.
 always_excluded <- c("accession", "models", "model", "lat", "lon", "long", "latitude", "longitude",
                      "X", "x", "")
 excluded <- trimws(unlist(strsplit(exclude_vars, ",")))
-common <- Reduce(intersect, lapply(Filter(Negate(is.null), list(clim_reference, clim_past, clim_future)), names))
+climates_given <- if (has_past) list(clim_reference, clim_past, clim_future) else list(clim_reference, clim_future)
+common <- Reduce(intersect, lapply(climates_given, names))
 candidates <- setdiff(common, c(always_excluded, excluded[excluded != ""]))
 
 as_numbers <- function(climate) {

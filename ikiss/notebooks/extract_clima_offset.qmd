@@ -96,6 +96,10 @@ samples <- data.frame(accession = as.character(coordinates[[accession_column]]),
                       lon = as_decimal(coordinates[[longitude_column]]))
 cat(nrow(samples), "samples read from", coordinates_file, "\n")
 
+# the climate files are comma separated and iKISS splits their lines on the commas
+with_comma <- grep(",", samples$accession, fixed = TRUE, value = TRUE)
+if (length(with_comma) > 0) stop(paste("sample names with a comma:", paste(with_comma, collapse = " ")))
+
 no_coordinates <- samples$accession[is.na(samples$lat) | is.na(samples$lon)]
 if (length(no_coordinates) > 0) {
     cat(length(no_coordinates), "samples have no usable coordinates and are dropped:\n")

@@ -1689,12 +1689,16 @@ if "GENOME_OFFSET" in snakemake.params.workflow_steps:
     # a scenario may come without past (empty cell of the manifest)
     without_past = [model for model in models if not offset_climate[model].get("past")]
     if not without_past:
-        projected = "the past and the future are"
+        projected = "the past and the future are projected"
     elif len(without_past) == len(models):
-        projected = "the future is"
+        projected = "the future is projected"
     else:
-        projected = ("the past and the future are (no past for "
+        projected = ("the past and the future are projected (no past for "
                      + ", ".join(f"`{model}`" for model in without_past) + ")")
+
+    def r_path_or_null(path):
+        """a path as an R string, or NULL when the scenario has none"""
+        return f'"{path}"' if path else "NULL"
     texte_offset = f"""\
 # Genome offset
 
@@ -1705,8 +1709,7 @@ with. It is computed with `genetic.offset` of [LEA](references.qmd#ref-lea), whi
 kmers LFMM associated with the phenotype, with K = `{snakemake.params.genome_offset_k}` latent
 factors (`PARAMS/GENOME_OFFSET/K`).
 
-The climatic space is the PCA of the reference climate, into which {projected}
-projected; the offset is computed between the reference and the future.
+The climatic space is the PCA of the reference climate, into which {projected}; the offset is computed between the reference and the future.
 
 {len(models)} climate scenario(s): {', '.join(f'`{model}`' for model in models)}.
 
@@ -1721,7 +1724,7 @@ all_models_file <- "{all_models_file}"
 # the climate files of every scenario (PARAMS/GENOME_OFFSET/CLIMATE_FILE)
 climate_files <- list({', '.join(
         f'`{model}` = list(reference = "{files["reference"]}", '
-        f'past = {chr(34) + files["past"] + chr(34) if files.get("past") else "NULL"}, '
+        f'past = {r_path_or_null(files.get("past"))}, '
         f'future = "{files["future"]}")'
         for model, files in offset_climate.items())})
 # the kmers the offset is computed on, and where their presence/absence is read
