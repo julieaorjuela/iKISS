@@ -2,6 +2,8 @@
 # Read the Docs configuration file
 # See https://docs.readthedocs.io/en/stable/config-file/v2.html for details
 
+# The project clones the read-only GitHub mirror: ReadTheDocs cannot reach forge.ird.fr.
+
 # Required
 version: 2
 

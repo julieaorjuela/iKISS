@@ -172,6 +172,9 @@ html_split_index = False
 # If true, "(C) Copyright ..." is shown in the HTML footer. Default is True.
 html_show_copyright = True
 
+# canonical link of every page, also in the ReadTheDocs build: GitLab Pages is the reference
+html_baseurl = 'https://diade.pages.ird.fr/iKISS/'
+
 # -- HTML context for GitLab integration -------------------------------------
 global html_context
 html_context = {
