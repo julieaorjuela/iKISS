@@ -2790,9 +2790,8 @@ rule build_book:
         qmd_resources= rules.ipynb_convert_qmd.output.resources_qmd,
         yml=rules.report_ikiss.output.yml,
         index_qmd=f"{ikiss_obj.snakemake_scripts}/report_template/index.qmd",
+        # the references page is a table written from it (references_table.py)
         ref_bib=f"{ikiss_obj.snakemake_scripts}/report_template/references.bib",
-        ref_qmd=f"{ikiss_obj.snakemake_scripts}/report_template/references.qmd",
-        csl=f"{ikiss_obj.snakemake_scripts}/report_template/cellalina.csl",
         logo=f"{ikiss_obj.install_path}/logo_ikiss.png",
         # the logos of the institutes, shown at the bottom of the home page
         logos=[f"{ikiss_obj.install_path}/img/ird_small.png",
@@ -2824,10 +2823,8 @@ rule build_book:
         """
             (mkdir -p {params.book_dir};
             cp {input.index_qmd} {params.book_dir};
-            cp {input.ref_bib} {params.book_dir};
-            cp {input.csl} {params.book_dir};
             cp {input.logo} {input.logos} {params.book_dir};
-            cp {input.ref_qmd} {params.book_dir};
+            python3 {params.input_dir}references_table.py --bib {input.ref_bib} --output {params.book_dir}references.qmd;
             cd {params.book_dir};
             #quarto add --no-prompt --profile quarto quarto-ext/lightbox;
             quarto render --to html

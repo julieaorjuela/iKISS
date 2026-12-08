@@ -21,7 +21,7 @@ book:
 
   date: now
   date-format: "YYYY-MM-DD HH:mm "
-  cover-image:  logo_ikiss.png
+  # no cover-image: the home page shows the logo itself, a cover floats over its cards
   search:
     location: sidebar
     type: textbox
@@ -50,12 +50,6 @@ book:
     - about_workflow.qmd
     - references.qmd
 
-bibliography: references.bib
-# the report links the name of a tool to its entry of the references page instead of citing it,
-# and citeproc does not see a link as a citation: nocite keeps every entry of references.bib on
-# that page, so no link points at a missing anchor
-nocite: |
-  @*
 
 format:
   html:
