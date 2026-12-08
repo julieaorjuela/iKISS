@@ -233,6 +233,44 @@ def samples_note(entry, what):
         f"- `{sample}`: {reason}" for sample, reason in left_out.items()) + "\n"
 
 
+def offset_samples_note(models, offset_dir):
+    """one sentence for the samples of the genome offset, the detail per scenario in a folded box.
+    The counts come from genome_offset.R, which also drops the samples with no future climate: the
+    summary only knows the reference climate."""
+    total = samples_summary.get("samples")
+    summary = samples_summary.get("GENOME_OFFSET", {})
+    rows, counts = [], []
+    for model in models:
+        kept_file = Path(offset_dir) / model / "accessions_kept.tsv"
+        removed_file = Path(offset_dir) / model / "accessions_removed.tsv"
+        kept = len(pd.read_csv(kept_file, sep="\t")) if kept_file.exists() else None
+        removed = list(pd.read_csv(removed_file, sep="\t")["accession"].astype(str)) if removed_file.exists() else []
+        reasons = (summary.get(model, {}).get("left_out") or {})
+        left_out = ", ".join(f"`{sample}` ({reasons.get(sample, 'no genotype or no climate')})"
+                             for sample in removed) or "none"
+        counts.append(kept)
+        rows.append([f"`{model}`", "?" if kept is None else str(kept), left_out])
+    known = [count for count in counts if count is not None]
+    if known and min(known) == max(known) == total:
+        sentence = f"Every climate scenario ran on the {total} samples of the run."
+    elif known and min(known) == max(known):
+        sentence = f"Every climate scenario ran on **{known[0]}** of the {total} samples of the run."
+    elif known:
+        sentence = (f"The climate scenarios ran on **{min(known)} to {max(known)}** of the {total} "
+                    "samples of the run.")
+    else:
+        sentence = ""
+    table = markdown_table(pd.DataFrame(rows, columns=["climate scenario", "samples", "left out"]))
+    return f"""{sentence}
+
+::: {{.callout-note collapse="true"}}
+## Samples of each climate scenario
+
+{table}
+:::
+"""
+
+
 def markdown_table(table):
     """a DataFrame of strings as a markdown table: a table meant to be read does not need a code
     cell, and it stays a table in the pdf and the epub of the report"""
@@ -1683,8 +1721,7 @@ if "GENOME_OFFSET" in snakemake.params.workflow_steps:
     all_models_file = snakemake.input["genome_offset"]
     models = list(snakemake.params.genome_offset_models)
 
-    offset_notes = "\n".join(samples_note(entry, f"`{model}`")
-                             for model, entry in samples_summary.get("GENOME_OFFSET", {}).items())
+    offset_notes = offset_samples_note(models, genome_offset_dir)
     offset_climate = snakemake.params.genome_offset_climate
     # a scenario may come without past (empty cell of the manifest)
     without_past = [model for model in models if not offset_climate[model].get("past")]
