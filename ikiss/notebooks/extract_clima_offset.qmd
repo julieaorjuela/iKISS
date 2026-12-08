@@ -1,0 +1,260 @@
+---
+title: "iKISS — building the climate files of the genome offset"
+format: html
+---
+
+This is a **pre-run** tool: it is not part of the iKISS workflow. It reads the coordinates of your
+samples and writes, in one directory, what `PARAMS/GENOME_OFFSET/CLIMATE_FILE` asks for:
+
+* the **reference** climate: the 19 WorldClim bioclimatic variables (1970-2000) at the coordinates,
+* one **future** climate per climate scenario: the same 19 variables from CMIP6, for each climate
+  model (GCM) and each emission scenario (SSP) you choose,
+* the **manifest** `climate.txt`, one line per climate scenario, to give to `CLIMATE_FILE`.
+
+The future climates are the CMIP6 projections of WorldClim 2.1, downscaled and corrected against
+the same 1970-2000 reference. They come with **no past climate per model**, so the `past` cell of
+the manifest is left empty: iKISS then skips the two plots that compare the past with the
+reference and the future, and computes the offset from the reference to the future as usual.
+
+Everything is done in R with [geodata](https://cran.r-project.org/package=geodata) and
+[terra](https://rspatial.github.io/terra/), both installed in the iKISS container, so you can render
+this document with
+
+``` bash
+apptainer exec apptainer.ikiss_tools.sif quarto render extract_clima_offset.qmd
+```
+
+To build the phenotype file of LFMM from the same coordinates, use `extract_clima.qmd`.
+
+## Parameters
+
+```{r}
+#| label: parameters
+# tab separated file with one line per sample. the column names are looked up, not their position:
+#   accession_id : sample name, the same as in samples.txt and in the fastq file names
+#   latitude, longitude (lat / lon / long are also accepted), in decimal degrees
+coordinates_file <- "coordinates.txt"
+
+# directory written: the climate files and the manifest climate.txt. CLIMATE_FILE points at
+# climate_dir/climate.txt, and the directory can be moved as a whole (the paths are relative)
+climate_dir <- "climate"
+
+# resolution in minutes of a degree, the same for the reference and the future so both are read on
+# the same grid: 10, 5, 2.5 or 0.5. A CMIP6 tile is global: 35 MB at 10, about 16 times more at
+# 2.5 (0.5 GB), so about 3.5 GB for 6 climate scenarios
+worldclim_resolution <- 2.5
+
+# where the tiles are downloaded, they are reused on the next run
+worldclim_dir <- "worldclim"
+
+# the climate scenarios: every model crossed with every SSP. The three models span the climate
+# sensitivity of CMIP6 (low, high, very high). geodata lists the models it knows in the error
+# message of a wrong name
+cmip6_models <- c("MPI-ESM1-2-HR", "IPSL-CM6A-LR", "UKESM1-0-LL")
+# 126, 245, 370 or 585
+cmip6_ssps <- c("245", "585")
+# 2021-2040, 2041-2060, 2061-2080 or 2081-2100
+cmip6_period <- "2041-2060"
+```
+
+```{r}
+#| label: libraries
+#| message: false
+library(geodata)
+library(terra)
+library(ggplot2)
+# a global tile is a large file: the default 60 s of download.file is not enough
+options(timeout = max(3600, getOption("timeout")))
+```
+
+## Coordinates
+
+```{r}
+#| label: coordinates
+# the same reading as extract_clima.qmd: keep both in step
+coordinates <- read.delim(coordinates_file, sep = "\t", header = TRUE, check.names = FALSE)
+
+# columns looked up by name, whatever the case and the order
+column_named <- function(names_accepted) {
+    found <- which(tolower(names(coordinates)) %in% names_accepted)
+    if (length(found) == 0) {
+        stop(paste0(coordinates_file, " has no column named ", paste(names_accepted, collapse = " / "),
+                    ". Columns found: ", paste(names(coordinates), collapse = ", ")))
+    }
+    names(coordinates)[found[1]]
+}
+
+accession_column <- column_named(c("accession_id", "accession"))
+latitude_column <- column_named(c("latitude", "lat"))
+longitude_column <- column_named(c("longitude", "lon", "long"))
+
+# decimal comma of some spreadsheets
+as_decimal <- function(values) as.numeric(gsub(",", ".", as.character(values), fixed = TRUE))
+
+samples <- data.frame(accession = as.character(coordinates[[accession_column]]),
+                      lat = as_decimal(coordinates[[latitude_column]]),
+                      lon = as_decimal(coordinates[[longitude_column]]))
+cat(nrow(samples), "samples read from", coordinates_file, "\n")
+
+no_coordinates <- samples$accession[is.na(samples$lat) | is.na(samples$lon)]
+if (length(no_coordinates) > 0) {
+    cat(length(no_coordinates), "samples have no usable coordinates and are dropped:\n")
+    cat(paste(no_coordinates, collapse = ", "), "\n")
+    samples <- samples[!samples$accession %in% no_coordinates, ]
+}
+head(samples)
+```
+
+## Extracting a climate at the coordinates
+
+The reference and the future tiles hold the 19 bioclimatic variables in the same order. They get
+the same names here: `genome_offset.R` only uses the variables present in both files.
+
+```{r}
+#| label: extraction
+variables <- c("b1.Annual_Mean_Temp", "b2.Mean_Diurnal_Range", "b3.Isothermality",
+               "b4.Temp_Seasonality", "b5.Max_Temp_of_Warmest_Month",
+               "b6.Min_Temp_of_Coldest_Month", "b7.Temp_Annual_Range",
+               "b8.Mean_Temp_of_Wettest_Quarter", "b9.Mean_Temp_of_Driest_Quarter",
+               "b10.Mean_Temp_of_Warmest_Quarter", "b11.Mean_Temp_of_Coldest_Quarter",
+               "b12.Annual_Precipitation", "b13.Precipitation_of_Wettest_Month",
+               "b14.Precipitation_of_Driest_Month", "b15.Precipitation_Seasonality",
+               "b16.Precipitation_of_Wettest_Quarter", "b17.Precipitation_of_Driest_Quarter",
+               "b18.Precipitation_of_Warmest_Quarter", "b19.Precipitation_of_Coldest_Quarter")
+
+climate_at_samples <- function(layers, what) {
+    if (is.null(layers)) stop(paste("the download of", what, "failed, see the message above"))
+    if (nlyr(layers) != length(variables)) {
+        stop(paste(what, "has", nlyr(layers), "layers, 19 bioclimatic variables expected"))
+    }
+    names(layers) <- variables
+    # terra wants the points as longitude, latitude (x, y)
+    points <- vect(samples[, c("lon", "lat")], geom = c("lon", "lat"), crs = crs(layers))
+    cbind(samples, extract(layers, points, ID = FALSE))
+}
+
+dir.create(worldclim_dir, showWarnings = FALSE, recursive = TRUE)
+dir.create(climate_dir, showWarnings = FALSE, recursive = TRUE)
+```
+
+## Reference climate
+
+A sample falling in the sea, on a lake or outside the WorldClim coverage gets `NA` for every
+variable. It is dropped here, so iKISS reports it as absent from the reference climate and leaves
+it out of the offset. Its coordinates are usually the ones to check first (latitude and longitude
+swapped, wrong sign).
+
+```{r}
+#| label: reference
+#| message: false
+reference <- climate_at_samples(
+    worldclim_global(var = "bio", res = worldclim_resolution, path = worldclim_dir),
+    "the WorldClim reference")
+incomplete <- reference$accession[!complete.cases(reference[, variables])]
+if (length(incomplete) > 0) {
+    cat(length(incomplete), "samples have no reference climate and are dropped:\n")
+    cat(paste(incomplete, collapse = ", "), "\n")
+    reference <- reference[!reference$accession %in% incomplete, ]
+    samples <- samples[!samples$accession %in% incomplete, ]
+}
+reference_file <- "reference_worldclim.csv"
+write.csv(reference, file.path(climate_dir, reference_file), row.names = FALSE, quote = FALSE)
+cat(nrow(reference), "samples written in", reference_file, "\n")
+```
+
+## Future climates
+
+One file per model and SSP. The tiles are downloaded once and reused.
+
+```{r}
+#| label: future
+#| message: false
+scenarios <- expand.grid(model = cmip6_models, ssp = as.character(cmip6_ssps),
+                         stringsAsFactors = FALSE)
+scenarios$name <- paste0(scenarios$model, "_ssp", scenarios$ssp)
+scenarios$file <- paste0("future_", scenarios$name, "_", cmip6_period, ".csv")
+
+futures <- list()
+for (i in seq_len(nrow(scenarios))) {
+    scenario <- scenarios[i, ]
+    future <- climate_at_samples(
+        cmip6_world(model = scenario$model, ssp = scenario$ssp, time = cmip6_period, var = "bioc",
+                    res = worldclim_resolution, path = worldclim_dir),
+        scenario$name)
+    missing <- future$accession[!complete.cases(future[, variables])]
+    if (length(missing) > 0) {
+        # kept with NA: genome_offset.R leaves them out of this scenario and says so
+        cat(scenario$name, ":", length(missing), "samples without future climate:",
+            paste(missing, collapse = ", "), "\n")
+    }
+    write.csv(future, file.path(climate_dir, scenario$file), row.names = FALSE, quote = FALSE)
+    futures[[scenario$name]] <- future
+}
+cat(nrow(scenarios), "future climates written in", climate_dir, "\n")
+```
+
+## Manifest
+
+The `past` cell is empty: these scenarios have no past climate.
+
+```{r}
+#| label: manifest
+manifest <- data.frame(model = scenarios$name, reference = reference_file, past = "",
+                       future = scenarios$file)
+manifest_file <- file.path(climate_dir, "climate.txt")
+write.table(manifest, manifest_file, sep = "\t", quote = FALSE, row.names = FALSE)
+cat("written:", normalizePath(manifest_file), "\n")
+manifest
+```
+
+In the iKISS configuration file:
+
+``` yaml
+PARAMS:
+    GENOME_OFFSET:
+        CLIMATE_FILE: '/path/to/climate/climate.txt'
+```
+
+## How much the climate changes
+
+The mean change over the samples, future minus reference, for every variable and every scenario.
+Temperatures are in °C, precipitations in mm.
+
+```{r}
+#| label: change
+change <- do.call(rbind, lapply(names(futures), function(name) {
+    difference <- futures[[name]][match(reference$accession, futures[[name]]$accession), variables] -
+        reference[, variables]
+    data.frame(scenario = name, variable = variables,
+               mean_change = round(colMeans(difference, na.rm = TRUE), 2))
+}))
+wide <- reshape(change, idvar = "variable", timevar = "scenario", direction = "wide")
+names(wide) <- sub("^mean_change\\.", "", names(wide))
+rownames(wide) <- NULL
+wide
+```
+
+```{r}
+#| label: change-plot
+#| fig-width: 10
+#| fig-height: 4.5
+# annual mean temperature and annual precipitation of every sample, reference against each scenario
+shown <- c("b1.Annual_Mean_Temp", "b12.Annual_Precipitation")
+points <- do.call(rbind, lapply(names(futures), function(name) {
+    future <- futures[[name]][match(reference$accession, futures[[name]]$accession), ]
+    do.call(rbind, lapply(shown, function(variable) {
+        data.frame(scenario = name, variable = variable,
+                   reference = reference[[variable]], future = future[[variable]])
+    }))
+}))
+ggplot(points, aes(x = reference, y = future, colour = scenario)) +
+    geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "gray50") +
+    geom_point(size = 1.6, alpha = 0.7) +
+    facet_wrap(~ variable, scales = "free") +
+    labs(x = "reference (1970-2000)", y = paste("future", cmip6_period)) +
+    theme_minimal() +
+    theme(legend.position = "bottom", legend.text = element_text(size = 7))
+```
+
+The sample names of these files must be the ones of `samples.txt`: a sample of the run absent from
+the reference climate is reported by iKISS and left out of the offset, it does not stop the run.

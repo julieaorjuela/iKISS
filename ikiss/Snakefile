@@ -2416,13 +2416,15 @@ rule genome_offset:
         outliers = f"{output_dir}7.MERGED_LFMM/merged_LFMM_outliers.csv",
         bed_dir = f"{output_dir}3.TABLE2BED/",
         reference = lambda wildcards: CLIMATE_MODELS[wildcards.model]["reference"],
-        past = lambda wildcards: CLIMATE_MODELS[wildcards.model]["past"],
+        # no past for a scenario whose manifest cell is empty
+        past = lambda wildcards: CLIMATE_MODELS[wildcards.model]["past"] or [],
         future = lambda wildcards: CLIMATE_MODELS[wildcards.model]["future"],
     params:
         dir = f"{output_dir}18.GENOME_OFFSET/{{model}}/",
         k = config['PARAMS']['GENOME_OFFSET']['K'],
         pca_variance = config['PARAMS']['GENOME_OFFSET']['PCA_VARIANCE'],
         exclude_vars = ",".join(config['PARAMS']['GENOME_OFFSET']['EXCLUDE_VARS'] or []),
+        past = lambda wildcards, input: f"--past {input.past}" if input.past else "",
     output:
         # the plots of the model (climate PCA, offset, map) are written next to it
         offset = f"{output_dir}18.GENOME_OFFSET/{{model}}/genome_offset.tsv",
@@ -2453,7 +2455,7 @@ rule genome_offset:
         tools_config["ENV-MODULES"]["R"]
     shell:
         """
-        Rscript {ikiss_obj.snakemake_scripts}/genome_offset.R --outliers {input.outliers} --bed-dir {input.bed_dir} --reference {input.reference} --past {input.past} --future {input.future} --model {wildcards.model} --k {params.k} --pca-variance {params.pca_variance} --exclude-vars '{params.exclude_vars}' --outdir {params.dir} 1>{log.output} 2>{log.error}
+        Rscript {ikiss_obj.snakemake_scripts}/genome_offset.R --outliers {input.outliers} --bed-dir {input.bed_dir} --reference {input.reference} {params.past} --future {input.future} --model {wildcards.model} --k {params.k} --pca-variance {params.pca_variance} --exclude-vars '{params.exclude_vars}' --outdir {params.dir} 1>{log.output} 2>{log.error}
         """
 
 rule genome_offset_models:

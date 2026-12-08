@@ -1685,6 +1685,16 @@ if "GENOME_OFFSET" in snakemake.params.workflow_steps:
 
     offset_notes = "\n".join(samples_note(entry, f"`{model}`")
                              for model, entry in samples_summary.get("GENOME_OFFSET", {}).items())
+    offset_climate = snakemake.params.genome_offset_climate
+    # a scenario may come without past (empty cell of the manifest)
+    without_past = [model for model in models if not offset_climate[model].get("past")]
+    if not without_past:
+        projected = "the past and the future are"
+    elif len(without_past) == len(models):
+        projected = "the future is"
+    else:
+        projected = ("the past and the future are (no past for "
+                     + ", ".join(f"`{model}`" for model in without_past) + ")")
     texte_offset = f"""\
 # Genome offset
 
@@ -1695,7 +1705,7 @@ with. It is computed with `genetic.offset` of [LEA](references.qmd#ref-lea), whi
 kmers LFMM associated with the phenotype, with K = `{snakemake.params.genome_offset_k}` latent
 factors (`PARAMS/GENOME_OFFSET/K`).
 
-The climatic space is the PCA of the reference climate, into which the past and the future are
+The climatic space is the PCA of the reference climate, into which {projected}
 projected; the offset is computed between the reference and the future.
 
 {len(models)} climate scenario(s): {', '.join(f'`{model}`' for model in models)}.
@@ -1710,9 +1720,10 @@ offset_dirs <- list({', '.join(f'`{model}` = "{genome_offset_dir / model}"' for 
 all_models_file <- "{all_models_file}"
 # the climate files of every scenario (PARAMS/GENOME_OFFSET/CLIMATE_FILE)
 climate_files <- list({', '.join(
-        f'`{model}` = list(reference = "{files["reference"]}", past = "{files["past"]}", '
+        f'`{model}` = list(reference = "{files["reference"]}", '
+        f'past = {chr(34) + files["past"] + chr(34) if files.get("past") else "NULL"}, '
         f'future = "{files["future"]}")'
-        for model, files in snakemake.params.genome_offset_climate.items())})
+        for model, files in offset_climate.items())})
 # the kmers the offset is computed on, and where their presence/absence is read
 outliers_file <- "{snakemake.params.genome_offset_outliers}"
 bed_dir <- "{snakemake.params.bed_dir}"
@@ -1766,7 +1777,7 @@ plt.show()
     texte_offset_plots = f"""\
 ### Plots of each scenario
 
-The cumulated variance of the climate PCA, the projections of the three climates into it, the
+The cumulated variance of the climate PCA, the projections of the climates into it, the
 offset of every sample and its map (the extent comes from the coordinates of the samples).
 {plots_by_model}
 The files are in `{genome_offset_dir}`, with the climatic variables kept for the PCA and the
