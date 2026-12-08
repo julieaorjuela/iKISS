@@ -250,13 +250,15 @@ After the release
    has to change in a configuration file of the previous version.
 
 #. Check the build of the documentation on
-   `GitLab Pages <https://diade.pages.ird.fr/iKISS/>`_. The ``pages`` job of ``.gitlab-ci.yml`` publishes it at every push
-   on ``master``.
+   `GitLab Pages <https://diade.pages.ird.fr/iKISS/>`_. The ``pages`` job of ``.gitlab-ci.yml`` publishes it at every
+   release tag, or by hand from the pipeline page. Then check that
+   `ReadTheDocs <https://ikiss.readthedocs.io/en/stable/>`_ built the tag (``stable``).
 
    .. note::
 
-      The documentation used to be on ReadTheDocs and is no longer built there: every project of
-      ours on ``forge.ird.fr`` fails at the clone, the forge being unreachable from the
-      ReadTheDocs builders (``Failed to connect to forge.ird.fr port 443``), while the host
-      answers from the public internet. ``.readthedocs.yaml`` is kept so the builds resume by
-      themselves the day the block is lifted.
+      GitLab Pages is the reference: ``html_baseurl`` in ``conf.py`` makes every page, the
+      ReadTheDocs copy included, declare its Pages address as canonical. ReadTheDocs cannot clone
+      ``forge.ird.fr`` (``Failed to connect to forge.ird.fr port 443``), so its project builds
+      from a read-only GitHub mirror that the forge pushes to (*Settings → Repository →
+      Mirroring repositories*), tags included. If ``stable`` stays on the previous release, look
+      at the mirror first: an expired token stops it without a message on the forge side.

@@ -73,11 +73,10 @@ classifiers = [
 [project.urls]
 Homepage = "https://forge.ird.fr/diade/iKISS.git"
 Documentation = "https://diade.pages.ird.fr/iKISS/"
-# kept as a second source; it is behind while forge.ird.fr is unreachable from the
-# ReadTheDocs builders, and it becomes current again on its own when that is fixed.
+# second source, built from the GitHub mirror (ReadTheDocs cannot reach forge.ird.fr).
 # The label of a project URL is limited to 32 characters in the core metadata: a longer one
 # is only refused by PyPI, at the upload, once the version is already tagged.
-"Docs (ReadTheDocs mirror)" = "https://ikiss.readthedocs.io/en/latest/"
+"Docs (ReadTheDocs mirror)" = "https://ikiss.readthedocs.io/en/stable/"
 repository = "https://forge.ird.fr/diade/iKISS.git"
 Downloads = "https://forge.ird.fr/diade/iKISS/-/releases/"
 "Bug Tracker" = "https://forge.ird.fr/diade/iKISS/-/issues"

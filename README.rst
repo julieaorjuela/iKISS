@@ -16,9 +16,8 @@ Documentation
 ==============
 
 Online documentation is on `GitLab Pages <https://diade.pages.ird.fr/iKISS/>`_, published at
-every release. A `ReadTheDocs <https://ikiss.readthedocs.io/en/latest/>`_ copy also exists, but it
-is not being rebuilt at the moment and is behind: forge.ird.fr is unreachable from the ReadTheDocs
-builders, so read the GitLab Pages one.
+every release. A `ReadTheDocs <https://ikiss.readthedocs.io/en/stable/>`_ copy is built from a
+read-only GitHub mirror of the forge repository.
 
 .. image:: docs/source/_static/ikiss_overview.png
 
