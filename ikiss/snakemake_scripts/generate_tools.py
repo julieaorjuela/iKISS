@@ -37,25 +37,17 @@ nb['cells'].append(nbf.v4.new_markdown_cell(header))
 text = f"""
 # About Workflow
 
-## Config file Parameters
+The configuration iKISS ran with, the versions of its tools and the graph of its rules.
 
-The configuration iKISS ran with, after its own checks (`config_corrected.yaml` of the output
-directory).
+::: {{.callout-note collapse="true"}}
+## Configuration
+
+After the checks of iKISS (`config_corrected.yaml` of the output directory).
 
 ```yaml
 {snakemake.params.config_yaml}
 ```
-
-## Version of tools used
-
-iKISS runs [KMC](references.qmd#ref-kokot_kmc_2017) and
-[kmersGWAS](references.qmd#ref-voichek_identifying_2020) to count the kmers and build the kmer
-table, [bwa](references.qmd#ref-bwa) or [bwa-mem2](references.qmd#ref-bwamem2) and
-[samtools](references.qmd#ref-samtools) to map them, [seqkit](references.qmd#ref-seqkit) and
-[seqtk](references.qmd#ref-seqtk) to handle the sequences,
-[bedtools](references.qmd#ref-bedtools) to intersect them with the annotation and
-[mergeTags](references.qmd#ref-mergetags), from the [DE-kupl](references.qmd#ref-dekupl) suite, to
-assemble the outliers.
+:::
 """
 
 code_version = f"""
@@ -82,7 +74,9 @@ df["Tool"] = [linked(tool, "" if secondary else key) or tool
 df["Secondary"] = [linked(secondary, key) for secondary, key in zip(df["Secondary"], keys)]
 df = df.drop(columns=["citation"])
 
-Markdown(df.to_markdown(index=False))
+# folded like the configuration: each name links to its entry of the references page
+Markdown("\\n".join(['::: {{.callout-note collapse="true"}}', "## Versions of the tools", "",
+                      df.to_markdown(index=False), ":::"]))
 """
 nb['cells'].append(nbf.v4.new_markdown_cell(text))
 

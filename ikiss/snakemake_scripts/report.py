@@ -877,18 +877,24 @@ import matplotlib.pyplot as plt
 
 pangenome = pd.read_csv("{snakemake.input["kmers_pangenome_by_group"]}", sep='\\t', dtype={{"group": str}})
 
+from matplotlib.lines import Line2D
+
 figure, axis = plt.subplots(figsize=(8, 4))
+groups = []
 for colour, (group, curve) in zip(plt.cm.tab10.colors, pangenome.groupby("group", sort=False)):
-    axis.plot(curve["samples"], curve["pangenome"], marker="o", markersize=3, color=colour,
-              label=f"{{group}}: kmers of the set")
-    axis.plot(curve["samples"], curve["core"], marker="o", markersize=3, color=colour,
-              linestyle="--", label=f"{{group}}: shared by all of them")
+    axis.plot(curve["samples"], curve["pangenome"], marker="o", markersize=3, color=colour)
+    axis.plot(curve["samples"], curve["core"], marker="o", markersize=3, color=colour, linestyle="--")
+    groups.append(Line2D([], [], color=colour, linewidth=3, label=f"group {{group}}"))
+# two legends: the colour is the group, the line is the curve
+curves = [Line2D([], [], color="grey", label="kmers of the set"),
+          Line2D([], [], color="grey", linestyle="--", label="shared by all of them")]
+axis.add_artist(axis.legend(handles=groups, fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1)))
+axis.legend(handles=curves, fontsize=8, handlelength=3, loc="lower left", bbox_to_anchor=(1.01, 0))
 axis.set_yscale("log")
 axis.set_xlabel("samples", fontsize=9)
 axis.set_ylabel("kmers", fontsize=9)
 axis.set_title("what more samples of a group would bring", fontsize=10)
 axis.xaxis.set_major_locator(plt.MaxNLocator(integer=True))
-axis.legend(fontsize=7)
 axis.tick_params(labelsize=8)
 axis.spines[["top", "right"]].set_visible(False)
 plt.tight_layout()
