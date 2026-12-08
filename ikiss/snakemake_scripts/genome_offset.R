@@ -3,7 +3,7 @@
 #             associated with the phenotype (adapted from the notebook of Hiba El Moustansiri).
 #             The climatic space is the PCA of the reference climate; the past and the future
 #             climates are projected into it. The offset is computed between the reference and the
-#             future climate, the past one is only used to compare the projections.
+#             future climate, the past one (optional) is only used to compare the projections.
 # Created by: iKISS
 
 suppressPackageStartupMessages(library("optparse"))
@@ -16,7 +16,7 @@ option_list <- list(
   make_option(c("-r", "--reference"), type = "character", default = NULL,
               help = "csv of the reference climate (observed)"),
   make_option(c("-p", "--past"), type = "character", default = NULL,
-              help = "csv of the past climate simulated by the model"),
+              help = "csv of the past climate simulated by the model (optional)"),
   make_option(c("-f", "--future"), type = "character", default = NULL,
               help = "csv of the future climate simulated by the model"),
   make_option(c("-m", "--model"), type = "character", default = "model",
@@ -33,7 +33,7 @@ option_list <- list(
 args <- parse_args(OptionParser(option_list = option_list,
                                 description = "genomic offset of the samples for one climate scenario"))
 
-for (arg in c("outliers", "bed-dir", "reference", "past", "future", "outdir")) {
+for (arg in c("outliers", "bed-dir", "reference", "future", "outdir")) {
   if (is.null(args[[arg]])) stop(paste0("--", arg, " must be provided. Run program with '--help' for more info on usage."))
 }
 
@@ -58,19 +58,22 @@ read_climate <- function(path) {
 }
 
 clim_reference <- read_climate(args$reference)
-clim_past <- read_climate(args$past)
+# WorldClim CMIP6 has no past simulation per model, so a scenario may come without one
+has_past <- !is.null(args$past) && args$past != ""
+clim_past <- if (has_past) read_climate(args$past) else NULL
 clim_future <- read_climate(args$future)
+climates <- if (has_past) list(clim_reference, clim_past, clim_future) else list(clim_reference, clim_future)
 
 # never climatic variables: the identifiers, the coordinates and the name of the model
 always_excluded <- c("accession", "models", "model", "lat", "lon", "long", "latitude", "longitude", "")
 excluded <- trimws(unlist(strsplit(args[["exclude-vars"]], ",")))
 excluded <- excluded[excluded != ""]
 
-common_columns <- Reduce(intersect, list(names(clim_reference), names(clim_past), names(clim_future)))
+common_columns <- Reduce(intersect, lapply(climates, names))
 candidates <- setdiff(common_columns, c(always_excluded, excluded))
 # the unnamed index column of the csv is read as an empty name or as X
 candidates <- candidates[!candidates %in% c("X", "x")]
-cat(length(candidates), "climatic variables common to the three files (", length(common_columns),
+cat(length(candidates), "climatic variables common to the", length(climates), "files (", length(common_columns),
     "common columns,", length(excluded), "excluded by the user )\n")
 
 as_numeric_frame <- function(climate, variables) {
@@ -80,7 +83,6 @@ as_numeric_frame <- function(climate, variables) {
 }
 
 reference_vars <- as_numeric_frame(clim_reference, candidates)
-past_vars <- as_numeric_frame(clim_past, candidates)
 future_vars <- as_numeric_frame(clim_future, candidates)
 
 # a variable of the PCA needs at least two values and some variation in the reference climate
@@ -89,7 +91,6 @@ usable <- vapply(reference_vars, function(column) {
     length(values) >= 2 && is.finite(sd(values)) && sd(values) > 0
 }, logical(1))
 reference_vars <- reference_vars[, usable, drop = FALSE]
-past_vars <- past_vars[, usable, drop = FALSE]
 future_vars <- future_vars[, usable, drop = FALSE]
 variables <- colnames(reference_vars)
 if (length(variables) < 2) stop("less than two usable climatic variables, check the climate files and EXCLUDE_VARS")
@@ -120,7 +121,7 @@ project <- function(values) {
     scores
 }
 pca_reference <- project(reference_vars)
-pca_past <- project(past_vars)
+pca_past <- if (has_past) project(as_numeric_frame(clim_past, variables)) else NULL
 pca_future <- project(future_vars)
 
 plot_projection <- function(first, second, name_first, name_second, file) {
@@ -140,9 +141,15 @@ plot_projection <- function(first, second, name_first, name_second, file) {
         theme(plot.title = element_text(hjust = 0.5, face = "bold"), legend.position = "bottom")
     ggsave(filename = in_outdir(file), plot = figure, width = 8, height = 6, dpi = 300)
 }
-plot_projection(pca_reference, pca_past, "reference", "past", "pca_reference_vs_past.png")
 plot_projection(pca_reference, pca_future, "reference", "future", "pca_reference_vs_future.png")
-plot_projection(pca_past, pca_future, "past", "future", "pca_past_vs_future.png")
+past_plots <- c(reference = "pca_reference_vs_past.png", future = "pca_past_vs_future.png")
+if (has_past) {
+    plot_projection(pca_reference, pca_past, "reference", "past", past_plots[["reference"]])
+    plot_projection(pca_past, pca_future, "past", "future", past_plots[["future"]])
+} else {
+    # a previous run of this scenario with a past may have left them, and the report shows every png
+    unlink(in_outdir(past_plots))
+}
 
 ########################## GENOTYPES ##############################
 # the outliers are spread over several bed files, each one is opened by name and only the columns
@@ -179,12 +186,10 @@ if (any(!complete_kmers)) {
 cat(nrow(genotypes), "samples and", ncol(genotypes), "outlier kmers in the genotype matrix\n")
 
 ########################## GENOME OFFSET ##############################
-# a sample needs a genotype and the three climates
-kept <- Reduce(intersect, list(rownames(genotypes), rownames(pca_reference),
-                               rownames(pca_past), rownames(pca_future)))
-complete_climate <- complete.cases(pca_reference[kept, , drop = FALSE]) &
-                    complete.cases(pca_past[kept, , drop = FALSE]) &
-                    complete.cases(pca_future[kept, , drop = FALSE])
+# a sample needs a genotype and every climate given
+projections <- Filter(Negate(is.null), list(pca_reference, pca_past, pca_future))
+kept <- Reduce(intersect, c(list(rownames(genotypes)), lapply(projections, rownames)))
+complete_climate <- Reduce(`&`, lapply(projections, function(scores) complete.cases(scores[kept, , drop = FALSE])))
 removed <- setdiff(union(rownames(genotypes), rownames(pca_reference)), kept[complete_climate])
 kept <- kept[complete_climate]
 if (length(removed) > 0) {

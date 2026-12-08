@@ -222,15 +222,116 @@ with open(snakemake.input["samples_summary"]) as summary_open:
     samples_summary = yaml.safe_load(summary_open) or {}
 
 
-def samples_note(entry, what):
-    """the samples a module ran on, and the ones it left out with the reason"""
+def folded(title, body):
+    """a callout the reader opens: the method and the detail, out of the way of the results"""
+    return f"""
+::: {{.callout-note collapse="true"}}
+## {title}
+
+{body.strip()}
+:::
+"""
+
+
+def count_outliers(outliers_file):
+    """the outlier kmers of a merged table: its lines, minus the header"""
+    with open(outliers_file) as outliers:
+        return sum(1 for _ in outliers) - 1
+
+
+def outliers_mapping_text(ref):
+    """the opening of the Outliers section of PCADAPT and LFMM"""
+    return f"""
+## Outliers
+
+### Outliers and Mapping
+
+The outlier kmers mapped on `{ref}`.
+{folded("How to read the percentages", """
+A kmer line is a percentage of all the kmers, an outlier line a percentage of all the outliers,
+except `outliers_total`, the share of the kmers that are outliers.
+""")}
+"""
+
+
+def contigs_cells(method, contigs_csv, contig_size):
+    """the Assembly section of PCADAPT and LFMM: a sentence and the length of the contigs"""
+    texte = f"""
+## Assembly
+
+### Contigs and Mapping
+
+The length of the contigs [mergeTags](references.qmd#ref-mergetags) assembled from the {method}
+outliers (`{Path(contigs_csv).name}`).
+"""
+    code = f"""
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+from IPython.display import display, Markdown
+
+df = pd.read_csv("{contigs_csv}", delimiter='\\t')
+df['len_contig'] = df['contig'].apply(len)
+nb_contigs_user = len(df[df['len_contig'] >= {contig_size}])
+spaced = lambda number: f"{{number:,}}".replace(",", " ")
+display(Markdown(f"**{{spaced(len(df))}}** contigs, **{{spaced(nb_contigs_user)}}** of at least {contig_size} bp "
+                 "(`PARAMS/ASSEMBLY_KMERS/FILTER_CONTIG_SIZE`)."))
+
+# all the contigs, then only the ones longer than FILTER_CONTIG_SIZE
+figure, axes = plt.subplots(1, 2, figsize=(11, 3.4))
+sns.histplot(data=df, x="len_contig", bins=100, stat="count", ax=axes[0])
+axes[0].set_title("all the contigs", fontsize=10)
+sns.histplot(data=df[df["len_contig"] >= {contig_size}], x="len_contig", bins=20, stat="count", ax=axes[1])
+axes[1].set_title(f"contigs of at least {contig_size} bp", fontsize=10)
+for axis in axes:
+    axis.set_xlabel("contig length (bp)")
+    axis.spines[["top", "right"]].set_visible(False)
+plt.tight_layout()
+plt.show()
+"""
+    return texte, code
+
+
+def samples_note(entry, what, extra=""):
+    """the samples a module ran on in one sentence, the ones it left out in a folded box"""
     total = samples_summary.get("samples")
     left_out = entry.get("left_out") or {}
-    text = f"{what} ran on **{entry['samples']}** of the {total} samples of the run"
+    text = f"{what} ran on **{entry['samples']}** of the {total} samples of the run{extra}.\n"
     if not left_out:
-        return text + ".\n"
-    return text + ", left out:\n\n" + "\n".join(
-        f"- `{sample}`: {reason}" for sample, reason in left_out.items()) + "\n"
+        return text
+    return text + folded(f"{len(left_out)} sample(s) left out", "\n".join(
+        f"- `{sample}`: {reason}" for sample, reason in left_out.items()))
+
+
+def offset_samples_note(models, offset_dir):
+    """one sentence for the samples of the genome offset, the detail per scenario in a folded box.
+    The counts come from genome_offset.R, which also drops the samples with no future climate: the
+    summary only knows the reference climate."""
+    total = samples_summary.get("samples")
+    summary = samples_summary.get("GENOME_OFFSET", {})
+    rows, counts = [], []
+    for model in models:
+        kept_file = Path(offset_dir) / model / "accessions_kept.tsv"
+        removed_file = Path(offset_dir) / model / "accessions_removed.tsv"
+        kept = len(pd.read_csv(kept_file, sep="\t")) if kept_file.exists() else None
+        removed = list(pd.read_csv(removed_file, sep="\t")["accession"].astype(str)) if removed_file.exists() else []
+        reasons = (summary.get(model, {}).get("left_out") or {})
+        left_out = ", ".join(f"`{sample}` ({reasons.get(sample, 'no genotype or no climate')})"
+                             for sample in removed) or "none"
+        counts.append(kept)
+        rows.append([f"`{model}`", "?" if kept is None else str(kept), left_out])
+    known = [count for count in counts if count is not None]
+    if known and min(known) == max(known) == total:
+        sentence = f"Every climate scenario ran on the {total} samples of the run."
+    elif known and min(known) == max(known):
+        sentence = f"Every climate scenario ran on **{known[0]}** of the {total} samples of the run."
+    elif known:
+        sentence = (f"The climate scenarios ran on **{min(known)} to {max(known)}** of the {total} "
+                    "samples of the run.")
+    else:
+        sentence = ""
+    table = markdown_table(pd.DataFrame(rows, columns=["climate scenario", "samples", "left out"]))
+    return sentence + "\n" + folded("Samples of each climate scenario", table)
 
 
 def markdown_table(table):
@@ -256,16 +357,19 @@ def intersect_cells(stats_file, element, minimum, title, level="###"):
 
 {level} {title}
 
-The {element} of this set were mapped on the reference and intersected with its annotation using
+The genes carrying at least `{minimum}` of these {element}.
+{folded("How the genes are counted", f"""
+The {element} were mapped on the reference and intersected with its annotation using
 [bedtools](references.qmd#ref-bedtools), keeping the alignments with a MAPQ over
-`{snakemake.params.intersect_mapq}` (`PARAMS/INTERSECT/FILTER_MAPQ_STATS`). A gene appears below
-when the number of {element} it carries reaches `{minimum}` (`PARAMS/INTERSECT/{threshold}`).
+`{snakemake.params.intersect_mapq}` (`PARAMS/INTERSECT/FILTER_MAPQ_STATS`). A gene is shown when
+it carries at least `{minimum}` of them (`PARAMS/INTERSECT/{threshold}`).
+""")}
 """
     code = f"""
 from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
-from IPython.display import display
+from IPython.display import display, Markdown
 
 kept = pd.read_csv("{stats_file}")
 every_gene = Path("{stats_file}").with_name("nb_feature_by_gene.csv")
@@ -318,7 +422,13 @@ else:
               f" {{sequences['elements'].head(len(drawn)).sum() / sequences['elements'].sum():.0%}} of them"
               f" are on the {{len(drawn)}} drawn above")
 
-    display(top.iloc[::-1].reset_index(drop=True).style.format(thousands=" "))
+    # the list behind the bar plot, folded: the plot already names these genes
+    listed = top.iloc[::-1].reset_index(drop=True)
+    rows = [f"| {{row.contig_bam}} | {{row.ID}} | {{row.counts:,}} |".replace(",", " ") for row in listed.itertuples()]
+    display(Markdown("\\n".join(
+        ['::: {{.callout-note collapse="true"}}',
+         f"## The {{len(listed)}} genes carrying the most {element}", "",
+         "| sequence | gene | {element} |", "|---|---|---|"] + rows + [":::"])))
 """
     return texte, code
 
@@ -346,11 +456,12 @@ def annotation_cells(element, method, table_file, summary_file, title=None, leve
 
     # `mapped` is only "not unmapped", and the intersect reads the bam unfiltered: without this
     # the gene counts of a repeated genome read as more solid than they are
-    placed = "placed over the mapping filters" in set(counts.iloc[:, 0]) and """
+    placed = "placed over the mapping filters" in set(counts.iloc[:, 0]) and folded(
+        "Mapped is not placed", """
 *Mapped on the reference* only means "not unmapped": one of a repeated region is placed with a
 mapping quality of 0, that is to say anywhere, which is why the line below it counts those whose
 alignment holds. The genes are read over `FILTER_MAPQ_STATS`, as the statistics beside them are.
-""" or ""
+""") or ""
 
     # what diamond made of them, when the module ran: the hit columns exist only then
     named = table[table["hit"].astype(bool)] if "hit" in table.columns else table.iloc[0:0]
@@ -369,15 +480,13 @@ alignment holds. The genes are read over `FILTER_MAPQ_STATS`, as the statistics 
         if "evalue" in shown.columns:
             # a float writes itself with seventeen digits, an e-value is read with two
             shown["evalue"] = shown["evalue"].map(lambda value: f"{value:.2e}")
-        function = f"""
-They were also translated in six frames and searched with
-[diamond](references.qmd#ref-diamond) blastx against `{snakemake.params.diamond_db}`
-(`PARAMS/DIAMOND/DB`), keeping the hits under an e-value of
-`{snakemake.params.diamond_evalue}`. One that falls in a gene of the annotation already has a
-name, so the number that matters is **recognised by diamond only**: those the annotation leaves
-mute. Neither diamond line needs an alignment on the reference, which is what makes them the
-solid ones.
-""" + ("""
+        function = folded("How diamond names them", f"""
+They were translated in six frames and searched with [diamond](references.qmd#ref-diamond) blastx
+against `{snakemake.params.diamond_db}` (`PARAMS/DIAMOND/DB`), keeping the hits under an e-value
+of `{snakemake.params.diamond_evalue}`. One that falls in a gene of the annotation already has a
+name, so the number that matters is **recognised by diamond only**. Neither diamond line needs an
+alignment on the reference, which is what makes them the solid ones.
+""") + ("""
 No contig was recognised: either the database holds nothing like them, or they are too short to
 translate into something a protein database can match.
 """ if not len(named) else f"""
@@ -395,15 +504,14 @@ The best hits, by bitscore:
         found = (f"**{spaced(tagged)}** of them are sex linked here" if tagged
                  else f"None of the {element} is sex linked in this run")
         sex = f"""
-The sex detection adds its columns as well, `{sex_column}` and the frequencies it rests on, so a
-single line can say that something is sex linked **and** what it looks like. {found}.
+{found} (column `{sex_column}`).
 """
     return f"""\
 {heading}
 {markdown_table(counts.astype(str))}
 {placed}{function}{sex}
-The whole table, one line per {element[:-1] if element.endswith('s') else element} with
-everything known about it, is in `{Path(table_file).name}`.
+One line per {element[:-1] if element.endswith('s') else element} with everything known about it:
+`{Path(table_file).name}`.
 """
 
 
@@ -421,10 +529,12 @@ def manhattan_cells(method, positions_file, by_chrom_file, contigs=False, level=
 
 {level} {"Contigs" if contigs else "Outliers"} on Manhattan
 
-Where the {what} of {method} are on `{snakemake.params.ref}`, at the leftmost position of their
-alignment and only when they pass the `FILTER_FLAG` / `FILTER_QUAL` filters of
-`PARAMS/MAPPING_KMERS`. {"The height of a point is the number of outlier kmers mergeTags merged into that contig."
-if contigs else "The p-values are the raw ones: every kmer here was already selected as an outlier by the genome-wide correction of `merge_method`, so there is no threshold to show."}
+Where the {what} of {method} are on `{snakemake.params.ref}`.
+{folded("How they are placed", f"""
+At the leftmost position of their alignment, and only when they pass the `FILTER_FLAG` /
+`FILTER_QUAL` filters of `PARAMS/MAPPING_KMERS`. {"The height of a point is the number of outlier kmers mergeTags merged into that contig."
+if contigs else "The p-values are the raw ones: every kmer here was already selected by the genome-wide correction of `merge_method`, so there is no threshold to show."}
+""")}
 """
     code = f"""
 import sys
@@ -492,7 +602,8 @@ texte = f"""\
 
 # Reads Info
 
-Statistics of the fastq files given to iKISS, computed with [seqkit](references.qmd#ref-seqkit).
+The reads and bases of every fastq file, and their quality, from [seqkit](references.qmd#ref-seqkit)
+(`{Path(fastq_stats).name}`).
 """
 
 code = f"""\
@@ -500,7 +611,6 @@ import pandas as pd
 
 file = "{fastq_stats}"
 data = pd.read_csv(file, delimiter="\\t")
-data.style.format(thousands=" ", precision=2)
 """
 
 texte_plot = f"""\
@@ -530,16 +640,28 @@ for (column, title), axis in zip((("num_seqs", "reads"), ("sum_len", "bases (Mb)
     thin_labels(axis, samples)
 plt.tight_layout()
 plt.show()
+
+# the numbers behind the bars, folded: one line per fastq file
+from IPython.display import display, Markdown
+columns = [column for column in ("file", "num_seqs", "sum_len", "avg_len", "N50", "Q20(%)", "Q30(%)", "GC(%)")
+           if column in data.columns]
+cell = lambda value: f"{{value:,}}".replace(",", " ") if isinstance(value, int) else (
+    f"{{value:.2f}}" if isinstance(value, float) else str(value))
+rows = ["| " + " | ".join(cell(value) for value in row) + " |" for row in data[columns].itertuples(index=False)]
+display(Markdown("\\n".join(['::: {{.callout-note collapse="true"}}', "## Statistics of each fastq file", "",
+                               "| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)] + rows + [":::"])))
 """
 
 texte_quality = f"""\
 
 ## Quality control
 
-The quality of the bases is read from the fastq files themselves, by the same pass of seqkit
-[seqkit](references.qmd#ref-seqkit) that counts the reads: the percentage of bases over Q20 and Q30 and the GC content of
-every file are in the table above. What to look for: a sample apart from the others, and a GC
-content that is not the one expected for the species.
+The share of bases over Q30, and the GC content, of every sample.
+{folded("What to look for", """
+A sample apart from the others, and a GC content that is not the one expected for the species.
+The dashed line marks 80 % of bases over Q30. The values come from the same seqkit pass that counts
+the reads, so they cost nothing more.
+""")}
 """
 
 code_quality = f"""\
@@ -587,13 +709,14 @@ texte = f"""\
 
 # Kmers
 
-iKISS counts the kmers of every sample with [KMC](references.qmd#ref-kokot_kmc_2017) and builds a binary table of
-presence/absence of the kmers with [kmersGWAS](references.qmd#ref-voichek_identifying_2020). That binary table is `{kmers_table_path}`.
-
-The run analysed **{samples_summary.get("samples")}** samples, the ones of `SAMPLES_FILE`.
+[KMC](references.qmd#ref-kokot_kmc_2017) counts the kmers of the **{samples_summary.get("samples")}**
+samples of `SAMPLES_FILE`, and [kmersGWAS](references.qmd#ref-voichek_identifying_2020) merges them
+into a presence/absence table, `{kmers_table_path}`.
+{folded("About the samples", f"""
 {f"{samples_summary['PHENOTYPE_FILE']['not_in_the_run']} line(s) of `PHENOTYPE_FILE` are not samples of the run and were not used." if samples_summary.get("PHENOTYPE_FILE", {}).get("not_in_the_run") else ""}
-The modules may run on fewer: their pages say on how many, and `samples_summary.yaml` gathers them.
-
+The modules may run on fewer samples: their pages say on how many, and `samples_summary.yaml`
+gathers them.
+""")}
 ## Kmers by sample
 """
 
@@ -608,7 +731,6 @@ df_kmer_module = pd.read_csv("{snakemake.input["kmers_by_sample"]}", sep='\\t', 
 incomplete = df_kmer_module[df_kmer_module.isna().any(axis=1)]
 if len(incomplete):
     print(f"counts missing in the log of: {{', '.join(incomplete.index)}}")
-df_kmer_module.style.format(thousands=" ", precision=2)
 """
 
 code_plot = f"""\
@@ -627,6 +749,15 @@ else:
     thin_labels(axes[0], samples)
     plt.tight_layout()
     plt.show()
+
+# the numbers behind the bars, folded: one line per sample
+from IPython.display import display, Markdown
+spaced = lambda value: "" if pd.isna(value) else f"{{int(value):,}}".replace(",", " ")
+header = "| sample | " + " | ".join(df_kmer_module.columns) + " |"
+rows = ["| " + str(sample) + " | " + " | ".join(spaced(value) for value in row) + " |"
+        for sample, row in df_kmer_module.iterrows()]
+display(Markdown("\\n".join(['::: {{.callout-note collapse="true"}}', "## Kmers of each sample", "",
+                               header, "|" + "---|" * (len(df_kmer_module.columns) + 1)] + rows + [":::"])))
 """
 
 ######### how the kmers are shared: what the study holds, what the methods work on
@@ -655,18 +786,20 @@ texte_sharing = f"""\
 
 ## How the kmers are shared
 
-How many samples carry each kmer, from the sharing histogram
-[kmersGWAS](references.qmd#ref-voichek_identifying_2020) wrote next to the table. A kmer is
-*present* when it was **seen**, so sequencing depth drives these counts: read them next to the
-number of reads of each sample on the reads page.
+How many samples carry each kmer, and what more samples would bring.
 {unknown}
 {markdown_table(classes)}
+{folded("How to read it", f"""
+The counts come from the sharing histogram [kmersGWAS](references.qmd#ref-voichek_identifying_2020)
+wrote next to the table. A kmer is *present* when it was **seen**, so sequencing depth drives
+these counts: read them next to the reads of each sample on the reads page.
 
 The soft-core starts at `{snakemake.params.soft_core}` of the samples
 (`PARAMS/KMERS_MODULE/SOFT_CORE`), and those kmers are **not** among the ones the methods work on:
 `kmers_table_to_bed` asks `MAC` = `{snakemake.params.mac}` of *both* alleles, so a kmer carried by
 almost every sample separates them no better than one carried by almost none. The whole histogram,
 core and cloud included, is in `kmers_sharing.tsv`.
+""")}
 """
 
 code_sharing_plot = f"""\
@@ -706,8 +839,9 @@ group_entry = samples_summary.get("SHARING_BY_GROUP")
 texte_by_group = code_by_group_plot = None
 if group_entry is not None:
     group_left_out = group_entry.get("left_out") or {}
-    left_out_note = "" if not group_left_out else "\n\nLeft out:\n\n" + "\n".join(
-        f"- `{group}`: {reason}" for group, reason in group_left_out.items()) + "\n"
+    left_out_note = "" if not group_left_out else folded(
+        f"{len(group_left_out)} group(s) left out", "\n".join(
+            f"- `{group}`: {reason}" for group, reason in group_left_out.items()))
     if "kmers_sharing_by_group" in snakemake.input.keys():
         sharing_by_group = pd.read_csv(snakemake.input["kmers_sharing_by_group"], sep='\t', dtype={"group": str})
         group_classes = []
@@ -726,14 +860,16 @@ if group_entry is not None:
 
 ## How the kmers are shared inside each group
 
-The same counts for each group of `SAMPLES_FILE` (`PARAMS/KMERS_MODULE/SHARING_BY_GROUP`). A group
-is filtered on its own samples (`MAC`, `P`), so it is not a slice of the whole run and the groups
-do not add up to it. The curves stop at the size of each group: compare them at the same number of
-samples.
+The same counts for each group of `SAMPLES_FILE`.
 
 {markdown_table(pd.DataFrame(group_classes))}
 {left_out_note}
-The tables are `kmers_sharing_by_group.tsv` and `kmers_pangenome_by_group.tsv`.
+{folded("How to read it", """
+A group is filtered on its own samples (`MAC`, `P`), so it is not a slice of the whole run and the
+groups do not add up to it. The curves stop at the size of each group: compare them at the same
+number of samples. Parameter: `PARAMS/KMERS_MODULE/SHARING_BY_GROUP`; the tables are
+`kmers_sharing_by_group.tsv` and `kmers_pangenome_by_group.tsv`.
+""")}
 """
         code_by_group_plot = f"""\
 import pandas as pd
@@ -741,18 +877,24 @@ import matplotlib.pyplot as plt
 
 pangenome = pd.read_csv("{snakemake.input["kmers_pangenome_by_group"]}", sep='\\t', dtype={{"group": str}})
 
+from matplotlib.lines import Line2D
+
 figure, axis = plt.subplots(figsize=(8, 4))
+groups = []
 for colour, (group, curve) in zip(plt.cm.tab10.colors, pangenome.groupby("group", sort=False)):
-    axis.plot(curve["samples"], curve["pangenome"], marker="o", markersize=3, color=colour,
-              label=f"{{group}}: kmers of the set")
-    axis.plot(curve["samples"], curve["core"], marker="o", markersize=3, color=colour,
-              linestyle="--", label=f"{{group}}: shared by all of them")
+    axis.plot(curve["samples"], curve["pangenome"], marker="o", markersize=3, color=colour)
+    axis.plot(curve["samples"], curve["core"], marker="o", markersize=3, color=colour, linestyle="--")
+    groups.append(Line2D([], [], color=colour, linewidth=3, label=f"group {{group}}"))
+# two legends: the colour is the group, the line is the curve
+curves = [Line2D([], [], color="grey", label="kmers of the set"),
+          Line2D([], [], color="grey", linestyle="--", label="shared by all of them")]
+axis.add_artist(axis.legend(handles=groups, fontsize=8, loc="upper left", bbox_to_anchor=(1.01, 1)))
+axis.legend(handles=curves, fontsize=8, handlelength=3, loc="lower left", bbox_to_anchor=(1.01, 0))
 axis.set_yscale("log")
 axis.set_xlabel("samples", fontsize=9)
 axis.set_ylabel("kmers", fontsize=9)
 axis.set_title("what more samples of a group would bring", fontsize=10)
 axis.xaxis.set_major_locator(plt.MaxNLocator(integer=True))
-axis.legend(fontsize=7)
 axis.tick_params(labelsize=8)
 axis.spines[["top", "right"]].set_visible(False)
 plt.tight_layout()
@@ -798,31 +940,31 @@ jaccard_template = fill_template(snakemake.params.jaccard_template, jaccard_para
 shown = jaccard.rename(columns={"jaccard_similarity": "jaccard", "informative_kmers": "kmers used"})
 shown = shown[["group", "samples", "kmers used", "jaccard", "median", "q1", "q3", "std", "cv"]]
 shown["kmers used"] = shown["kmers used"].map(spaced)
+for column in ("jaccard", "median", "q1", "q3", "std", "cv"):
+    shown[column] = shown[column].map(lambda value: f"{value:.3f}")
 
 # the groups of SAMPLES_FILE are the ones the user declared; when sNMF ran, the clusters it finds
 # are the ones the kmers support, and its template computes the same index on them
 snmf_link = manipulation_link("snmf_manipulation.qmd")
 by_clusters = f"""
-
-The groups above are the ones you declared; sNMF finds the ones the kmers support. The same index
-on its clusters, at every K, is in [`snmf_manipulation.qmd`]({snmf_link}).
+[`snmf_manipulation.qmd`]({snmf_link}) computes it on the clusters sNMF finds, at every K.
 """ if "SNMF" in snakemake.params.workflow_steps else ""
 
 texte_jaccard = f"""\
 
 ## How alike the samples of a group are
 
-Inside each group of `SAMPLES_FILE`, the mean Jaccard similarity between the presence patterns of
-pairs of kmers: samples carrying the same kmers give an index close to 1, a diverse group drops it.
+The mean Jaccard similarity inside each group of `SAMPLES_FILE`: close to 1 when its samples carry
+the same kmers, lower for a diverse group.
 
-It is computed on the kmers of the bed files, those that vary between the samples, and the kmers
-no sample of the group carries are left out: they say what the group lacks, not how alike it is.
-{estimated}
 {markdown_table(shown)}
-
-[`jaccard_manipulation.qmd`]({jaccard_template}) does all of this again without the workflow:
-another grouping, the kmers the group lacks kept, only the outliers of a method, or the samples
-two by two.
+{folded("How it is computed", f"""
+Between the presence patterns of pairs of kmers, on the kmers of the bed files (those that vary
+between the samples). The kmers no sample of the group carries are left out: they say what the
+group lacks, not how alike it is.
+{estimated}""")}
+[`jaccard_manipulation.qmd`]({jaccard_template}) computes it again another way: other groups, only
+the outliers of a method, or the samples two by two.
 {by_clusters}"""
 
 code_jaccard_plot = f"""\
@@ -895,8 +1037,7 @@ if "KMERS_MODULE" in snakemake.params.workflow_steps:
 
 ## Kmers table
 
-The presence/absence table is split into several plink files, which is what the methods then
-analyse one by one.
+The table is split into plink files, which the methods analyse one by one.
 
 {counted}
 """
@@ -904,10 +1045,8 @@ analyse one by one.
 
 ## Kmers mapping global stats
 
-Kmers are mapped on the reference with [bwa](references.qmd#ref-bwa) or [bwa-mem2](references.qmd#ref-bwamem2) and the alignments are
-handled with [samtools](references.qmd#ref-samtools).
-
-You can find here some statistics about the mapping of all the kmers on the reference.
+All the kmers mapped on the reference with [bwa](references.qmd#ref-bwa) or
+[bwa-mem2](references.qmd#ref-bwamem2), counted with [samtools](references.qmd#ref-samtools).
 """
     code_bam_stats = f"""\
 import pandas as pd
@@ -922,8 +1061,8 @@ data.style.format(thousands=" ", precision=2)
 
 ## Kmers intersection global stats
  
-You can find here some statistics about the intersection of all the kmers with the features of the
-annotation, computed with [bedtools](references.qmd#ref-bedtools).
+All the kmers intersected with the features of the annotation, with
+[bedtools](references.qmd#ref-bedtools).
 """
     code_global_matrix_with_annotation = f"""\
         import pandas as pd
@@ -1071,7 +1210,8 @@ if "SNMF" in snakemake.params.workflow_steps:
     texte_snmf = f"""\
 # SNMF
 
-iKISS uses [snmf](references.qmd#ref-snmf), from the [LEA](references.qmd#ref-lea) package, to analyze population genetic structure using directly variation from reads.
+[snmf](references.qmd#ref-snmf) ([LEA](references.qmd#ref-lea)) estimates the ancestry of the
+samples from the kmers, for K = `{snakemake.params.k_min}` to `{snakemake.params.k_max}`.
 
 """
     # a template filled with the snmf projects of the run: the report shows the plots of the
@@ -1093,23 +1233,21 @@ work_dir <- "{manipulation_dir}\""""
     texte_plot_snmf = f"""\
 ## Plots of the drawn segments
 
-Ancestry proportions of the samples, with the cross-entropy of the runs under it, one section per
-kmer segment drawn by iKISS (`PARAMS/SNMF/NB_PLOTS`). The barplot is the result, the cross-entropy
-is what says which $K$ to read it at.
-
+Ancestry proportions and cross-entropy of the segments iKISS drew (`PARAMS/SNMF/NB_PLOTS`). The
+files are in `{plots_snmf}`, next to the snmf projects.
+{folded("How to read them", """
+The barplot is the result; the cross-entropy, lowest at the K the kmers support best, says which
+K to read it at.
+""")}
 {embed_plots_by_segment(plots_snmf, "SNMF", lead="ancestry")}
 
-The plots are also in `{plots_snmf}`, next to the snmf projects.
-
-[`snmf_manipulation.qmd`]({snmf_template}) goes further: it reloads the project with
-`load.snmfProject`, draws every K one under the other with the same colour for the same ancestry,
-and computes the jaccard similarity of the clusters. See the
-[LEA SNMF doc](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html).
+[`snmf_manipulation.qmd`]({snmf_template}) draws every K with the same colour for the same ancestry
+and computes the Jaccard similarity of the clusters
+([LEA doc](http://membres-timc.imag.fr/Olivier.Francois/LEA/files/LEA_snmf.html)).
 
     """
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_snmf))
-    #nb['cells'].append(nbf.v4.new_code_cell(texte_plot_snmf))
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_plot_snmf))
 
     # writing snmf results into an ipynb
@@ -1127,56 +1265,24 @@ if "PCADAPT" in snakemake.params.workflow_steps:
     texte_pcadapt = f"""\
 # PCADAPT
 
-iKISS uses [pcadapt](references.qmd#ref-luu_pcadapt_2017), in its
-[version 4](references.qmd#ref-prive_performing_2020), to detect significant kmers under selection.
-
-Kmers under selection detected by pcadapt are summary here.
-
+[pcadapt](references.qmd#ref-luu_pcadapt_2017) ([version 4](references.qmd#ref-prive_performing_2020))
+finds the kmers driving the population structure: **{spaced(count_outliers(outliers_pcadapt))}**
+outlier kmers after the genome-wide correction (`{Path(outliers_pcadapt).name}`).
 """
-    code_pcadapt = f"""\
-from pathlib import Path, PurePosixPath
-import pandas as pd
-import subprocess
-
-file = []
-nb_lines = []
-source = Path("{outliers_pcadapt}")
-file_name = source.stem
-command = ["wc", "-l", source]
-process = subprocess.Popen(command, stdout=subprocess.PIPE)
-data = process.communicate()
-lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
-file.append(file_name)
-nb_lines.append(lines)
-df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
-df.style.format(thousands=" ", precision=2)
-"""
-
     texte_pcadapt_bis = f"""\
 
 ## Plots of the drawn segments
 
-Projection onto PC1 and PC2, Manhattan plot, Q-Q plot and statistical distribution of the pvalues,
-one section per kmer segment drawn by iKISS (`PARAMS/PCADAPT/NB_PLOTS`). The pvalues are the ones
-of the segment, before the genome-wide correction.
+Scores on PC1 and PC2, Manhattan and Q-Q plots and the distribution of the statistic, for the
+segments iKISS drew (`PARAMS/PCADAPT/NB_PLOTS`), with the raw p-values of the segment. The files
+are in `{plots_pcadapt}`.
 
 {embed_plots_by_segment(plots_pcadapt, "PCADAPT")}
-
-The plots are also in `{plots_pcadapt}`.
     """
 
     ##################################### OUTLIERS PCADAPT  ######################################
 
-    texte_pcadapt_position = f"""\
-
-## Outliers
-
-### Outliers and Mapping
-
-Mapping of the outlier kmers on `{snakemake.params["ref"]}`. The percentage of a kmer line is a
-percentage of all the kmers, the one of an outlier line a percentage of all the outliers (except
-`outliers_total`, which is the share of the kmers that are outliers).
-    """
+    texte_pcadapt_position = outliers_mapping_text(snakemake.params["ref"])
 
     code_pcadapt_position = f"""
 import pandas as pd
@@ -1193,50 +1299,7 @@ stats_df.style.format(thousands=" ", precision=3)
 
     ##################################### ASSEMBLY PCADAPT  ######################################
 
-    texte_pcadapt_assembly = f"""\
-
-## Assembly
-
-### Contigs and Mapping
-
-Outlier kmers are assembled into contigs with [mergeTags](references.qmd#ref-mergetags), from the [DE-kupl](references.qmd#ref-dekupl) suite.
-
-Distribution of contigs assembled using kmers under selection detected by PCADAPT, in
-`{contigs_pcadapt_csv}`.
-"""
-
-    code_pcadapt_assembly = f"""
-
-import pandas as pd
-import seaborn as sns
-import matplotlib.pyplot as plt
-
-df = pd.read_csv("{contigs_pcadapt_csv}", delimiter='\\t')
-len(df)
-
-df['len_contig']=df['contig'].apply(len)
-df[df['len_contig'] >= {contig_size}]
-nb_contigs_user = len(df[df['len_contig'] >= {contig_size}])
-print (f'nb contigs selected by contig_size parametter given by user : {{nb_contigs_user}}')
-
-for i in range(0, max(df["len_contig"]), 100):
-    start=int(i)
-    stop=int(start+100)
-    cmd=(len(df[(df["len_contig"]>start) & (df["len_contig"]<stop)]))
-    print(f"interval {{start}}-{{stop}}\\t{{cmd}}")
-
-# all the contigs, then only the ones longer than FILTER_CONTIG_SIZE
-figure, axes = plt.subplots(1, 2, figsize=(11, 3.4))
-sns.histplot(data=df, x="len_contig", bins=100, stat="count", ax=axes[0])
-axes[0].set_title("all the contigs", fontsize=10)
-sns.histplot(data=df[df["len_contig"] >= {contig_size}], x="len_contig", bins=20, stat="count", ax=axes[1])
-axes[1].set_title(f"contigs of at least {contig_size} bp", fontsize=10)
-for axis in axes:
-    axis.set_xlabel("contig length (bp)")
-    axis.spines[["top", "right"]].set_visible(False)
-plt.tight_layout()
-plt.show() 
-"""
+    texte_pcadapt_assembly, code_pcadapt_assembly = contigs_cells("PCADAPT", contigs_pcadapt_csv, contig_size)
 
     ##################################### INTERSECT CONTIGS PCADAPT  ######################################
 
@@ -1245,7 +1308,6 @@ plt.show()
         "Contigs and Annotation")
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt))
-    nb['cells'].append(nbf.v4.new_code_cell(code_pcadapt))
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_bis))
     if "MAPPING_KMERS" in snakemake.params.workflow_steps:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_pcadapt_position))
@@ -1308,42 +1370,19 @@ if "LFMM" in snakemake.params.workflow_steps:
         shutil.copy(phenotype_pca_html, Path(book_dir) / phenotype_pca_html_path)
     # selected,db, with mapping stats . LOGS/11.OUTLIERS_LFMM_POSITION/OUTLIERS_POSITION.e
     texte_lfmm = f"""\
-# LFMM 
+# LFMM
 
-iKISS uses [lfmm](references.qmd#ref-lfmm) to detect significant kmers associated with a phenotype.
-
+[lfmm](references.qmd#ref-lfmm) tests every kmer against each phenotype: **{spaced(count_outliers(outliers_lfmm))}**
+outlier kmers after the genome-wide correction (`{Path(outliers_lfmm).name}`).
 {samples_note(samples_summary["LFMM"], "LFMM") if "LFMM" in samples_summary else ""}
-Number of kmers under selection detected by lfmm are summary here.
-
-    """
-    code_lfmm = f"""\
-from pathlib import Path, PurePosixPath
-import pandas as pd
-import subprocess
-
-file = []
-nb_lines = []
-source = Path("{outliers_lfmm}")
-file_name = source.stem
-command = ["wc", "-l", source]
-process = subprocess.Popen(command, stdout=subprocess.PIPE)
-data = process.communicate()
-lines = int(str(data[0]).strip().split(' ')[0].removeprefix('b').removeprefix("\'"))
-file.append(file_name)
-nb_lines.append(lines)
-df = pd.DataFrame(list(zip(file, nb_lines)), columns =['file', 'nb_kmers'])
-df.style.format(thousands=" ", precision=2)
-    """
+"""
     texte_lfmm_bis = f"""\
 ## Plots of the drawn segments
 
-Manhattan plot and Q-Q plot, one section per kmer segment drawn by iKISS
-(`PARAMS/LFMM/NB_PLOTS`). The pvalues are the ones of the segment, before the genome-wide
-correction.
+Manhattan and Q-Q plots of the segments iKISS drew (`PARAMS/LFMM/NB_PLOTS`), with the raw
+p-values of the segment. The files are in `{plots_lfmm}`.
 
 {embed_plots_by_segment(plots_lfmm, "LFMM")}
-
-The plots are also in `{plots_lfmm}`.
 
     """
 
@@ -1353,23 +1392,13 @@ The plots are also in `{plots_lfmm}`.
 
 ## Phenotype PCA
 
-PCA complexity reduction was done in phenotype data in the iKISS package. 
-
-Steps are described in the [html phenotype report]({phenotype_pca_html_path}).
+LFMM tested the principal components of the phenotypes: see the
+[phenotype PCA report]({phenotype_pca_html_path}).
 """
 
     ##################################### OUTLIERS LFMM  ######################################
 
-    texte_lfmm_position = f"""\
-
-## Outliers
-
-### Outliers and Mapping
-
-Mapping of the outlier kmers on `{snakemake.params.ref}`. The percentage of a kmer line is a
-percentage of all the kmers, the one of an outlier line a percentage of all the outliers (except
-`outliers_total`, which is the share of the kmers that are outliers).
-    """
+    texte_lfmm_position = outliers_mapping_text(snakemake.params.ref)
 
     code_lfmm_position = f"""
 import pandas as pd
@@ -1385,48 +1414,7 @@ stats_df.style.format(thousands=" ", precision=3)
         "Outliers and Annotation")
 
     ################################# ASSEMBLY LFMM ########################################
-    texte_lfmm_assembly = f"""\
-
-## Assembly
-
-### Contigs and Mapping
-
-Distribution of contigs assembled using significant kmers detected by LFMM, in
-`{contigs_lfmm_csv}`.
-"""
-
-    code_lfmm_assembly = f"""
-
-import pandas as pd
-import seaborn as sns
-import matplotlib.pyplot as plt
-
-
-df = pd.read_csv("{contigs_lfmm_csv}", delimiter='\\t')
-len(df)
-
-df['len_contig']=df['contig'].apply(len)
-df[df['len_contig'] >= {contig_size}]
-nb_contigs_user = len(df[df['len_contig'] >= {contig_size}])
-print (f'nb contigs selected by contig_size parametter given by user : {{nb_contigs_user}}')
-
-for i in range(0, max(df["len_contig"]), 100):
-    start=int(i)
-    stop=int(start+100)
-    cmd=(len(df[(df["len_contig"]>start) & (df["len_contig"]<stop)]))
-    print(f"interval {{start}}-{{stop}}\\t{{cmd}}")
-
-# all the contigs, then only the ones longer than FILTER_CONTIG_SIZE
-figure, axes = plt.subplots(1, 2, figsize=(11, 3.4))
-sns.histplot(data=df, x="len_contig", bins=100, stat="count", ax=axes[0])
-axes[0].set_title("all the contigs", fontsize=10)
-sns.histplot(data=df[df["len_contig"] >= {contig_size}], x="len_contig", bins=20, stat="count", ax=axes[1])
-axes[1].set_title(f"contigs of at least {contig_size} bp", fontsize=10)
-for axis in axes:
-    axis.set_xlabel("contig length (bp)")
-    axis.spines[["top", "right"]].set_visible(False)
-plt.tight_layout()
-plt.show() """
+    texte_lfmm_assembly, code_lfmm_assembly = contigs_cells("LFMM", contigs_lfmm_csv, contig_size)
 
     ##################################### INTERSECT CONTIGS LFMM  ######################################
 
@@ -1435,7 +1423,6 @@ plt.show() """
         "Contigs and Annotation")
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm))
-    nb['cells'].append(nbf.v4.new_code_cell(code_lfmm))
     if not "" in snakemake.params.phenotype:
         nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_phenotype_pca))
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_lfmm_bis))
@@ -1516,44 +1503,49 @@ if "SEX_DETECTION" in snakemake.params.workflow_steps:
     sex_kmers_file = snakemake.input["sex_kmers"]
     contigs_sex_file = snakemake.input["contigs_sex_kmers"]
 
-    texte_sex = f"""\
-# Sex detection
+    sex_summary = samples_summary.get("SEX_DETECTION")
+    sex_samples = (samples_note(sex_summary, "The detection",
+                                f" ({sex_summary['males']} males, {sex_summary['females']} females)")
+                   if sex_summary else "")
+    sex_method = folded("How the kmers are classified", f"""
+Their presence/absence is read from the kmers table with
+[kmersGWAS](references.qmd#ref-voichek_identifying_2020); LFMM tests the column like any other
+phenotype, with the same correction over all the kmers.
 
-The kmers associated with the column `{snakemake.params.sex_column}` of the phenotype file are the
-ones LFMM finds significant for it, with the same correction over all the kmers as the other
-phenotypes. Their presence/absence pattern is read from the kmers table with
-[kmersGWAS](references.qmd#ref-voichek_identifying_2020), and each of them is
-classified with its frequency in each sex:
-
-- **MALE**: present in at least `{snakemake.params.sex_min_freq}` of the samples
-  `{snakemake.params.sex_column} = {snakemake.params.sex_male}` and in at most
-  `{snakemake.params.sex_max_freq}` of the samples `{snakemake.params.sex_column} = {snakemake.params.sex_female}`
+- **MALE**: present in at least `{snakemake.params.sex_min_freq}` of the males and at most
+  `{snakemake.params.sex_max_freq}` of the females
 - **FEMALE**: the other way round
 - **NONE**: neither
 
-The two frequencies are `PARAMS/SEX_DETECTION/MIN_FREQ` and `MAX_FREQ`, and the column is
-`PARAMS/SEX_DETECTION/COLUMN`.
+`M1` and `F1` are those frequencies, `nM1` and `nF1` the number of males and females carrying the
+kmer. Parameters: `PARAMS/SEX_DETECTION/COLUMN`, `MIN_FREQ`, `MAX_FREQ`.
+""")
+    texte_sex = f"""\
+# Sex detection
 
-`M1` and `F1` are those frequencies, `nM1` and `nF1` the number of samples of each sex carrying the
-kmer.
-
-{samples_note(samples_summary["SEX_DETECTION"], "The sex detection") if "SEX_DETECTION" in samples_summary else ""}
-{f"({samples_summary['SEX_DETECTION']['males']} males, {samples_summary['SEX_DETECTION']['females']} females)" if "SEX_DETECTION" in samples_summary else ""}
+The kmers LFMM associates with the column `{snakemake.params.sex_column}` of the phenotype file
+(`{snakemake.params.sex_male}` = male, `{snakemake.params.sex_female}` = female), classified by
+their frequency in each sex. {sex_samples}
+{sex_method}
 """
 
     code_sex_counts = f"""\
 import pandas as pd
-from IPython.display import display
+from IPython.display import display, Markdown
 
 sex_kmers = pd.read_csv("{sex_kmers_file}", sep='\t')
-counts = sex_kmers['class'].value_counts().rename_axis('class').reset_index(name='nb_kmers')
-counts.style.format(thousands=" ", precision=2)
+counts = sex_kmers['class'].value_counts()
+if not len(sex_kmers):
+    display(Markdown("LFMM found no kmer associated with this column."))
+else:
+    display(Markdown(f"**{{len(sex_kmers):,}}** kmers associated with the sex: "
+                     + ", ".join(f"**{{counts.get(c, 0):,}}** {{c}}" for c in ["MALE", "FEMALE", "NONE"])))
 """
 
     texte_sex_plot = f"""\
 ### Frequency in each sex
 
-Every dot is a kmer: the sex specific ones are in the upper left and lower right corners.
+Every dot is a kmer; the sex specific ones sit in the upper left and lower right corners.
 """
 
     code_sex_plot = f"""\
@@ -1573,15 +1565,17 @@ plt.tight_layout()
 plt.show()
 """
 
+    contigs_method = folded("How the contigs are scored", """
+The MALE and the FEMALE kmers are mapped with [bwa](references.qmd#ref-bwa) on the contigs
+assembled from the LFMM outliers, and [`samtools coverage`](references.qmd#ref-samtools) counts how
+many of each sex every contig carries. `z_male` and `z_female` are the z-scores of those counts
+over all the contigs: a contig of a sex specific region stands out on one and not on the other.
+""")
     texte_sex_contigs = f"""\
 ### Contigs carrying the sex kmers
 
-The MALE and the FEMALE kmers are mapped with [bwa](references.qmd#ref-bwa) on the contigs assembled from the LFMM
-outliers, and [`samtools coverage`](references.qmd#ref-samtools) counts how many of each sex every contig carries.
-`z_male` and `z_female` are the z-scores of those counts over all the contigs: a contig of a sex
-specific region stands out on one of them and not on the other.
-
-The ten contigs with the highest `z_male`, then the ten with the highest `z_female`:
+The ten contigs with the highest `z_male`, then the ten with the highest `z_female`.
+{contigs_method}
 """
 
     code_sex_contigs = f"""\
@@ -1596,9 +1590,8 @@ top.style.format(thousands=" ", precision=3)
     texte_sex_contigs_plot = f"""\
 ### Kmers of each sex carried by the contigs
 
-Every dot is a contig, with the kmers of each sex it carries. A contig of a sex specific region
-is on one of the two axes: it carries the kmers of one sex and none of the other. The tag follows
-the same thresholds as the kmers.
+Every dot is a contig; a contig of a sex specific region sits on one axis. The tag uses the
+thresholds of the kmers.
 """
 
     code_sex_contigs_plot = f"""\
@@ -1631,15 +1624,17 @@ else:
 
     # the annotation of the tagged contigs exists when INTERSECT and MAPPING_CONTIGS are on
     if "sex_by_feature" in snakemake.input.keys():
+        annotation_method = folded("How the contigs are annotated", f"""
+Their alignments on the reference with a mapping quality over `{snakemake.params.intersect_mapq}`
+(`PARAMS/INTERSECT/FILTER_MAPQ_STATS`) are intersected with the features of the annotation
+(`PARAMS/INTERSECT/FEATURE`) using [bedtools](references.qmd#ref-bedtools). A gene annotated on
+its transcripts is counted once; `features_hit` counts the transcripts.
+""")
         texte_sex_intersect = f"""\
 ### Annotation of the tagged contigs
 
-Where the MALE and the FEMALE contigs align on the reference is intersected with the
-`{snakemake.params.intersect_feature}` features of the annotation (`PARAMS/INTERSECT/FEATURE`)
-using [bedtools](references.qmd#ref-bedtools), keeping the alignments with a mapping quality over
-`{snakemake.params.intersect_mapq}` (`FILTER_MAPQ_STATS`). How many of the tagged contigs fall in a feature, and how many
-genes each sex hits (a gene annotated on its transcripts is counted once, `features_hit` counts
-the transcripts):
+The tagged contigs that fall in a `{snakemake.params.intersect_feature}`, and the genes each sex hits.
+{annotation_method}
 """
 
         code_sex_intersect = f"""\
@@ -1683,24 +1678,38 @@ if "GENOME_OFFSET" in snakemake.params.workflow_steps:
     all_models_file = snakemake.input["genome_offset"]
     models = list(snakemake.params.genome_offset_models)
 
-    offset_notes = "\n".join(samples_note(entry, f"`{model}`")
-                             for model, entry in samples_summary.get("GENOME_OFFSET", {}).items())
+    offset_notes = offset_samples_note(models, genome_offset_dir)
+    offset_climate = snakemake.params.genome_offset_climate
+    # a scenario may come without past (empty cell of the manifest)
+    without_past = [model for model in models if not offset_climate[model].get("past")]
+    if not without_past:
+        projected = "the past and the future are projected"
+    elif len(without_past) == len(models):
+        projected = "the future is projected"
+    else:
+        projected = ("the past and the future are projected (no past for "
+                     + ", ".join(f"`{model}`" for model in without_past) + ")")
+
+    def r_path_or_null(path):
+        """a path as an R string, or NULL when the scenario has none"""
+        return f'"{path}"' if path else "NULL"
+    offset_method = folded("How it is computed", f"""
+`genetic.offset` of [LEA](references.qmd#ref-lea), which follows a
+[quantitative theory of the genomic offset](references.qmd#ref-gain_quantitative_2023), on the
+kmers LFMM associated with the phenotype, with K = `{snakemake.params.genome_offset_k}` latent
+factors (`PARAMS/GENOME_OFFSET/K`). The climatic space is the PCA of the reference climate, into
+which {projected}; the offset goes from the reference to the future.
+
+Climate scenarios: {', '.join(f'`{model}`' for model in models)}.
+""")
     texte_offset = f"""\
 # Genome offset
 
-How far a sample is from the genotype/climate association it has today, once the climate has
-changed: a high offset is a sample whose local climate moves away from the one its genotype goes
-with. It is computed with `genetic.offset` of [LEA](references.qmd#ref-lea), which follows a
-[quantitative theory of the genomic offset](references.qmd#ref-gain_quantitative_2023), on the
-kmers LFMM associated with the phenotype, with K = `{snakemake.params.genome_offset_k}` latent
-factors (`PARAMS/GENOME_OFFSET/K`).
-
-The climatic space is the PCA of the reference climate, into which the past and the future are
-projected; the offset is computed between the reference and the future.
-
-{len(models)} climate scenario(s): {', '.join(f'`{model}`' for model in models)}.
-
+How far the local climate of each sample moves from the one its genotype goes with, for
+**{len(models)}** climate scenario(s): the higher the offset, the further the change takes the
+sample from its current association.
 {offset_notes}
+{offset_method}
 """
 
     # a template filled with the paths of the run: this page shows the figures the rule wrote, the
@@ -1710,9 +1719,10 @@ offset_dirs <- list({', '.join(f'`{model}` = "{genome_offset_dir / model}"' for 
 all_models_file <- "{all_models_file}"
 # the climate files of every scenario (PARAMS/GENOME_OFFSET/CLIMATE_FILE)
 climate_files <- list({', '.join(
-        f'`{model}` = list(reference = "{files["reference"]}", past = "{files["past"]}", '
+        f'`{model}` = list(reference = "{files["reference"]}", '
+        f'past = {r_path_or_null(files.get("past"))}, '
         f'future = "{files["future"]}")'
-        for model, files in snakemake.params.genome_offset_climate.items())})
+        for model, files in offset_climate.items())})
 # the kmers the offset is computed on, and where their presence/absence is read
 outliers_file <- "{snakemake.params.genome_offset_outliers}"
 bed_dir <- "{snakemake.params.bed_dir}"
@@ -1728,15 +1738,23 @@ work_dir <- "{manipulation_dir}\""""
     code_offset_table = f"""\
 import pandas as pd
 
+from IPython.display import display, Markdown
+
 offsets = pd.read_csv("{all_models_file}", sep='\t')
-offsets.head(20).style.format(thousands=" ", precision=4)
+# the samples with the highest mean offset, folded: the plot below shows them
+shown = offsets.head(20)
+rows = ["| " + " | ".join(value if isinstance(value, str) else f"{{value:.3f}}" for value in row) + " |"
+        for row in shown.itertuples(index=False)]
+display(Markdown("\\n".join(['::: {{.callout-note collapse="true"}}',
+                               f"## The {{len(shown)}} samples with the highest mean offset", "",
+                               "| " + " | ".join(shown.columns) + " |",
+                               "|" + "---|" * len(shown.columns)] + rows + [":::"])))
 """
 
     texte_offset_models = f"""\
-### The models compared
+### The climate scenarios compared
 
-The samples with the highest mean offset, model by model: one that is high for every model is a
-robust result, one that stands out for a single model is not.
+The samples with the highest mean offset: one high in every scenario is a robust result.
 """
 
     code_offset_models = f"""\
@@ -1749,32 +1767,24 @@ axes = top[models].plot.bar(figsize=(11, 3.6), width=0.8)
 axes.set_xlabel("")
 axes.set_ylabel("genomic offset")
 axes.set_title("genomic offset of each sample, by climate scenario")
-axes.legend(title="model", fontsize=8)
+axes.legend(title="climate scenario", fontsize=8)
 plt.xticks(rotation=90, fontsize=7)
 plt.tight_layout()
 plt.show()
 """
 
-    plots_by_model = ""
-    for model in models:
-        plots_by_model += f"""
-### {model}
-
-{embed_plots(genome_offset_dir / model)}
-"""
+    # one folded box per climate scenario: five plots each
+    plots_by_model = "".join(folded(f"`{model}`", embed_plots(genome_offset_dir / model))
+                             for model in models)
 
     texte_offset_plots = f"""\
-### Plots of each scenario
+### Plots of each climate scenario
 
-The cumulated variance of the climate PCA, the projections of the three climates into it, the
-offset of every sample and its map (the extent comes from the coordinates of the samples).
+The climate PCA, the projections into it, the offset of every sample and its map. The files are in
+`{genome_offset_dir}`.
 {plots_by_model}
-The files are in `{genome_offset_dir}`, with the climatic variables kept for the PCA and the
-samples left out of the offset.
-
-The rule wrote these figures; [`genomeoffset_manipulation.qmd`]({offset_template}) draws them
-again from the tables, with the loadings of the climate PCA, and can recompute the offset with
-another K.
+[`genomeoffset_manipulation.qmd`]({offset_template}) draws them again from the tables, with the
+loadings of the climate PCA, and recomputes the offset with another K.
 """
 
     nb['cells'].append(nbf.v4.new_markdown_cell(texte_offset))
@@ -1832,18 +1842,8 @@ texte_resources = f"""\
 
 # Resources
 
-Time and peak memory of every rule, from the benchmark files of `BENCHMARK/<rule>/`. On a
-cluster, reserve the **peak** of a rule, not its mean.
-
-* jobs : {len(benchmark_jobs)}, in {len(benchmark_summary)} rules
-* cpu time : {cpu_time}
-* peak memory : {peak}
-
-Seconds and MB in `benchmark_summary.tsv` and `benchmark_jobs.tsv`, next to the benchmark files.
-
-## Time and memory of every rule
-
-{markdown_table(readable(benchmark_summary))}
+**{len(benchmark_jobs)}** jobs in {len(benchmark_summary)} rules, **{cpu_time}** of cpu time, a peak
+memory of **{peak}**. On a cluster, reserve the **peak** of a rule, not its mean.
 
 ## The rules that cost the most
 
@@ -1871,10 +1871,10 @@ plt.show()
 """
 
 texte_resources_jobs = f"""\
-
-## The longest jobs
-
-{markdown_table(longest_table)}
+{folded("Time and memory of every rule", markdown_table(readable(benchmark_summary)))}
+{folded(f"The {len(longest_table)} longest jobs", markdown_table(longest_table))}
+From the benchmark files of `BENCHMARK/<rule>/`; the seconds and MB are in `benchmark_summary.tsv`
+and `benchmark_jobs.tsv`, next to them.
 """
 
 nb['cells'].append(nbf.v4.new_markdown_cell(texte_resources))

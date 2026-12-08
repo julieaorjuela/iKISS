@@ -190,9 +190,9 @@ This is a overwiew of iKISS output directory:
           ├── genome_offset.tsv
           ├── offset.png
           ├── offset_map.png
-          ├── pca_past_vs_future.png
+          ├── pca_past_vs_future.png        # only when the scenario has a past climate
           ├── pca_reference_vs_future.png
-          ├── pca_reference_vs_past.png
+          ├── pca_reference_vs_past.png     # only when the scenario has a past climate
           └── pca_variance.png
       19.CONTIGS_DIAMOND                    # if DIAMOND
       └── LFMM                              # one directory per method

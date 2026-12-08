@@ -136,7 +136,8 @@ class IKISS(SnakEcdysis):
         def get_climate_models(self, path):
             """read the manifest of the climate scenarios: one line per model, with the paths of
             the reference, past and future climate files. Relative paths are read next to the
-            manifest, so a directory of climate data can be moved as a whole."""
+            manifest, so a directory of climate data can be moved as a whole. The past cell may be
+            empty (WorldClim CMIP6 has no past per model): that scenario then has no past."""
             manifest_dir = Path(path).resolve().parent
             with open(path, "r") as manifest:
                 header = manifest.readline().strip().split('\t')
@@ -151,8 +152,17 @@ class IKISS(SnakEcdysis):
                     if model in self.climate_models:
                         raise ValueError(
                             f"CLIMATE_FILE CHECKING FAIL : the model '{model}' is on several lines of {path} !!")
-                    scenario = {}
+                    if len(files) < 3:
+                        raise ValueError(
+                            f"CLIMATE_FILE CHECKING FAIL : the model '{model}' needs the columns reference, past and future (past may be empty) in {path} !!")
+                    scenario = {"past": None}
                     for name, climate_file in zip(("reference", "past", "future"), files):
+                        climate_file = climate_file.strip()
+                        if name == "past" and not climate_file:
+                            continue
+                        if not climate_file:
+                            raise ValueError(
+                                f"CLIMATE_FILE CHECKING FAIL : the {name} climate of the model '{model}' is empty in {path} !!")
                         climate_path = Path(climate_file)
                         if not climate_path.is_absolute():
                             climate_path = manifest_dir / climate_path

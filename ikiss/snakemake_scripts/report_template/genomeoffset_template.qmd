@@ -107,7 +107,9 @@ read_climate <- function(path) {
 }
 
 clim_reference <- read_climate(climate_files[[model]]$reference)
-clim_past <- read_climate(climate_files[[model]]$past)
+# a scenario may have no past (empty cell of the manifest): it is NULL then
+has_past <- !is.null(climate_files[[model]]$past)
+clim_past <- if (has_past) read_climate(climate_files[[model]]$past) else NULL
 clim_future <- read_climate(climate_files[[model]]$future)
 cat(nrow(clim_reference), "accessions,", ncol(clim_reference), "columns in the reference climate\n")
 head(names(clim_reference), 12)
@@ -156,8 +158,8 @@ Add `geom_text(aes(label = accession), size = 2.5, nudge_y = 0.4)` to name the p
 ## The climatic space
 
 The offset is computed not on the climatic variables but on the principal components of the
-**reference** climate, into which the past and the future are projected. The PCA is redone here
-exactly as `genome_offset.R` does it.
+**reference** climate, into which the future (and the past, when there is one) is projected. The
+PCA is redone here exactly as `genome_offset.R` does it.
 
 ```{r}
 #| label: climate-pca
@@ -165,7 +167,8 @@ exactly as `genome_offset.R` does it.
 always_excluded <- c("accession", "models", "model", "lat", "lon", "long", "latitude", "longitude",
                      "X", "x", "")
 excluded <- trimws(unlist(strsplit(exclude_vars, ",")))
-common <- Reduce(intersect, list(names(clim_reference), names(clim_past), names(clim_future)))
+climates_given <- if (has_past) list(clim_reference, clim_past, clim_future) else list(clim_reference, clim_future)
+common <- Reduce(intersect, lapply(climates_given, names))
 candidates <- setdiff(common, c(always_excluded, excluded[excluded != ""]))
 
 as_numbers <- function(climate) {
@@ -202,8 +205,9 @@ ggplot(scree, aes(x = component, y = cumulated)) +
     theme_minimal()
 ```
 
-The three climates in the same space. Where the future is far from the reference, the climate has
-moved; the past is there to say how much of that move is the model itself.
+The climates in the same space. Where the future is far from the reference, the climate has
+moved; the past, when the scenario has one, is there to say how much of that move is the model
+itself.
 
 ```{r}
 #| label: projections
@@ -213,7 +217,7 @@ project <- function(climate) {
     data.frame(accession = rownames(climate), PC1 = scores[, 1], PC2 = scores[, 2])
 }
 climates <- rbind(cbind(project(clim_reference), climate = "reference"),
-                  cbind(project(clim_past), climate = "past"),
+                  if (has_past) cbind(project(clim_past), climate = "past"),
                   cbind(project(clim_future), climate = "future"))
 climates$climate <- factor(climates$climate, levels = c("reference", "past", "future"))
 
@@ -279,7 +283,7 @@ status <- system2("Rscript", c(file.path(scripts, "genome_offset.R"),
                                "--outliers", outliers_file,
                                "--bed-dir", bed_dir,
                                "--reference", climate_files[[model]]$reference,
-                               "--past", climate_files[[model]]$past,
+                               if (has_past) c("--past", climate_files[[model]]$past),
                                "--future", climate_files[[model]]$future,
                                "--model", model,
                                "--k", new_k,

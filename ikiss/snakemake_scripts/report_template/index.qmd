@@ -1,22 +1,66 @@
+---
+toc: false
+---
+
 # iKISS {.unnumbered}
 
-Congratulations! iKISS was successfully ran. Check results through this report!
-
-iKISS (Kmer Inference Selection and Structure) is a reference-free [Snakemake](references.qmd#ref-snakemake)  pipeline that finds k-mers under **selection** (PCADAPT, LFMM), looks at **population structure** (sNMF), and can map, assemble and annotate the outlier k-mers. 
-
-Two optional modules go further with the k-mers [LFMM](references.qmd#ref-lfmm) associates with a
-phenotype: **sex detection** classifies them as male or female specific on their frequency in each
-sex, and **genomic offset** measures how far a sample is from the genotype/climate association it
-has today, once the climate has changed, with `genetic.offset` of [LEA](references.qmd#ref-lea).
-
-iKISS is packaged as a Python CLI (`ikiss`). It's available on [gitlab](https://forge.ird.fr/DIADE/iKISS) and its documentation is on [readthedocs](https://ikiss.readthedocs.io/en/latest/).
-
-
-Licenced under GNU GPL v3.
-
-Intellectual property belongs to authors and IRD.
-
+```{=html}
+<style>
+/* the home page only: the logo is the title, the authors and the date go to the bottom */
+#title-block-header, #ikiss > h1 { display: none; }
+</style>
+```
 
 ::: {.text-center}
-![](ird_small.png){height=80} &nbsp;&nbsp;&nbsp; ![](Logo-DIADE-green1.svg){height=60}
+![](logo_ikiss.png){height=110}
+
+**Kmer Inference Selection and Structure**
+
+A reference-free [Snakemake](references.qmd#ref-snakemake) pipeline: from the reads to the k-mers
+under selection, without a genome.
+:::
+
+:::: {.grid}
+
+::: {.g-col-12 .g-col-md-4 .card .p-3}
+**Structure**
+
+Who the samples are: the k-mers they share, how alike the groups are, and their ancestry with
+sNMF.
+:::
+
+::: {.g-col-12 .g-col-md-4 .card .p-3}
+**Selection**
+
+The k-mers that stand out: PCADAPT along the structure, LFMM against a phenotype or the climate.
+:::
+
+::: {.g-col-12 .g-col-md-4 .card .p-3}
+**Beyond**
+
+Where the outliers are: mapped, assembled into contigs, annotated; sex-linked k-mers and genomic
+offset under a future climate.
+:::
+
+::::
+
+&nbsp;
+
+The chapters on the left follow the run, from the reads to the resources it used.
+
+::: {.text-center}
+[Documentation](https://ikiss.readthedocs.io/en/latest/){.btn .btn-outline-primary}
+&nbsp;
+[Source code](https://forge.ird.fr/DIADE/iKISS){.btn .btn-outline-secondary}
+:::
+
+---
+
+::: {.text-center .small}
+Julie Orjuela and Yves Vigouroux, French National Research Institute for Sustainable Development
+(IRD) · report of {{< meta date >}}
+
+GNU GPL v3 · intellectual property of the authors and IRD
+
+![](ird_small.png){height=60} &nbsp;&nbsp;&nbsp; ![](Logo-DIADE-green1.svg){height=45}
 :::

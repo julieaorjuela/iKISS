@@ -47,10 +47,21 @@ so a directory of climate data can be moved as a whole.
    CanESM5_ssp585	climatemetrics_EWEMBI_1979-1989.csv	climate_CanESM5_historical_1979_1989.csv	climate_CanESM5_ssp585_2045_2055.csv
    MPI-ESM1-2-HR_ssp585	climatemetrics_EWEMBI_1979-1989.csv	climate_MPI-ESM1-2-HR_historical_1979_1989.csv	climate_MPI-ESM1-2-HR_ssp585_2045_2055.csv
 
-Each of the three files is a csv with one line per accession, a column ``accession``, the
+The ``past`` cell may be left empty: that scenario then has no past climate, and the two plots
+that use it (``pca_reference_vs_past.png``, ``pca_past_vs_future.png``) are not written. This is
+the case of the WorldClim CMIP6 projections, which have no past simulation per model:
+``extract_clima_offset.qmd`` writes such a manifest from the coordinates of the samples (see
+:doc:`extract_clima`).
+
+.. code-block:: bash
+
+   model	reference	past	future
+   MPI-ESM1-2-HR_ssp245	reference_worldclim.csv		future_MPI-ESM1-2-HR_ssp245_2041-2060.csv
+
+Each of the files is a csv with one line per accession, a column ``accession``, the
 coordinates (``lat`` and ``lon``, or ``latitude`` and ``longitude``) and the climatic variables.
 An unnamed index column and a text column such as ``models`` are ignored. The variables used are
-the numeric columns common to the three files, minus the coordinates and **EXCLUDE_VARS**.
+the numeric columns common to the files, minus the coordinates and **EXCLUDE_VARS**.
 
 .. note::
 
@@ -63,7 +74,7 @@ How it is computed
 
 * the genotypes are the LFMM outliers, read from the ``.bed`` files of ``3.TABLE2BED`` by kmer sequence,
 * the climatic space is the PCA of the **reference** climate (observed), keeping **PCA_VARIANCE** % of the variance,
-* the **past** and the **future** climates are projected into that space,
+* the **future** climate, and the **past** one when the scenario has it, are projected into that space,
 * the offset is computed between the **reference** and the **future** climate; the **past** one is only used to compare the projections.
 
 .. note::
@@ -93,8 +104,8 @@ Results are written in ``18.GENOME_OFFSET``, one directory per model:
 +---------------------------------+-------------------------------------------------------------------------------------+
 | pca_variance.png                | cumulated variance of the climate PCA                                               |
 +---------------------------------+-------------------------------------------------------------------------------------+
-| pca_reference_vs_past.png       | the three climates projected in the PCA space, two by two                           |
-| pca_reference_vs_future.png     |                                                                                     |
+| pca_reference_vs_past.png       | the climates projected in the PCA space, two by two (the two plots with the past    |
+| pca_reference_vs_future.png     | are only written when the scenario has a past climate)                              |
 | pca_past_vs_future.png          |                                                                                     |
 +---------------------------------+-------------------------------------------------------------------------------------+
 | offset.png                      | the offset of every sample                                                          |

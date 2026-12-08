@@ -37,25 +37,10 @@ nb['cells'].append(nbf.v4.new_markdown_cell(header))
 text = f"""
 # About Workflow
 
-## Config file Parameters
+The tools iKISS ran, the configuration and the graph of its rules.
 
-The configuration iKISS ran with, after its own checks (`config_corrected.yaml` of the output
-directory).
+## Versions of the tools
 
-```yaml
-{snakemake.params.config_yaml}
-```
-
-## Version of tools used
-
-iKISS runs [KMC](references.qmd#ref-kokot_kmc_2017) and
-[kmersGWAS](references.qmd#ref-voichek_identifying_2020) to count the kmers and build the kmer
-table, [bwa](references.qmd#ref-bwa) or [bwa-mem2](references.qmd#ref-bwamem2) and
-[samtools](references.qmd#ref-samtools) to map them, [seqkit](references.qmd#ref-seqkit) and
-[seqtk](references.qmd#ref-seqtk) to handle the sequences,
-[bedtools](references.qmd#ref-bedtools) to intersect them with the annotation and
-[mergeTags](references.qmd#ref-mergetags), from the [DE-kupl](references.qmd#ref-dekupl) suite, to
-assemble the outliers.
 """
 
 code_version = f"""
@@ -76,12 +61,23 @@ df = df.sort_values(by=["Tool", "Secondary"])
 def linked(name, key):
     return f"[{{name}}](references.qmd#ref-{{key}})" if name and key else name
 
-keys = df["citation"].str.lstrip("@")
-df["Tool"] = [linked(tool, "" if secondary else key) or tool
-              for tool, secondary, key in zip(df["Tool"], df["Secondary"], keys)]
-df["Secondary"] = [linked(secondary, key) for secondary, key in zip(df["Secondary"], keys)]
-df = df.drop(columns=["citation"])
+import re
 
+# one line per tool: the secondary name when there is one (R runs LEA, pcadapt...), the same tool
+# listed twice (bwa for flagstats) only once
+keys = df["citation"].str.lstrip("@")
+names = [secondary or tool for tool, secondary in zip(df["Tool"], df["Secondary"])]
+# the number alone: "bedtools v2.31.1" and "Version: 0.7.19-r1273" become 2.31.1 and 0.7.19-r1273
+def number(version):
+    found = re.search(r"\\d+(?:\\.\\d+)+[\\w.-]*", version)
+    return found.group(0) if found else version
+table = pd.DataFrame({{"name": names, "key": keys, "version": df["Version"].map(number)}})
+table = table.drop_duplicates(subset=["name", "version"])
+table = table.assign(order=table["name"].str.lower()).sort_values("order")
+df = pd.DataFrame({{"Tool": [linked(name, key) for name, key in zip(table["name"], table["key"])],
+                    "Version": table["version"]}})
+
+# each name links to its entry of the references page
 Markdown(df.to_markdown(index=False))
 """
 nb['cells'].append(nbf.v4.new_markdown_cell(text))
@@ -89,7 +85,20 @@ nb['cells'].append(nbf.v4.new_markdown_cell(text))
 nb['cells'].append(nbf.v4.new_code_cell(code_version))
 
 text = f"""
-## Rulegraph
+## Configuration and rules
+
+::: {{.callout-note collapse="true"}}
+## Configuration
+
+After the checks of iKISS (`config_corrected.yaml` of the output directory).
+
+```yaml
+{snakemake.params.config_yaml}
+```
+:::
+
+::: {{.callout-note collapse="true"}}
+## Graph of the rules
 
 ```{{dot}}
 //| label: fig-rulegraph
@@ -98,6 +107,7 @@ text = f"""
 //| fig-height: 9
 //| file: {Path(snakemake.input.dag).name}
 ```
+:::
 """
 
 nb['cells'].append(nbf.v4.new_markdown_cell(text))
