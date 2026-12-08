@@ -1,4 +1,15 @@
+---
+toc: false
+---
+
 # iKISS {.unnumbered}
+
+```{=html}
+<style>
+/* the home page only: the logo is the title, the authors and the date go to the bottom */
+#title-block-header, #ikiss > h1 { display: none; }
+</style>
+```
 
 ::: {.text-center}
 ![](logo_ikiss.png){height=110}
@@ -46,6 +57,9 @@ The chapters on the left follow the run, from the reads to the resources it used
 ---
 
 ::: {.text-center .small}
+Julie Orjuela and Yves Vigouroux, French National Research Institute for Sustainable Development
+(IRD) · report of {{< meta date >}}
+
 GNU GPL v3 · intellectual property of the authors and IRD
 
 ![](ird_small.png){height=60} &nbsp;&nbsp;&nbsp; ![](Logo-DIADE-green1.svg){height=45}
