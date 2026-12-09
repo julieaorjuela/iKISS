@@ -6,18 +6,18 @@
     "contIntegration": "https://forge.ird.fr/diade/iKISS/-/pipelines",
     "dateCreated": "2021-10-25",
     "datePublished": "2022-02-25",
-    "dateModified": "2026-11-25",
+    "dateModified": "2026-12-09",
     "downloadUrl": "https://forge.ird.fr/diade/iKISS/-/releases",
     "issueTracker": "https://forge.ird.fr/diade/iKISS/-/issues",
     "name": "ikiss",
-    "version": "3.4.0",
+    "version": "3.5.0",
     "description": "iKISS (Kmer Inference Selection and Structure) is a snakemake pipeline able to decompose reads into kmers and extract significant kmers under selection.",
     "applicationCategory": "Genomics",
-    "releaseNotes": "PCA and DIAMOND modules are now available: a plain principal component analysis of the samples on one segment of kmers, and a functional annotation of the assembled contigs with diamond blastx.",
+    "releaseNotes": "Kmer sharing and pangenome curve per group of samples (SHARING_BY_GROUP); genome offset climate files built from coordinates with CMIP6, the past climate becoming optional; a shorter report with a new home page, the references as a table and the tool versions shown. Documentation on GitLab Pages, with one frozen ReadTheDocs version per release.",
     "developmentStatus": "active",
     "funder": {
         "@type": "Organization",
-        "name": "French National Research Institute for Sustainable Developement"
+        "name": "French National Research Institute for Sustainable Development"
     },
     "keywords": [
         "kmers",
@@ -27,18 +27,19 @@
         "domestication"
     ],
     "programmingLanguage": [
-        "Python3"
+        "Python3",
+        "R"
     ],
     "operatingSystem": [
         "Linux"
     ],
     "softwareRequirements": [
-        "Python >= 3.10"
+        "Python >= 3.11"
     ],
     "author": [
         {
             "@type": "Person",
-            "@id": "https://orcid.org/my-orcid?orcid=0000-0001-8387-2266",
+            "@id": "https://orcid.org/0000-0001-8387-2266",
             "givenName": "Julie",
             "familyName": "Orjuela",
             "email": "julie.orjuela@ird.fr",
@@ -50,8 +51,8 @@
         {
             "@type": "Person",
             "@id": "https://orcid.org/0000-0002-8361-6040",
-            "givenName": "Vigouroux",
-            "familyName": "Yves",
+            "givenName": "Yves",
+            "familyName": "Vigouroux",
             "email": "yves.vigouroux@ird.fr",
             "affiliation": {
                 "@type": "Organization",

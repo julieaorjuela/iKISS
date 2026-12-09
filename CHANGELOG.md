@@ -2,6 +2,48 @@
 
 <!-- version list -->
 
+## v3.5.0 (2026-12-09)
+
+### Bug Fixes
+
+- **genome_offset**: Drop stale past plots, review follow-ups
+  ([`57a2b90`](https://forge.ird.fr/diade/iKISS/-/commit/57a2b904a2548d429f3b1677d997b5032de41ab3))
+
+- **report**: Genome offset samples in a folded box, counted from genome_offset.R
+  ([`643dbf5`](https://forge.ird.fr/diade/iKISS/-/commit/643dbf53066fde8039bdad76735bf458d239f588))
+
+### Documentation
+
+- GitLab Pages as canonical, ReadTheDocs built from a GitHub mirror
+  ([`30fcea1`](https://forge.ird.fr/diade/iKISS/-/commit/30fcea16428990cba881b07e8ea9f6aa0979b3d5))
+
+- **release**: One frozen ReadTheDocs version per release, linked from the notes
+  ([`f578510`](https://forge.ird.fr/diade/iKISS/-/commit/f578510339927339e60bf9737e97c0d21790e625))
+
+- **release**: Semantic-release publish does nothing on GitLab
+  ([`9d60ee7`](https://forge.ird.fr/diade/iKISS/-/commit/9d60ee7d86e3004da6e37e67c652ef5beafce50f))
+
+### Features
+
+- **genome_offset**: CMIP6 climate files from coordinates, past climate optional
+  ([`71f57c8`](https://forge.ird.fr/diade/iKISS/-/commit/71f57c8deef42059fb7a7d670959d69f37aeffd5))
+
+- **kmers**: Kmer sharing and pangenome curve per group (SHARING_BY_GROUP)
+  ([`68cf6f2`](https://forge.ird.fr/diade/iKISS/-/commit/68cf6f22d53e638fd940f6b583e5d0a8d2381c16))
+
+- **report**: Changing the home page
+  ([`da887c6`](https://forge.ird.fr/diade/iKISS/-/commit/da887c6833257b647ee5937d6fbfb371840b495c))
+
+- **report**: New home page, references as a table, tool versions shown
+  ([`850e489`](https://forge.ird.fr/diade/iKISS/-/commit/850e4893fa3c90c540be7ceedf93d15073583b7b))
+
+### Refactoring
+
+- **report**: Shorter pages, method and long tables in folded boxes
+  ([`3fc51b0`](https://forge.ird.fr/diade/iKISS/-/commit/3fc51b0342b3a88a3e539379fc1af9e0bbf5e63a),
+  [`28e897a`](https://forge.ird.fr/diade/iKISS/-/commit/28e897a37453d286e84d18a7a86131b93c717432))
+
+
 ## v3.4.0 (2026-11-27)
 
 ### Bug Fixes
