@@ -247,12 +247,17 @@ After the release
 #. Complete the release notes on
    `forge.ird.fr <https://forge.ird.fr/diade/iKISS/-/releases>`_: the generated changelog lists the
    commits, add the new modules, the changed parameters of the configuration file, and what a user
-   has to change in a configuration file of the previous version.
+   has to change in a configuration file of the previous version. End them with the link to the
+   documentation of that version, ``https://ikiss.readthedocs.io/en/<version>/``: Pages only holds
+   the last release, and a configuration of this version has to be read with its own doc.
 
 #. Check the build of the documentation on
    `GitLab Pages <https://diade.pages.ird.fr/iKISS/>`_. The ``pages`` job of ``.gitlab-ci.yml`` publishes it at every
    release tag, or by hand from the pipeline page. Then check that
-   `ReadTheDocs <https://ikiss.readthedocs.io/en/stable/>`_ built the tag (``stable``).
+   `ReadTheDocs <https://ikiss.readthedocs.io/en/stable/>`_ built the tag twice: ``stable``, and
+   the frozen ``/en/<version>/`` that an automation rule of the project activates for every
+   SemVer tag (*Admin → Automation rules*). If the version is missing, activate it by hand in
+   *Versions*.
 
    .. note::
 
@@ -260,5 +265,8 @@ After the release
       ReadTheDocs copy included, declare its Pages address as canonical. ReadTheDocs cannot clone
       ``forge.ird.fr`` (``Failed to connect to forge.ird.fr port 443``), so its project builds
       from a read-only GitHub mirror that the forge pushes to (*Settings → Repository →
-      Mirroring repositories*), tags included. If ``stable`` stays on the previous release, look
-      at the mirror first: an expired token stops it without a message on the forge side.
+      Mirroring repositories*, only protected branches, SSH deploy key with write access on
+      GitHub), tags included; a GitHub webhook starts the ReadTheDocs builds. If ``stable`` stays
+      on the previous release, look at the mirror row on the forge first, then at *Recent
+      Deliveries* of the webhook on GitHub. Only ``stable``, ``latest`` and the tags from 3.4.0
+      are active: the ``conf.py`` of older tags does not read the version and shows v0.0.0.
