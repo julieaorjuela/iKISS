@@ -1,4 +1,4 @@
-.. image:: docs/source/_static/logo_ikiss.png
+.. image:: https://forge.ird.fr/diade/iKISS/-/raw/master/docs/source/_static/logo_ikiss.png
     :target: https://forge.ird.fr/diade/iKISS
 
 |PythonVersions| |SnakemakeVersions| |Singularity|
@@ -19,13 +19,13 @@ Online documentation is on `GitLab Pages <https://diade.pages.ird.fr/iKISS/>`_, 
 every release. A `ReadTheDocs <https://ikiss.readthedocs.io/en/stable/>`_ copy is built from a
 read-only GitHub mirror of the forge repository.
 
-.. image:: docs/source/_static/ikiss_overview.png
+.. image:: https://forge.ird.fr/diade/iKISS/-/raw/master/docs/source/_static/ikiss_overview.png
 
 
 Authors
 ========
 
-.. image:: docs/source/_static/ird_small.png
+.. image:: https://forge.ird.fr/diade/iKISS/-/raw/master/docs/source/_static/ird_small.png
     :target: https://www.ird.fr
 
 * `Julie Orjuela <mailto:julie.orjuela@ird.fr>`_ (UMR DIADE - IRD)
@@ -39,17 +39,14 @@ Licence
 Licensed under  `GNU GENERAL PUBLIC LICENSE V3 <https://forge.ird.fr/diade/iKISS/-/blob/master/LICENCE?ref_type=heads>`_.
 
 Intellectual property belongs to `IRD <https://www.ird.fr>`_ and authors. The tools iKISS runs keep
-their own licences, see `AUTHORS.md <AUTHORS.md>`_.
+their own licences, see `AUTHORS.md <https://forge.ird.fr/diade/iKISS/-/blob/master/AUTHORS.md>`_.
 
 
-.. |PythonVersions| image:: https://img.shields.io/badge/python-3.7%2B-blue
+.. |PythonVersions| image:: https://img.shields.io/badge/python-3.11%2B-blue
    :target: https://www.python.org/downloads
-.. |SnakemakeVersions| image:: https://img.shields.io/badge/snakemake-≥5.10.0-brightgreen.svg?style=flat
+.. |SnakemakeVersions| image:: https://img.shields.io/badge/snakemake-≥8-brightgreen.svg?style=flat
    :target: https://snakemake.readthedocs.io
 .. |Singularity| image:: https://img.shields.io/badge/singularity-≥3.3.0-7E4C74.svg
    :target: https://sylabs.io/docs/
-.. |readthedocs| image:: https://pbs.twimg.com/media/E5oBxcRXoAEBSp1.png
-   :target: https://culebront-pipeline.readthedocs.io/en/latest/
-   :width: 400px
 
 
