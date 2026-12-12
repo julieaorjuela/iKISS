@@ -62,7 +62,16 @@ In this file you can parameter cluster or local resources (RAM, cpu ...)
     set-resources:
       kmers_pca:
         mem_per_cpu: 16G
+      merge_method:
+        mem_per_cpu: 16G
 
+
+.. note::
+
+    ``merge_method`` asks for the most memory of any rule: it holds the p-values of the whole
+    study at once to correct them genome-wide. **76 GB were measured on 107 million k-mers.** The
+    profile ships 32 GB (``16G`` over 2 threads); write ``64G`` past a hundred million k-mers.
+    Giving it more cores does not help, the correction is serial.
 
 .. warning::
 

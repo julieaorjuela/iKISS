@@ -6,14 +6,10 @@ jobs: 200
 # Snakemake params
 executor: EXECUTOR                            # slurm,slurm-jobstep,local,dryrun,touch
 software-deployment-method: DEPLOYMENT
-# seconds snakemake waits for an output to appear on a shared filesystem before giving up: long
-# enough for the latency of a scratch, short enough that a rule which ends without writing its
-# output fails instead of seeming to hang. Raise it if your filesystem is slower than that
+# seconds to wait for an output on a shared filesystem; raise it on a slower one
 latency-wait: 300
 printshellcmds: true
-# left commented on purpose. With a cluster executor, `jobs` above is what limits the run, while
-# `cores` caps snakemake's own scheduler: a rule asking for more threads than this number is then
-# never schedulable, and the workflow waits without ever submitting anything
+# leave commented on a cluster: it silently blocks rules asking more threads (see edit_profile)
 #cores: 8
 keep-going: True
 rerun-incomplete: True
@@ -24,20 +20,14 @@ keep-incomplete: False
 
 # Default resources for all rules
 default-resources:
-    # COMMENTED OUT on purpose, and not left as an empty string. Snakemake evaluates a resource
-    # value as a python expression, so `slurm_account: ""` makes it fail with "Failed to evaluate
-    # resources value ''" before any job starts. Uncomment it with a real account only if your
-    # slurm keeps associations and refuses jobs without one; on a slurm that does not, passing one
-    # is what makes sbatch refuse the job, and snakemake proceeds happily without
+    # leave commented, never set to "": only a slurm that keeps associations needs an account
     #slurm_account: "your_account"
     #slurm_extra: ""
     slurm_partition: PARTITION
     mem_per_cpu: 4G
     runtime: 130h
 
-# How many cores a rule gets. This is the ONLY place that changes it: `set-resources` cannot,
-# a resource named `threads` is just a resource nothing reads, and the rule then keeps the number
-# it declares in the Snakefile. `ikiss run --set-threads <rule>=<N>` overrides this file.
+# the only place that changes how many cores a rule gets
 set-threads:
   kmers_gwas_per_sample: 8
   kmers_to_use: 4
@@ -66,18 +56,15 @@ set-threads:
   diamond_contigs: 8
   contigs_annotation: 1
 
-# Memory, for the rules that need more than mem_per_cpu x the threads above. The same key as the
-# default resource, so the two ways of asking for memory are never mixed (mem_mb and mem_per_cpu
-# together are refused). The real figures of your own run are in BENCHMARK/benchmark_summary.tsv,
-# column max_rss, in MB: read them there before changing anything here.
+# memory of the rules needing more than mem_per_cpu x their threads; never mix it with mem_mb.
+# Your own figures are in BENCHMARK/benchmark_summary.tsv, column max_rss
 set-resources:
-  # kmers_table_to_bed holds the kmer table in memory and is single-threaded, so it takes
-  # mem_per_cpu x 1 = 4G by default, which a real study passes. A job killed for memory leaves no
-  # message of its own: `sacct -j <id> --format=State,ExitCode,MaxRSS,ReqMem` says OUT_OF_MEMORY
-  # and by how much. Raise it here with the figure of your own run
+  # holds the kmer table in memory, single-threaded: a real study passes its 4G default
   #kmers_table_to_bed:
   #  mem_per_cpu: 32G
   kmers_pca:
-    # prcomp holds the whole segment of kmers in memory and is single-threaded: it passed 11 GB on
-    # a study of a few hundred samples, where mem_per_cpu x 1 thread would have asked for 4 GB
+    # prcomp holds a whole segment in memory: 11 GB seen on a few hundred samples
+    mem_per_cpu: 16G
+  merge_method:
+    # holds every segment at once: 76 GB seen on 107 M kmers, so write 64G past a hundred million
     mem_per_cpu: 16G
